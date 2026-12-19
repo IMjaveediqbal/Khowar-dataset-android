@@ -82,7 +82,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     val response = functions.getHttpsCallable("listDataset").call(mapOf("collection" to collection, "cursor" to cursor)).await().data as Map<*, *>
                     for (value in response["records"] as? List<*> ?: emptyList<Any>()) {
                         @Suppress("UNCHECKED_CAST") val record = value as Map<String, Any?>
-                        val pending = db.cloudDao().get("$collection/${record["id"]}")
+                        val pending = db.cloudDao().getOwnedRecord(uid, collection, record["id"]?.toString().orEmpty())
                         if (auth.currentUser?.uid != uid) return Result.success()
                         if (pending == null || pending.state == "SYNCED" || pending.state == "WITHDRAWN") DatasetCodec.save(db, collection, record)
                     }
