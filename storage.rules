@@ -13,18 +13,19 @@ service firebase.storage {
       function datasetExists() { return firestore.exists(/databases/(default)/documents/$(collection)/$(id)); }
       function active() { return datasetExists() && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true; }
       allow read: if collection in ['speech','images'] && (owns(uid) || (reviewer() && active()));
-      // Content-addressed objects are immutable from their first successful create.
-      // A competing upload to the same digest path cannot replace the winning bytes.
-      allow create: if owns(uid) && !datasetExists() && digest.matches('^[a-f0-9]{64}
-      allow delete: if owns(uid) && (!datasetExists() || !active());
-    }
-    match /{path=**} { allow read, write: if false; }
-  }
-}
-) && (
+      // Content-addressed media is immutable from its first successful create.
+      // Competing uploads to this digest path cannot replace the first committed bytes.
+      allow create: if owns(uid) && !datasetExists() && digest.matches('^[a-f0-9]{64}$') && (
         (collection == 'speech' && request.resource.size > 0 && request.resource.size < 100 * 1024 * 1024 && request.resource.contentType == 'audio/mp4') ||
         (collection == 'images' && request.resource.size > 0 && request.resource.size < 15 * 1024 * 1024 && request.resource.contentType.matches('image/.*')));
       allow update: if false;
+      allow delete: if owns(uid) && (!datasetExists() || !active());
+    }
+    // Legacy three-segment objects remain readable, but can never be created or updated.
+    match /{collection}/{uid}/{id} {
+      function datasetExists() { return firestore.exists(/databases/(default)/documents/$(collection)/$(id)); }
+      function active() { return datasetExists() && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true; }
+      allow read: if collection in ['speech','images'] && (owns(uid) || (reviewer() && active()));
       allow delete: if owns(uid) && (!datasetExists() || !active());
     }
     match /{path=**} { allow read, write: if false; }
