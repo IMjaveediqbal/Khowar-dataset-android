@@ -4,6 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
+import { fingerprintMediaStream } from "./mediaIntegrity";
 import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload, validateMediaIntegrity } from "./policy";
 import { provisionManagedAccount } from "./provisionAccount";
 initializeApp();
@@ -99,7 +100,7 @@ export const setUserRole = onCall(options, async request => {
   await auth.setCustomUserClaims(target.uid, { ...target.customClaims, role: next });
   return { ok: true, role: next };
 });
-export const submitDataset = onCall(options, async request => {
+export const submitDataset = onCall({ ...options, timeoutSeconds: 120 }, async request => {
   const uid = await memberUid(request);
   // New clients pin the owner UID when queueing a local operation. This closes the
   // auth-token race where an account switch occurs after the worker checks its session.
@@ -121,13 +122,22 @@ export const submitDataset = onCall(options, async request => {
     if (path !== `${ref.parent.id}/${uid}/${ref.id}`) throw new HttpsError('invalid-argument', 'Invalid media ownership.');
     const integrity = request.data?.mediaIntegrity as { sizeBytes?: unknown; sha256?: unknown } | undefined;
     if (!integrity) throw new HttpsError('invalid-argument', 'Media integrity metadata is required.');
-    const [metadata] = await getStorage().bucket().file(path).getMetadata();
+    const storageFile = getStorage().bucket().file(path);
+    const [metadata] = await storageFile.getMetadata();
     const prefix = ref.parent.id === 'speech' ? 'audio/' : 'image/';
     if (!metadata.contentType?.startsWith(prefix)) throw new HttpsError('invalid-argument', 'Invalid media type.');
-    const integrityError = validateMediaIntegrity(
+    // Do not trust client-authored custom metadata as proof of the uploaded bytes.
+    // Stream the object from Cloud Storage and independently calculate its fingerprint.
+    const actual = await fingerprintMediaStream(storageFile.createReadStream());
+    const metadataError = validateMediaIntegrity(
       integrity.sizeBytes, integrity.sha256, metadata.size, metadata.metadata?.sha256
     );
-    if (integrityError) throw new HttpsError('failed-precondition', integrityError);
+    const contentError = validateMediaIntegrity(
+      integrity.sizeBytes, integrity.sha256, actual.sizeBytes, actual.sha256
+    );
+    if (metadataError || contentError) {
+      throw new HttpsError('failed-precondition', metadataError ?? contentError ?? 'Media integrity mismatch.');
+    }
   }
   const existing = await ref.get();
   if (existing.exists) {
