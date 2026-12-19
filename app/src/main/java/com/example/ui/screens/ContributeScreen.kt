@@ -1004,7 +1004,7 @@ fun ImageContributionForm(
     var description by rememberSaveable { mutableStateOf("") }
     var culturalContext by rememberSaveable { mutableStateOf("") }
     var photographerOrSource by rememberSaveable { mutableStateOf("") }
-    var selectedRegion by rememberSaveable { mutableStateOf(regions.firstOrNull()?.id ?: "Chitral") }
+    var selectedRegion by rememberSaveable { mutableStateOf(regions.firstOrNull()?.id ?: "Chitral Upper") }
     var isConsentChecked by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
