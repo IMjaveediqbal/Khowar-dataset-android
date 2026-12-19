@@ -54,6 +54,7 @@ class KhowarRepository(private val database: AppDatabase) {
         require(AccountSessionGuard.isCurrent(account.uid, FirebaseAuth.getInstance().currentUser?.uid)) { "Account changed while saving the profile. Please sign in again." }
         val user = User(id = account.uid, email = account.email.orEmpty(), displayName = displayName.trim(), username = username.trim(), region = region, role = UserRole.valueOf(result["role"].toString()))
         userDao.insert(user)
+        require(AccountSessionGuard.isCurrent(account.uid, FirebaseAuth.getInstance().currentUser?.uid)) { "Account changed while saving the profile. Please sign in again." }
         _currentUser.value = user
         user
     }
