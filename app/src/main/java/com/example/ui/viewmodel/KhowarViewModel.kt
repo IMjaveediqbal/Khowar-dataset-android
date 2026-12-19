@@ -255,6 +255,14 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     }
     fun retrySync() { DatasetSyncWorker.syncNow(getApplication()) }
 
+    fun retrySyncOperation(key: String) {
+        val uid = currentUser.value?.id ?: return
+        viewModelScope.launch(errorHandler) {
+            val updated = database.cloudDao().retryAfterUserAction(key, uid)
+            if (updated > 0) DatasetSyncWorker.syncNow(getApplication())
+        }
+    }
+
     fun navigateTo(screen: AppScreen) {
         _currentScreen.value = screen
     }
