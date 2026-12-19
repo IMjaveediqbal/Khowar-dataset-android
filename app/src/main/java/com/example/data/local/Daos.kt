@@ -384,6 +384,8 @@ interface MetadataDao {
 interface CloudDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(operation: CloudOperation)
+    @Query("UPDATE cloud_outbox SET state = :state, error = :error, updatedAt = :updatedAt WHERE `key` = :key AND ownerUid = :ownerUid")
+    suspend fun updateStateIfOwned(key: String, ownerUid: String, state: String, error: String, updatedAt: Long = System.currentTimeMillis()): Int
     @Query("SELECT * FROM cloud_outbox WHERE ownerUid = :uid AND state IN ('PENDING','UPLOADING','FAILED') ORDER BY updatedAt")
     suspend fun pending(uid: String): List<CloudOperation>
     @Query("SELECT * FROM cloud_outbox WHERE `key` = :key")
