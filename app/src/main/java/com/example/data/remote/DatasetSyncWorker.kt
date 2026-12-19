@@ -44,7 +44,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     val mediaKey = when(operation.collection) { "speech" -> "audioFilePath"; "images" -> "localUri"; else -> null }
                     if (mediaKey != null) {
                         val source = input.remove(mediaKey)?.toString().orEmpty()
-                        val path = "${operation.collection}/$uid/${operation.recordId}"
+                        val path = "${operation.collection}/$uid/${operation.recordId}/$sha256"
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
                         val file = File(source)
@@ -61,9 +61,9 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         val remoteMatches = remoteMetadata != null && MediaIntegrity.matches(
                             sizeBytes, sha256, remoteMetadata.sizeBytes, remoteMetadata.getCustomMetadata("sha256")
                         ) && remoteMetadata.contentType == mime
-                        if (!remoteMatches) {
-                            // Storage rules permit replacement only while the dataset record is absent.
-                            // Once submitted, the server-side media object is immutable.
+                        if (remoteMetadata == null) {
+                            // Content-addressed paths are create-only. Concurrent retries cannot
+                            // replace the first uploaded bytes; the server verifies the actual object.
                             if (auth.currentUser?.uid != uid) return Result.success()
                             val uploadMetadata = StorageMetadata.Builder()
                                 .setContentType(mime)
@@ -71,6 +71,10 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                                 .build()
                             ref.putFile(Uri.fromFile(file), uploadMetadata).await()
                             if (auth.currentUser?.uid != uid) return Result.success()
+                        } else {
+                            require(remoteMatches) {
+                                "An immutable media object already exists at this fingerprint path but does not match. Local media has been kept for recovery."
+                            }
                         }
                         val verifiedMetadata = ref.metadata.await()
                         require(
