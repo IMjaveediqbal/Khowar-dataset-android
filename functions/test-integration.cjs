@@ -188,6 +188,8 @@ test('speech submission verifies actual Storage bytes, not client-authored check
  const wrongHash='a'.repeat(64);
  await uploadBytes(ref(storage,'speech/contributor/integrity-tampered/' + wrongHash),bytes,{contentType:'audio/mp4',customMetadata:{sha256:wrongHash}});
  const record={transcriptKhowar:'کھوار جملہ',durationSeconds:2,mediaPath:'speech/contributor/integrity-tampered/' + wrongHash,dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
+ const wrongPathRecord={...record,mediaPath:'speech/contributor/integrity-tampered/' + actualHash};
+ await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record:wrongPathRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'invalid-argument'});
  await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'failed-precondition'});
  assert.equal((await db.doc('speech/integrity-tampered').get()).exists,false);
  await uploadBytes(ref(storage,'speech/contributor/integrity-valid/' + actualHash),bytes,{contentType:'audio/mp4',customMetadata:{sha256:actualHash}});
