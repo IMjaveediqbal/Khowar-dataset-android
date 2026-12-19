@@ -733,6 +733,9 @@ fun StoryContributionForm(
     var englishTranslation by rememberSaveable { mutableStateOf("") }
     var authorOrSpeaker by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(StoryCategory.FOLK_TALE) }
+    var selectedDialect by rememberSaveable { mutableStateOf(dialects.firstOrNull()?.id ?: "Central") }
+    var selectedRegion by rememberSaveable { mutableStateOf(regions.firstOrNull()?.id ?: "Chitral Upper") }
+    var source by rememberSaveable { mutableStateOf("") }
     var isConsentChecked by rememberSaveable { mutableStateOf(false) }
 
     Card(
@@ -755,6 +758,22 @@ fun StoryContributionForm(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            ContributionSelectionField(
+                label = "Story Category",
+                selectedValue = category.name,
+                options = StoryCategory.values().map { it.name to it.name.replace("_", " ") },
+                onSelected = { category = StoryCategory.valueOf(it) }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = authorOrSpeaker,
+                onValueChange = { authorOrSpeaker = it },
+                label = { Text("Author / Storyteller (optional)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             OutlinedTextField(
                 value = khowarText,
                 onValueChange = { khowarText = it },
@@ -769,10 +788,38 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation *") },
-                placeholder = { Text("English translation or summary...") },
+                label = { Text("English Translation (optional)") },
+                placeholder = { Text("Add a translation or short summary if available...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ContributionSelectionField(
+                label = "Dialect",
+                selectedValue = selectedDialect,
+                options = dialects.map { it.id to "${it.name} (${it.nameKhowar})" },
+                onSelected = { selectedDialect = it }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ContributionSelectionField(
+                label = "Region",
+                selectedValue = selectedRegion,
+                options = regions.map { it.id to "${it.name} — ${it.district}" },
+                onSelected = { selectedRegion = it }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = source,
+                onValueChange = { source = it },
+                label = { Text("Source / Provenance *") },
+                placeholder = { Text("e.g., Oral tradition, interview, field recording") },
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -783,14 +830,16 @@ fun StoryContributionForm(
 
             Button(
                 onClick = {
-                    viewModel.submitStory(title, khowarText, "", englishTranslation, "", category, authorOrSpeaker, "Central", "Chitral", "Oral Tradition", "CC-BY-SA-4.0") {
+                    viewModel.submitStory(title, khowarText, "", englishTranslation, "", category, authorOrSpeaker, selectedDialect, selectedRegion, source, "CC-BY-SA-4.0") {
                         title = ""
                         khowarText = ""
                         englishTranslation = ""
+                        authorOrSpeaker = ""
+                        source = ""
                         isConsentChecked = false
                     }
                 },
-                enabled = title.isNotBlank() && khowarText.isNotBlank() && isConsentChecked,
+                enabled = title.isNotBlank() && khowarText.isNotBlank() && source.isNotBlank() && isConsentChecked,
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldGreen, contentColor = Navy900),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -810,7 +859,12 @@ fun KnowledgeContributionForm(
     var type by rememberSaveable { mutableStateOf(KnowledgeType.PROVERB) }
     var title by rememberSaveable { mutableStateOf("") }
     var khowarContent by rememberSaveable { mutableStateOf("") }
+    var englishContent by rememberSaveable { mutableStateOf("") }
+    var urduContent by rememberSaveable { mutableStateOf("") }
     var explanation by rememberSaveable { mutableStateOf("") }
+    var source by rememberSaveable { mutableStateOf("") }
+    var selectedDialect by rememberSaveable { mutableStateOf(dialects.firstOrNull()?.id ?: "Central") }
+    var selectedRegion by rememberSaveable { mutableStateOf(regions.firstOrNull()?.id ?: "Chitral Upper") }
     var isConsentChecked by rememberSaveable { mutableStateOf(false) }
 
     Card(
@@ -822,6 +876,15 @@ fun KnowledgeContributionForm(
         Column(modifier = Modifier.padding(16.dp)) {
             Text("Cultural Knowledge, Proverbs & Idioms", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
             Spacer(modifier = Modifier.height(10.dp))
+
+            ContributionSelectionField(
+                label = "Knowledge Type",
+                selectedValue = type.name,
+                options = KnowledgeType.values().map { it.name to it.name.replace("_", " ") },
+                onSelected = { type = KnowledgeType.valueOf(it) }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = title,
@@ -845,12 +908,60 @@ fun KnowledgeContributionForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedTextField(
+                value = englishContent,
+                onValueChange = { englishContent = it },
+                label = { Text("English Meaning / Explanation (optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = urduContent,
+                onValueChange = { urduContent = it },
+                label = { Text("Urdu Meaning (optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
                 value = explanation,
                 onValueChange = { explanation = it },
                 label = { Text("Cultural Meaning & Linguistic Context *") },
                 placeholder = { Text("Explain when and how this idiom or cultural concept is used...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ContributionSelectionField(
+                label = "Dialect",
+                selectedValue = selectedDialect,
+                options = dialects.map { it.id to "${it.name} (${it.nameKhowar})" },
+                onSelected = { selectedDialect = it }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ContributionSelectionField(
+                label = "Region",
+                selectedValue = selectedRegion,
+                options = regions.map { it.id to "${it.name} — ${it.district}" },
+                onSelected = { selectedRegion = it }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = source,
+                onValueChange = { source = it },
+                label = { Text("Source / Provenance *") },
+                placeholder = { Text("e.g., Community elder, family tradition, book") },
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -861,14 +972,17 @@ fun KnowledgeContributionForm(
 
             Button(
                 onClick = {
-                    viewModel.submitKnowledge(type, title, khowarContent, "", explanation, "", explanation, "Community Elder", "Central", "Chitral", "CC-BY-SA-4.0") {
+                    viewModel.submitKnowledge(type, title, khowarContent, "", englishContent, urduContent, explanation, source, selectedDialect, selectedRegion, "CC-BY-SA-4.0") {
                         title = ""
                         khowarContent = ""
+                        englishContent = ""
+                        urduContent = ""
                         explanation = ""
+                        source = ""
                         isConsentChecked = false
                     }
                 },
-                enabled = title.isNotBlank() && khowarContent.isNotBlank() && isConsentChecked,
+                enabled = title.isNotBlank() && khowarContent.isNotBlank() && explanation.isNotBlank() && source.isNotBlank() && isConsentChecked,
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldGreen, contentColor = Navy900),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -887,7 +1001,10 @@ fun ImageContributionForm(
     var title by rememberSaveable { mutableStateOf("") }
     var khowarLabel by rememberSaveable { mutableStateOf("") }
     var englishLabel by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
     var culturalContext by rememberSaveable { mutableStateOf("") }
+    var photographerOrSource by rememberSaveable { mutableStateOf("") }
+    var selectedRegion by rememberSaveable { mutableStateOf(regions.firstOrNull()?.id ?: "Chitral Upper") }
     var isConsentChecked by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -951,8 +1068,17 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = englishLabel,
                 onValueChange = { englishLabel = it },
-                label = { Text("English Label *") },
+                label = { Text("English Label (optional)") },
                 placeholder = { Text("e.g., Woolen Robe, Traditional Cap, Sitar...") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text("Description (optional)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -966,6 +1092,25 @@ fun ImageContributionForm(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = photographerOrSource,
+                onValueChange = { photographerOrSource = it },
+                label = { Text("Photographer / Source *") },
+                placeholder = { Text("Who took the photo, or where did it come from?") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ContributionSelectionField(
+                label = "Region",
+                selectedValue = selectedRegion,
+                options = regions.map { it.id to "${it.name} — ${it.district}" },
+                onSelected = { selectedRegion = it }
+            )
+
             Spacer(modifier = Modifier.height(10.dp))
 
             ConsentAgreementBox(isConsentChecked = isConsentChecked, onConsentChanged = { isConsentChecked = it }, lang = lang)
@@ -974,20 +1119,54 @@ fun ImageContributionForm(
 
             Button(
                 onClick = {
-                    viewModel.submitImage(title, culturalContext, khowarLabel, englishLabel, culturalContext, imagePath, "Contributor", "Chitral", "CC-BY-SA-4.0") {
+                    viewModel.submitImage(title, description, khowarLabel, englishLabel, culturalContext, imagePath, photographerOrSource, selectedRegion, "CC-BY-SA-4.0") {
                     title = ""
                     khowarLabel = ""
                     englishLabel = ""
+                    description = ""
                     culturalContext = ""
+                    photographerOrSource = ""
                     isConsentChecked = false
                     imagePath = ""
                     }
                 },
-                enabled = imagePath.isNotEmpty() && title.isNotBlank() && khowarLabel.isNotBlank() && isConsentChecked,
+                enabled = imagePath.isNotEmpty() && title.isNotBlank() && khowarLabel.isNotBlank() && photographerOrSource.isNotBlank() && isConsentChecked,
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldGreen, contentColor = Navy900),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(Strings.get("btn_submit", lang), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributionSelectionField(
+    label: String,
+    selectedValue: String,
+    options: List<Pair<String, String>>,
+    onSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val displayValue = options.firstOrNull { it.first == selectedValue }?.second ?: selectedValue
+    Box {
+        OutlinedTextField(
+            value = displayValue,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth().clickable { expanded = true }
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (value, text) ->
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = {
+                        onSelected(value)
+                        expanded = false
+                    }
+                )
             }
         }
     }
