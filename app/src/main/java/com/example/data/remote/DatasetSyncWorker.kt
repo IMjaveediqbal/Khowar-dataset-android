@@ -47,21 +47,37 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         val path = "${operation.collection}/$uid/${operation.recordId}"
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
-                        val remoteExists = try {
+                        val file = File(source)
+                        require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
+                        val sizeBytes = file.length()
+                        val sha256 = MediaIntegrity.sha256(file)
+                        val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
+                        val remoteMetadata = try {
                             ref.metadata.await()
-                            true
                         } catch (e: StorageException) {
-                            if (StorageLookupPolicy.isMissingObject(e.errorCode)) false else throw e
+                            if (StorageLookupPolicy.isMissingObject(e.errorCode)) null else throw e
                         }
                         if (auth.currentUser?.uid != uid) return Result.success()
-                        if (!remoteExists) {
-                            val file = File(source)
-                            require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
-                            val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
+                        val remoteMatches = remoteMetadata != null && MediaIntegrity.matches(
+                            sizeBytes, sha256, remoteMetadata.sizeBytes, remoteMetadata.getCustomMetadata("sha256")
+                        ) && remoteMetadata.contentType == mime
+                        if (!remoteMatches) {
+                            // Storage rules permit replacement only while the dataset record is absent.
+                            // Once submitted, the server-side media object is immutable.
                             if (auth.currentUser?.uid != uid) return Result.success()
-                            ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            val uploadMetadata = StorageMetadata.Builder()
+                                .setContentType(mime)
+                                .setCustomMetadata("sha256", sha256)
+                                .build()
+                            ref.putFile(Uri.fromFile(file), uploadMetadata).await()
                             if (auth.currentUser?.uid != uid) return Result.success()
                         }
+                        val verifiedMetadata = ref.metadata.await()
+                        require(
+                            MediaIntegrity.matches(sizeBytes, sha256, verifiedMetadata.sizeBytes, verifiedMetadata.getCustomMetadata("sha256")) &&
+                                verifiedMetadata.contentType == mime
+                        ) { "Uploaded media failed integrity verification. Local media has been kept for recovery." }
+                        input["mediaIntegrity"] = mapOf("sizeBytes" to sizeBytes, "sha256" to sha256)
                     }
                     if (auth.currentUser?.uid != uid) return Result.success()
                     functions.getHttpsCallable("submitDataset").call(mapOf("expectedUid" to uid, "collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
