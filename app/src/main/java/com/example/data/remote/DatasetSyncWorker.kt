@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,7 +47,12 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         val path = "${operation.collection}/$uid/${operation.recordId}"
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
-                        val remoteExists = runCatching { ref.metadata.await() }.isSuccess
+                        val remoteExists = try {
+                            ref.metadata.await()
+                            true
+                        } catch (e: StorageException) {
+                            if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) false else throw e
+                        }
                         if (auth.currentUser?.uid != uid) return Result.success()
                         if (!remoteExists) {
                             val file = File(source)
