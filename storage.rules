@@ -9,14 +9,22 @@ service firebase.storage {
     function reviewer() {
       return request.auth != null && reviewerProfile(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
     }
-    match /{collection}/{uid}/{id} {
+    match /{collection}/{uid}/{id}/{digest} {
       function datasetExists() { return firestore.exists(/databases/(default)/documents/$(collection)/$(id)); }
       function active() { return datasetExists() && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true; }
       allow read: if collection in ['speech','images'] && (owns(uid) || (reviewer() && active()));
-      // Upload retry allowed only before metadata exists; reviewed media is immutable.
-      allow create, update: if owns(uid) && !datasetExists() && (
+      // Content-addressed objects are immutable from their first successful create.
+      // A competing upload to the same digest path cannot replace the winning bytes.
+      allow create: if owns(uid) && !datasetExists() && digest.matches('^[a-f0-9]{64}
+      allow delete: if owns(uid) && (!datasetExists() || !active());
+    }
+    match /{path=**} { allow read, write: if false; }
+  }
+}
+) && (
         (collection == 'speech' && request.resource.size > 0 && request.resource.size < 100 * 1024 * 1024 && request.resource.contentType == 'audio/mp4') ||
         (collection == 'images' && request.resource.size > 0 && request.resource.size < 15 * 1024 * 1024 && request.resource.contentType.matches('image/.*')));
+      allow update: if false;
       allow delete: if owns(uid) && (!datasetExists() || !active());
     }
     match /{path=**} { allow read, write: if false; }
