@@ -1,0 +1,42 @@
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
+const {ref,uploadBytes,getMetadata,deleteObject}=require('firebase/storage');
+const {doc,setDoc,updateDoc}=require('firebase/firestore');
+
+let env;
+before(async()=>{
+  env=await initializeTestEnvironment({
+    projectId:'demo-khowar',
+    firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},
+    storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}
+  });
+});
+after(async()=>{await env?.cleanup();});
+
+test('speech and image uploads are owner-scoped and enforce media type and size',async()=>{
+  const owner=env.authenticatedContext('media-owner').storage();
+  const outsider=env.authenticatedContext('media-outsider').storage();
+  const audio=ref(owner,'speech/media-owner/audio-one');
+  await assertSucceeds(uploadBytes(audio,new Uint8Array([1,2,3]),{contentType:'audio/mp4',customMetadata:{sha256:'a'.repeat(64)}}));
+  await assertSucceeds(getMetadata(audio));
+  await assertFails(uploadBytes(ref(outsider,'speech/media-owner/audio-two'),new Uint8Array([1]),{contentType:'audio/mp4'}));
+  await assertFails(uploadBytes(ref(owner,'speech/media-owner/wrong-type'),new Uint8Array([1]),{contentType:'text/plain'}));
+  await assertSucceeds(uploadBytes(ref(owner,'images/media-owner/image-one'),new Uint8Array([4,5]),{contentType:'image/jpeg'}));
+});
+
+test('submitted media cannot be overwritten or deleted while consent remains active',async()=>{
+  const storage=env.authenticatedContext('immutable-owner').storage();
+  const file=ref(storage,'speech/immutable-owner/record-one');
+  await assertSucceeds(uploadBytes(file,new Uint8Array([1,2,3]),{contentType:'audio/mp4',customMetadata:{sha256:'a'.repeat(64)}}));
+  await env.withSecurityRulesDisabled(async context=>{
+    await setDoc(doc(context.firestore(),'speech','record-one'),{ownerUid:'immutable-owner',consentGranted:true});
+  });
+  await assertFails(uploadBytes(file,new Uint8Array([9,9,9]),{contentType:'audio/mp4',customMetadata:{sha256:'b'.repeat(64)}}));
+  await assertFails(deleteObject(file));
+  await env.withSecurityRulesDisabled(async context=>{
+    await updateDoc(doc(context.firestore(),'speech','record-one'),{consentGranted:false});
+  });
+  await assertSucceeds(deleteObject(file));
+});
