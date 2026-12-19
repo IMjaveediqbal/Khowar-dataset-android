@@ -62,7 +62,7 @@ class KhowarRepository(private val database: AppDatabase) {
     private suspend fun enqueue(collection: String, id: String, record: Any, uid: String) {
         val authUid = FirebaseAuth.getInstance().currentUser?.uid
         require(authUid == uid) { "Account changed; sign in again." }
-        database.cloudDao().put(CloudOperation("$uid/$collection/$id", collection, id, uid, DatasetCodec.encode(record)))
+        database.cloudDao().put(CloudOperation(OutboxIdentity.key(uid, collection, id), collection, id, uid, DatasetCodec.encode(record)))
     }
 
     fun setCurrentUser(user: User?) { _currentUser.value = user }
