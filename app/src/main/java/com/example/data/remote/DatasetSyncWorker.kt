@@ -80,7 +80,8 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         input["mediaIntegrity"] = mapOf("sizeBytes" to sizeBytes, "sha256" to sha256)
                     }
                     if (auth.currentUser?.uid != uid) return Result.success()
-                    functions.getHttpsCallable("submitDataset").call(mapOf("expectedUid" to uid, "collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
+                    val mediaIntegrity = input.remove("mediaIntegrity")
+                    functions.getHttpsCallable("submitDataset").call(mapOf("expectedUid" to uid, "collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "mediaIntegrity" to mediaIntegrity, "consent" to true, "consentVersion" to "1.0")).await()
                     if (auth.currentUser?.uid != uid) return Result.success()
                     db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
