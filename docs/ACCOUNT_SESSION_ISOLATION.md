@@ -13,6 +13,7 @@ Authentication callbacks and Firebase requests are asynchronous. A result starte
 - Signing in no longer purges private contribution records owned by other local users. Those records remain associated with their contributor UID and can be resumed by the original account.
 - The sync worker checks the active UID before and after media and dataset network operations. If the session changes, it stops without marking the previous account's operation as synchronized or failed.
 - Each new dataset submission includes the UID captured by the outbox operation. The callable verifies it against the authenticated UID and rejects mismatches, closing the small race between a client-side session check and Firebase token use. The field is optional for older clients to preserve backward compatibility.
+- Media metadata lookup treats only `object-not-found` as permission to upload a new object. Authentication, authorization, quota, and transient storage errors are propagated for retry instead of being mistaken for missing media. Unit tests cover the classification.
 - Governance synchronization rechecks the active UID before writing user, validation, audit, or moderation cache entries. Governance-cache pruning and the sync worker share the same mutex, so cache cleanup cannot race a previous session's background writes. The moderation-cache replacement transaction also checks the UID before deleting or inserting rows.
 - Administrator navigation is not applied after a stale sign-in result.
 
