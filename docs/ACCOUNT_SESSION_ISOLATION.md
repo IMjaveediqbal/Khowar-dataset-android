@@ -12,7 +12,7 @@ Authentication callbacks and Firebase requests are asynchronous. A result starte
 - Governance-cache pruning checks the expected auth UID inside the Room transaction. A delayed sign-out cleanup is rejected if another account is now active.
 - Signing in no longer purges private contribution records owned by other local users. Those records remain associated with their contributor UID and can be resumed by the original account.
 - The sync worker checks the active UID before and after media and dataset network operations. If the session changes, it stops without marking the previous account's operation as synchronized or failed.
-- Governance synchronization rechecks the active UID before writing user, validation, audit, or moderation cache entries. The moderation-cache replacement transaction checks the UID before deleting or inserting rows, preventing a stale worker from repopulating a previous administrator's cache after account cleanup.
+- Governance synchronization rechecks the active UID before writing user, validation, audit, or moderation cache entries. Governance-cache pruning and the sync worker share the same mutex, so cache cleanup cannot race a previous session's background writes. The moderation-cache replacement transaction also checks the UID before deleting or inserting rows.
 - Administrator navigation is not applied after a stale sign-in result.
 
 ## Verification
