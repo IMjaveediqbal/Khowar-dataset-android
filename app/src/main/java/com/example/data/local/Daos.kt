@@ -398,6 +398,8 @@ interface CloudDao {
     suspend fun put(operation: CloudOperation)
     @Query("SELECT * FROM cloud_outbox WHERE ownerUid = :uid AND state IN ('PENDING','UPLOADING','FAILED') AND attemptCount < 8 ORDER BY updatedAt")
     suspend fun pending(uid: String): List<CloudOperation>
+    @Query("UPDATE cloud_outbox SET state = 'NEEDS_USER_ACTION', error = 'Automatic retry limit reached. Review this contribution before retrying.', errorCode = 'RETRY_EXHAUSTED', updatedAt = :now WHERE ownerUid = :uid AND state IN ('PENDING','UPLOADING','FAILED') AND attemptCount >= 8")
+    suspend fun finalizeExhausted(uid: String, now: Long = System.currentTimeMillis()): Int
     @Query("UPDATE cloud_outbox SET state = 'PENDING', attemptCount = 0, error = '', errorCode = '', updatedAt = :now WHERE `key` = :key AND ownerUid = :uid AND state = 'NEEDS_USER_ACTION'")
     suspend fun retryAfterUserAction(key: String, uid: String, now: Long = System.currentTimeMillis()): Int
     @Query("SELECT * FROM cloud_outbox WHERE `key` = :key")
