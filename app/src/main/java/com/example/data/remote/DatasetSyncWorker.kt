@@ -35,7 +35,8 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
                 try {
-                    db.cloudDao().updateStateIfOwned(operation.key, uid, "UPLOADING", "")
+                    // Do not upload an outbox row that is no longer owned by this account.
+                    if (db.cloudDao().updateStateIfOwned(operation.key, uid, "UPLOADING", "") != 1) continue
                     val data = JSONObject(operation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
