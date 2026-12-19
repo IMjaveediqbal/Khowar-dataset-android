@@ -14,6 +14,13 @@ class SyncFailurePolicyTest {
     }
 
     @Test
+    fun unsupportedLocalStateIsPermanent() {
+        val result = SyncFailurePolicy.classify(IllegalStateException("Unknown image type"))
+        assertTrue(result.permanent)
+        assertFalse(SyncFailurePolicy.shouldRetry(result, 1))
+    }
+
+    @Test
     fun permissionFailureIsPermanent() {
         val result = SyncFailurePolicy.classify(SecurityException("Not authorized"))
         assertTrue(result.permanent)
