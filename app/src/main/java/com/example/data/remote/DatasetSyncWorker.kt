@@ -67,14 +67,14 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     db.cloudDao().put(operation.copy(state = "SYNCED", error = "", errorCode = "", attemptCount = attempt, lastAttemptAt = attemptedAt, updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
-                    val category = classifyFailure(e)
+                    val classification = SyncFailurePolicy.classify(e)
                     val attempt = operation.attemptCount + 1
-                    val exhausted = attempt >= MAX_ATTEMPTS
-                    val needsUserAction = category.first || exhausted
-                    val code = if (exhausted && !category.first) "RETRY_EXHAUSTED" else category.second
+                    val shouldRetry = SyncFailurePolicy.shouldRetry(classification, attempt)
+                    val needsUserAction = !shouldRetry
+                    val code = if (!classification.permanent && !shouldRetry) "RETRY_EXHAUSTED" else classification.code
                     val now = System.currentTimeMillis()
                     db.cloudDao().put(operation.copy(state = if (needsUserAction) "NEEDS_USER_ACTION" else "FAILED", error = e.message ?: "Upload failed", errorCode = code, attemptCount = attempt, lastAttemptAt = now, updatedAt = now))
-                    if (!needsUserAction) retryNeeded = true
+                    if (shouldRetry) retryNeeded = true
                 }
             }
             for (collection in DatasetCodec.collections) {
@@ -96,24 +96,6 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         catch (_: Exception) { return Result.retry() }
         return if (retryNeeded) Result.retry() else Result.success()
     }
-    private fun classifyFailure(error: Exception): Pair<Boolean, String> {
-        if (error is IllegalArgumentException) return true to "INVALID_LOCAL_DATA"
-        if (error is SecurityException) return true to "PERMISSION_DENIED"
-        if (error is com.google.firebase.storage.StorageException && error.errorCode == com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED) return true to "STORAGE_PERMISSION_DENIED"
-        if (error is com.google.firebase.functions.FirebaseFunctionsException) {
-            return when (error.code) {
-                com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.UNAUTHENTICATED,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND,
-                com.google.firebase.functions.FirebaseFunctionsException.Code.ALREADY_EXISTS -> true to error.code.name
-                else -> false to error.code.name
-            }
-        }
-        return false to (error::class.java.simpleName.ifBlank { "TRANSIENT_ERROR" })
-    }
-
     private suspend fun syncGovernance(db: AppDatabase, functions: FirebaseFunctions, uid: String) {
         val rbac = functions.getHttpsCallable("getMyRbac").call().await().data as Map<*, *>
         // Provisioned accounts hold no governance access until the temporary password is replaced.
@@ -179,7 +161,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
     }
     companion object {
         private const val AUDIT_LOG_WINDOW = 100L
-        private const val MAX_ATTEMPTS = 8
+        private const val MAX_ATTEMPTS = SyncFailurePolicy.MAX_ATTEMPTS
         val lock = Mutex()
         private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         fun schedule(context: Context) {
