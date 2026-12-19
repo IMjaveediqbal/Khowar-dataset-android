@@ -22,3 +22,5 @@ The callable now requires integrity metadata for speech and image submissions. C
 Unit tests cover SHA-256 format, positive byte length, matching and mismatching size, and matching and mismatching checksums. CI still needs to verify the complete Android and Functions build. Manual Firebase Storage emulator/device tests remain necessary for upload retry, immutable submitted media, and account switching during upload.
 
 No deployment is performed by this change.
+
+CI checks are required on the pull request before this protocol is considered ready for integration.
