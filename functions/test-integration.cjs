@@ -2,7 +2,6 @@ const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {createHash}=require('node:crypto');
-const {ref,uploadBytes}=require('firebase/storage');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
 let env,db,auth,api;
@@ -196,7 +195,9 @@ test('speech submission verifies actual Storage bytes, not client-authored check
  await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record:wrongPathRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'invalid-argument'});
  await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'failed-precondition'});
  assert.equal((await db.doc('speech/integrity-tampered').get()).exists,false);
- await uploadBytes(ref(storage,'speech/contributor/integrity-valid/' + actualHash),bytes,{contentType:'audio/mp4',customMetadata:{sha256:actualHash}});
+ await bucket.file('speech/contributor/integrity-valid/' + actualHash).save(Buffer.from(bytes),{
+  metadata:{contentType:'audio/mp4',metadata:{sha256:actualHash}}
+ });
  const validRecord={...record,mediaPath:'speech/contributor/integrity-valid/' + actualHash};
  await call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-valid',record:validRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:actualHash},consent:true,consentVersion:'1.0'});
  assert.equal((await db.doc('speech/integrity-valid').get()).data().ownerUid,'contributor');
