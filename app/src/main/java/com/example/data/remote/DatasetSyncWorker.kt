@@ -51,7 +51,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                             ref.metadata.await()
                             true
                         } catch (e: StorageException) {
-                            if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) false else throw e
+                            if (StorageLookupPolicy.isMissingObject(e.errorCode)) false else throw e
                         }
                         if (auth.currentUser?.uid != uid) return Result.success()
                         if (!remoteExists) {
