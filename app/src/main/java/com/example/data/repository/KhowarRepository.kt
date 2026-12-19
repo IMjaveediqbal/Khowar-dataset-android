@@ -121,18 +121,21 @@ class KhowarRepository(private val database: AppDatabase) {
      * device (or a demoted one) never holds another session's account list, reports or audit log.
      * A null role (signed out) clears all of it.
      */
-    suspend fun pruneGovernanceCache(keepUserId: String?, role: UserRole?, expectedAuthUid: String? = keepUserId) = withContext(Dispatchers.IO) {
-        fun allowed(permission: Permission) = role != null && RbacPolicy.can(role, permission)
-        database.withTransaction {
-            // A delayed session cleanup must never delete the next account's local cache.
-            val activeAuthUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
-            if (!AccountSessionGuard.isCurrentOrSignedOut(expectedAuthUid, activeAuthUid)) return@withTransaction
-            if (!allowed(Permission.MANAGE_USERS)) userDao.deleteAllExcept(keepUserId.orEmpty())
-            if (!allowed(Permission.MANAGE_MODERATION)) metadataDao.deleteAllModerationReports()
-            if (!allowed(Permission.VIEW_AUDIT_LOGS)) metadataDao.deleteAllAuditLogs()
-            if (!allowed(Permission.EXPORT_RESEARCH_DATA)) metadataDao.deleteAllDatasetVersions()
+    suspend fun pruneGovernanceCache(keepUserId: String?, role: UserRole?, expectedAuthUid: String? = keepUserId) =
+        DatasetSyncWorker.lock.withLock {
+            withContext(Dispatchers.IO) {
+                fun allowed(permission: Permission) = role != null && RbacPolicy.can(role, permission)
+                database.withTransaction {
+                    // A delayed session cleanup must never delete the next account's local cache.
+                    val activeAuthUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+                    if (!AccountSessionGuard.isCurrentOrSignedOut(expectedAuthUid, activeAuthUid)) return@withTransaction
+                    if (!allowed(Permission.MANAGE_USERS)) userDao.deleteAllExcept(keepUserId.orEmpty())
+                    if (!allowed(Permission.MANAGE_MODERATION)) metadataDao.deleteAllModerationReports()
+                    if (!allowed(Permission.VIEW_AUDIT_LOGS)) metadataDao.deleteAllAuditLogs()
+                    if (!allowed(Permission.EXPORT_RESEARCH_DATA)) metadataDao.deleteAllDatasetVersions()
+                }
+            }
         }
-    }
 
     suspend fun markReportsResolvedLocally(collection: String, recordId: String, notes: String) =
         metadataDao.resolveLocalModerationReports(collection, recordId, notes)
