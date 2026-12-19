@@ -88,11 +88,14 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         return if (failed) Result.retry() else Result.success()
     }
     private suspend fun syncGovernance(db: AppDatabase, functions: FirebaseFunctions, uid: String) {
+        if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
         val rbac = functions.getHttpsCallable("getMyRbac").call().await().data as Map<*, *>
+        if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
         // Provisioned accounts hold no governance access until the temporary password is replaced.
         if (rbac["mustChangePassword"] == true) return
         val role = rbac["role"].toString()
         val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
         if(role in listOf("EXPERT","DATA_STEWARD","AUDITOR","ADMIN","SUPER_ADMIN")) syncRecentAuditLogs(db, firestore, uid)
         if(role in listOf("MODERATOR","ADMIN","SUPER_ADMIN")) syncPendingReports(db, firestore, uid)
         val names = mutableListOf<String>()
@@ -100,6 +103,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         if(role in listOf("EXPERT","DATA_STEWARD","RESEARCHER","ADMIN","SUPER_ADMIN")) names.add("dataset_versions")
         if(role in listOf("VALIDATOR","EXPERT","DATA_STEWARD","AUDITOR","ADMIN","SUPER_ADMIN")) names.add("validation_reviews")
         for(name in names) {
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
             var cursor: com.google.firebase.firestore.DocumentSnapshot? = null
             do {
                 var query = firestore.collection(name).orderBy(com.google.firebase.firestore.FieldPath.documentId()).limit(100)
@@ -107,6 +111,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                 val page = query.get().await()
                 if(FirebaseAuth.getInstance().currentUser?.uid != uid) return
                 for(doc in page.documents) {
+                    if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
                     val data=doc.data.orEmpty()
                     fun str(key:String)=data[key]?.toString().orEmpty()
                     fun number(key:String)=(data[key] as? Number)?.toLong() ?: 0L
@@ -126,7 +131,10 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(AUDIT_LOG_WINDOW).get().await()
         if(FirebaseAuth.getInstance().currentUser?.uid != uid) return
-        for(doc in page.documents) db.metadataDao().insertAuditLog(AuditLogMapper.fromFirestore(doc.id, doc.data.orEmpty()))
+        for(doc in page.documents) {
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
+            db.metadataDao().insertAuditLog(AuditLogMapper.fromFirestore(doc.id, doc.data.orEmpty()))
+        }
     }
     /** Mirrors the server's open reports; reports resolved elsewhere drop out of the local queue. */
     private suspend fun syncPendingReports(db: AppDatabase, firestore: com.google.firebase.firestore.FirebaseFirestore, uid: String) {
@@ -139,6 +147,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             val page = query.get().await()
             if(FirebaseAuth.getInstance().currentUser?.uid != uid) return
             for(doc in page.documents) {
+                if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
                 val data = doc.data.orEmpty()
                 fun str(key: String) = data[key]?.toString().orEmpty()
                 reports += com.example.data.model.ModerationReport(id=doc.id,reporterId=str("reporterId"),reporterName=str("reporterId"),recordType=str("collection"),recordId=str("recordId"),category=str("category"),description=str("reason"),status="PENDING",createdAt=(data["createdAt"] as? Number)?.toLong() ?: 0L)
@@ -146,7 +155,9 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             cursor = if(page.size()==100) page.documents.last() else null
         } while(cursor != null)
         db.withTransaction {
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return@withTransaction
             db.metadataDao().deletePendingModerationReports()
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return@withTransaction
             db.metadataDao().insertModerationReports(reports)
         }
     }
