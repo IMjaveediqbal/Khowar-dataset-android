@@ -9,7 +9,7 @@ internal object SyncFailurePolicy {
     const val MAX_ATTEMPTS = 8
 
     fun classify(error: Exception): SyncFailureClassification {
-        if (error is IllegalArgumentException) return SyncFailureClassification(true, "INVALID_LOCAL_DATA")
+        if (error is IllegalArgumentException || error is IllegalStateException) return SyncFailureClassification(true, "INVALID_LOCAL_DATA")
         if (error is SecurityException) return SyncFailureClassification(true, "PERMISSION_DENIED")
         if (error is com.google.firebase.storage.StorageException &&
             error.errorCode == com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED
