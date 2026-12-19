@@ -161,12 +161,17 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(errorHandler) {
             val account = auth.currentUser
             repository.setCurrentUser(null)
-            if (account == null || account.isAnonymous) repository.setCurrentUser(null)
-            else {
-                repository.purgeOtherPrivate(account.uid)
-                val cached = database.userDao().getById(account.uid)
-                if (cached != null) repository.setCurrentUser(cached.copy(role = UserRole.CONTRIBUTOR))
-                refreshTrustedRole()
+            if (account == null || account.isAnonymous) return@launch
+
+            val uid = account.uid
+            val cached = database.userDao().getById(uid)
+            if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
+            if (cached != null) repository.setCurrentUser(cached.copy(role = UserRole.CONTRIBUTOR))
+
+            val (trustedUid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
+            if (trustedUid != uid || !AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
+            loadTrustedUser(account, UserRole.valueOf(roleName))
+            if (AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) {
                 DatasetSyncWorker.syncNow(getApplication())
             }
         }
@@ -249,7 +254,9 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             role = role
         )
         database.userDao().insert(user)
-        repository.pruneGovernanceCache(keepUserId = uid, role = role)
+        if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return
+        repository.pruneGovernanceCache(keepUserId = uid, role = role, expectedAuthUid = uid)
+        if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return
         repository.setCurrentUser(user)
         DatasetSyncWorker.syncNow(getApplication())
     }
