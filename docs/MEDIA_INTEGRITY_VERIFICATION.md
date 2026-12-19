@@ -10,12 +10,14 @@ A media object at the expected Storage path is not sufficient proof that it is t
 - New uploads include the SHA-256 value as Firebase Storage custom metadata.
 - Before submitting a speech or image record, the client confirms that the remote object's byte length, SHA-256 custom metadata, and content type match the local file.
 - The callable independently streams the stored object from Cloud Storage and recomputes its byte length and SHA-256; it also checks the Storage metadata. Client-authored custom metadata is not treated as proof of the actual bytes. The integrity envelope is separate from the public dataset record and is not copied into the dataset schema.
-- If a remote object is missing or mismatched, the client attempts an upload to the same UID- and record-scoped path. Storage rules allow replacement only while the dataset document does not exist; submitted media remains immutable.
+- Media objects use a content-addressed path: `collection/uid/recordId/sha256`. Storage rules allow create only and categorically deny update, even before a dataset document exists. Concurrent uploads to the same path cannot replace the first committed bytes; different content produces a different path.
+- The server requires the path digest to equal the client fingerprint and independently hashes the actual Storage stream. This closes the verification-to-Firestore time-of-check/time-of-use window: after a successful create, no client can replace the bytes at that object path.
+- If the content-addressed object already exists, the client reuses it only when size, checksum metadata, and content type match. A mismatched immutable object fails safely; the local media is retained.
 - Local media is not deleted by this workflow. A failed verification leaves the local file available for recovery.
 
 ## Compatibility
 
-The callable now requires integrity metadata for speech and image submissions. Clients must be updated before this backend change is deployed. Text-only submissions are unaffected. Existing queued media from earlier app versions can be upgraded by re-uploading from the retained local file while no dataset document exists. If a dataset document already exists and its media fingerprint does not match, the operation fails safely rather than replacing immutable media.
+The callable now requires integrity metadata for speech and image submissions. Clients must be updated before this backend change is deployed. Text-only submissions are unaffected. Existing queued media from earlier app versions can be upgraded by re-uploading from the retained local file to its new content-addressed path. Existing legacy three-segment Storage objects are not overwritten by this protocol. If an immutable object at the expected fingerprint path does not match, the operation fails safely rather than replacing it.
 
 ## Verification
 
