@@ -32,6 +32,8 @@ test('submitted media cannot be overwritten or deleted while consent remains act
   const storage=env.authenticatedContext('immutable-owner').storage();
   const file=ref(storage,`speech/immutable-owner/record-one/${'e'.repeat(64)}`);
   await assertSucceeds(uploadBytes(file,new Uint8Array([1,2,3]),{contentType:'audio/mp4',customMetadata:{sha256:'a'.repeat(64)}}));
+  // The owner cannot delete an unsubmitted object during the server verification window.
+  await assertFails(deleteObject(file));
   await env.withSecurityRulesDisabled(async context=>{
     await setDoc(doc(context.firestore(),'speech','record-one'),{ownerUid:'immutable-owner',consentGranted:true});
   });
