@@ -173,9 +173,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             val (trustedUid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
             if (trustedUid != uid || !AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
             loadTrustedUser(account, UserRole.valueOf(roleName))
-            if (AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) {
-                DatasetSyncWorker.syncNow(getApplication())
-            }
         }
     }
     init { firebaseAuth?.addAuthStateListener(authListener) }
