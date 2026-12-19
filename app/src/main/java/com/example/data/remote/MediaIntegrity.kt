@@ -15,7 +15,7 @@ internal object MediaIntegrity {
                 digest.update(buffer, 0, read)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
     fun matches(expectedSize: Long, expectedSha256: String, actualSize: Long, actualSha256: String?): Boolean =
