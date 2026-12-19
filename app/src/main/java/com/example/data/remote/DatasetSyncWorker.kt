@@ -32,6 +32,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         val functions = FirebaseFunctions.getInstance()
         var retryNeeded = false
         try {
+            db.cloudDao().finalizeExhausted(uid)
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
                 try {
