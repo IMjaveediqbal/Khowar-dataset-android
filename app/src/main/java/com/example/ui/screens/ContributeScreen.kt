@@ -1068,7 +1068,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = englishLabel,
                 onValueChange = { englishLabel = it },
-                label = { Text("English Label *") },
+                label = { Text("English Label (optional)") },
                 placeholder = { Text("e.g., Woolen Robe, Traditional Cap, Sitar...") },
                 modifier = Modifier.fillMaxWidth()
             )
