@@ -209,6 +209,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
                     error("This link is only for administrator accounts.")
                 }
                 loadTrustedUser(account, role)
+                if (!AccountSessionGuard.isCurrent(account.uid, firebaseAuth?.currentUser?.uid)) return@launch
                 _currentScreen.value = AppScreen.ADMIN
                 _statusMessage.value = "Administrator signed in successfully."
             } finally {
