@@ -390,6 +390,8 @@ interface CloudDao {
     suspend fun pending(uid: String): List<CloudOperation>
     @Query("SELECT * FROM cloud_outbox WHERE `key` = :key")
     suspend fun get(key: String): CloudOperation?
+    @Query("SELECT * FROM cloud_outbox WHERE ownerUid = :ownerUid AND collection = :collection AND recordId = :recordId ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun getOwnedRecord(ownerUid: String, collection: String, recordId: String): CloudOperation?
     @Query("SELECT * FROM cloud_outbox WHERE ownerUid = :uid ORDER BY updatedAt DESC")
     fun observe(uid: String): Flow<List<CloudOperation>>
 }
