@@ -64,7 +64,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         }
                     }
                     functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
-                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
+                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", errorCode = "", attemptCount = attempt, lastAttemptAt = attemptedAt, updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
                     val category = classifyFailure(e)
