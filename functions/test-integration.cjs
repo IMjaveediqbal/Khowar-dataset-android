@@ -182,11 +182,15 @@ test('super admin bootstrap promotes an existing account once and is audited',as
 });
 
 test('speech submission verifies actual Storage bytes, not client-authored checksum metadata',async()=>{
- const storage=env.authenticatedContext('contributor').storage();
  const bytes=new Uint8Array([1,2,3,4]);
  const actualHash=createHash('sha256').update(bytes).digest('hex');
  const wrongHash='a'.repeat(64);
- await uploadBytes(ref(storage,'speech/contributor/integrity-tampered/' + wrongHash),bytes,{contentType:'audio/mp4',customMetadata:{sha256:wrongHash}});
+ // Seed the exact object through Admin SDK so this integration test isolates
+ // server-side byte verification; client upload permissions are covered separately.
+ const bucket=require('firebase-admin/storage').getStorage().bucket();
+ await bucket.file('speech/contributor/integrity-tampered/' + wrongHash).save(Buffer.from(bytes),{
+  metadata:{contentType:'audio/mp4',metadata:{sha256:wrongHash}}
+ });
  const record={transcriptKhowar:'کھوار جملہ',durationSeconds:2,mediaPath:'speech/contributor/integrity-tampered/' + wrongHash,dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
  const wrongPathRecord={...record,mediaPath:'speech/contributor/integrity-tampered/' + actualHash};
  await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record:wrongPathRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'invalid-argument'});
