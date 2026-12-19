@@ -119,9 +119,12 @@ export const submitDataset = onCall({ ...options, timeoutSeconds: 120 }, async r
   const fingerprint = createHash('sha256').update(JSON.stringify(selected)).digest('hex');
   if (['speech','images'].includes(ref.parent.id)) {
     const path = String(input.mediaPath ?? '');
-    if (path !== `${ref.parent.id}/${uid}/${ref.id}`) throw new HttpsError('invalid-argument', 'Invalid media ownership.');
     const integrity = request.data?.mediaIntegrity as { sizeBytes?: unknown; sha256?: unknown } | undefined;
     if (!integrity) throw new HttpsError('invalid-argument', 'Media integrity metadata is required.');
+    if (typeof integrity.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(integrity.sha256) ||
+        path !== `${ref.parent.id}/${uid}/${ref.id}/${integrity.sha256}`) {
+      throw new HttpsError('invalid-argument', 'Media path must be owner-scoped and content-addressed.');
+    }
     const storageFile = getStorage().bucket().file(path);
     const [metadata] = await storageFile.getMetadata();
     const prefix = ref.parent.id === 'speech' ? 'audio/' : 'image/';
