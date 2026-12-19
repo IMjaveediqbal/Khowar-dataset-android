@@ -57,3 +57,18 @@ export function validatePayload(collection: string, data: Record<string, unknown
   for (const key of ['dialectId', 'regionId']) if (typeof data[key] !== 'string' || !(data[key] as string).trim()) return `${key} required`;
   return null;
 }
+
+/** Validates a client media fingerprint against trusted Cloud Storage metadata. */
+export function validateMediaIntegrity(
+  expectedSize: unknown,
+  expectedSha256: unknown,
+  actualSize: unknown,
+  actualSha256: unknown
+): string | null {
+  if (typeof expectedSize !== "number" || !Number.isSafeInteger(expectedSize) || expectedSize <= 0) return "Invalid media size";
+  if (typeof expectedSha256 !== "string" || !/^[a-f0-9]{64}$/.test(expectedSha256)) return "Invalid media checksum";
+  const storedSize = typeof actualSize === "number" ? actualSize : Number(actualSize);
+  if (!Number.isSafeInteger(storedSize) || storedSize !== expectedSize) return "Media size mismatch";
+  if (actualSha256 !== expectedSha256) return "Media checksum mismatch";
+  return null;
+}
