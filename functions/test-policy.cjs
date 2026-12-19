@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,canAdvance,validatePayload}=require('./lib/policy');
+const {canChangeRole,canAdvance,validatePayload,validateMediaIntegrity}=require('./lib/policy');
 test('administrators can appoint admins but never assign or modify super admins',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','ADMIN'),true);
@@ -23,4 +23,13 @@ test('submission validation rejects missing source text and invalid durations',(
  assert.ok(validatePayload('lexicon',{...base,khowarWord:''}));
  for(const durationSeconds of [NaN,Infinity,0,-1,3601])assert.ok(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',durationSeconds}));
  assert.equal(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',durationSeconds:15}),null);
+});
+
+test('media integrity requires matching positive size and SHA-256 metadata',()=>{
+ const hash='a'.repeat(64);
+ assert.equal(validateMediaIntegrity(128,hash,'128',hash),null);
+ assert.equal(validateMediaIntegrity(128,hash,'127',hash),'Media size mismatch');
+ assert.equal(validateMediaIntegrity(128,hash,'128','b'.repeat(64)),'Media checksum mismatch');
+ assert.equal(validateMediaIntegrity(0,hash,'0',hash),'Invalid media size');
+ assert.equal(validateMediaIntegrity(128,'bad','128','bad'),'Invalid media checksum');
 });

@@ -1,14 +1,17 @@
 const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
 let env,db,auth,api;
 before(async()=>{
  process.env.GCLOUD_PROJECT='demo-khowar';
+ // Route Firebase Admin Storage SDK calls to the Storage Emulator as well as client SDK calls.
+ process.env.STORAGE_EMULATOR_HOST='http://127.0.0.1:9199';
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
- env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')}});
+ env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
  for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
   await auth.createUser({uid,email:uid+'@test.invalid'});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
@@ -17,8 +20,9 @@ after(async()=>{await env?.cleanup();await require('firebase-admin/app').deleteA
 const call=(name,uid,data)=>api[name].run({auth:{uid,token:{}},data});
 const word={khowarWord:'کھوار',normalizedKhowarWord:'کھوار',englishMeaning:'Khowar',urduMeaning:'',transliteration:'',partOfSpeech:'NOUN',dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
 test('submission retries are idempotent and cannot choose lifecycle or owner',async()=>{
- const data={collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
+ const data={expectedUid:'contributor',collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
  await call('submitDataset','contributor',data);await call('submitDataset','contributor',data);
+ await assert.rejects(call('submitDataset','contributor',{...data,expectedUid:'different-account'}),{code:'failed-precondition'});
  const row=(await db.doc('lexicon/word-one').get()).data();assert.equal(row.ownerUid,'contributor');assert.equal(row.dataStage,'RAW');
  await assert.rejects(call('submitDataset','validator',data));
 });
@@ -174,4 +178,27 @@ test('super admin bootstrap promotes an existing account once and is audited',as
  assert.equal((await call('getMyRbac','founder',{})).role,'SUPER_ADMIN');
  const audit=await db.collection('auditLogs').where('action','==','SUPER_ADMIN_BOOTSTRAPPED').get();
  assert.equal(audit.size,1);assert.equal(audit.docs[0].data().targetUid,'founder');
+});
+
+test('speech submission verifies actual Storage bytes, not client-authored checksum metadata',async()=>{
+ const bytes=new Uint8Array([1,2,3,4]);
+ const actualHash=createHash('sha256').update(bytes).digest('hex');
+ const wrongHash='a'.repeat(64);
+ // Seed the exact object through Admin SDK so this integration test isolates
+ // server-side byte verification; client upload permissions are covered separately.
+ const bucket=require('firebase-admin/storage').getStorage().bucket();
+ await bucket.file('speech/contributor/integrity-tampered/' + wrongHash).save(Buffer.from(bytes),{
+  metadata:{contentType:'audio/mp4',metadata:{sha256:wrongHash}}
+ });
+ const record={transcriptKhowar:'کھوار جملہ',durationSeconds:2,mediaPath:'speech/contributor/integrity-tampered/' + wrongHash,dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
+ const wrongPathRecord={...record,mediaPath:'speech/contributor/integrity-tampered/' + actualHash};
+ await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record:wrongPathRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'invalid-argument'});
+ await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'failed-precondition'});
+ assert.equal((await db.doc('speech/integrity-tampered').get()).exists,false);
+ await bucket.file('speech/contributor/integrity-valid/' + actualHash).save(Buffer.from(bytes),{
+  metadata:{contentType:'audio/mp4',metadata:{sha256:actualHash}}
+ });
+ const validRecord={...record,mediaPath:'speech/contributor/integrity-valid/' + actualHash};
+ await call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-valid',record:validRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:actualHash},consent:true,consentVersion:'1.0'});
+ assert.equal((await db.doc('speech/integrity-valid').get()).data().ownerUid,'contributor');
 });

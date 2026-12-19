@@ -9,8 +9,8 @@
     "build": "tsc",
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
-    "test": "npm run build && node --test test-policy.cjs",
-    "test:integration": "npm run build && firebase emulators:exec --project demo-khowar --config ../firebase.json --only auth,firestore \"node --test test-integration.cjs\""
+    "test": "npm run build && node --test test-policy.cjs test-media-integrity.cjs",
+    "test:integration": "npm run build && firebase --debug emulators:exec --project demo-khowar --config ../firebase.json --only auth,firestore,storage \"node --test --test-concurrency=1 test-integration.cjs test-storage-rules.cjs\""
   },
   "dependencies": {
     "firebase-admin": "^13.4.0",

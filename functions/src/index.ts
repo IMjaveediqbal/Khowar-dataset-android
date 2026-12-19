@@ -4,7 +4,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
-import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
+import { fingerprintMediaStream } from "./mediaIntegrity";
+import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload, validateMediaIntegrity } from "./policy";
 import { provisionManagedAccount } from "./provisionAccount";
 initializeApp();
 const db = getFirestore();
@@ -99,8 +100,13 @@ export const setUserRole = onCall(options, async request => {
   await auth.setCustomUserClaims(target.uid, { ...target.customClaims, role: next });
   return { ok: true, role: next };
 });
-export const submitDataset = onCall(options, async request => {
+export const submitDataset = onCall({ ...options, timeoutSeconds: 120 }, async request => {
   const uid = await memberUid(request);
+  // New clients pin the owner UID when queueing a local operation. This closes the
+  // auth-token race where an account switch occurs after the worker checks its session.
+  if (request.data?.expectedUid !== undefined && request.data.expectedUid !== uid) {
+    throw new HttpsError("failed-precondition", "Account changed during sync. Retry with the original account.");
+  }
   await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "ADMIN", "SUPER_ADMIN"]);
   const ref = recordRef(request.data);
   const input = request.data?.record as Record<string, unknown>;
@@ -111,17 +117,35 @@ export const submitDataset = onCall(options, async request => {
   const selected: Record<string, unknown> = {};
   for (const key of [...fields[ref.parent.id], 'dialectId', 'regionId', 'licenseId']) if (input[key] !== undefined) selected[key] = input[key];
   const fingerprint = createHash('sha256').update(JSON.stringify(selected)).digest('hex');
+  if (['speech','images'].includes(ref.parent.id)) {
+    const path = String(input.mediaPath ?? '');
+    const integrity = request.data?.mediaIntegrity as { sizeBytes?: unknown; sha256?: unknown } | undefined;
+    if (!integrity) throw new HttpsError('invalid-argument', 'Media integrity metadata is required.');
+    if (typeof integrity.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(integrity.sha256) ||
+        path !== `${ref.parent.id}/${uid}/${ref.id}/${integrity.sha256}`) {
+      throw new HttpsError('invalid-argument', 'Media path must be owner-scoped and content-addressed.');
+    }
+    const storageFile = getStorage().bucket().file(path);
+    const [metadata] = await storageFile.getMetadata();
+    const prefix = ref.parent.id === 'speech' ? 'audio/' : 'image/';
+    if (!metadata.contentType?.startsWith(prefix)) throw new HttpsError('invalid-argument', 'Invalid media type.');
+    // Do not trust client-authored custom metadata as proof of the uploaded bytes.
+    // Stream the object from Cloud Storage and independently calculate its fingerprint.
+    const actual = await fingerprintMediaStream(storageFile.createReadStream());
+    const metadataError = validateMediaIntegrity(
+      integrity.sizeBytes, integrity.sha256, metadata.size, metadata.metadata?.sha256
+    );
+    const contentError = validateMediaIntegrity(
+      integrity.sizeBytes, integrity.sha256, actual.sizeBytes, actual.sha256
+    );
+    if (metadataError || contentError) {
+      throw new HttpsError('failed-precondition', metadataError ?? contentError ?? 'Media integrity mismatch.');
+    }
+  }
   const existing = await ref.get();
   if (existing.exists) {
     if (existing.data()?.ownerUid !== uid || existing.data()?.fingerprint !== fingerprint) throw new HttpsError('already-exists', 'Record ID already used.');
     return { ok: true, id: ref.id };
-  }
-  if (['speech','images'].includes(ref.parent.id)) {
-    const path = String(input.mediaPath ?? '');
-    if (path !== `${ref.parent.id}/${uid}/${ref.id}`) throw new HttpsError('invalid-argument', 'Invalid media ownership.');
-    const [metadata] = await getStorage().bucket().file(path).getMetadata();
-    const prefix = ref.parent.id === 'speech' ? 'audio/' : 'image/';
-    if (!metadata.contentType?.startsWith(prefix)) throw new HttpsError('invalid-argument', 'Invalid media type.');
   }
   const profile = await db.collection('users').doc(uid).get();
   await db.runTransaction(async tx => {
