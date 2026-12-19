@@ -47,17 +47,26 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
                         val remoteExists = runCatching { ref.metadata.await() }.isSuccess
+                        if (auth.currentUser?.uid != uid) return Result.success()
                         if (!remoteExists) {
                             val file = File(source)
                             require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
                             val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
+                            if (auth.currentUser?.uid != uid) return Result.success()
                             ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            if (auth.currentUser?.uid != uid) return Result.success()
                         }
                     }
+                    if (auth.currentUser?.uid != uid) return Result.success()
                     functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
+                    if (auth.currentUser?.uid != uid) return Result.success()
                     db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) {
+                    if (auth.currentUser?.uid != uid) return Result.success()
+                    failed = true
+                    db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed"))
+                }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null
