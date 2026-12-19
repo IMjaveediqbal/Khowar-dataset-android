@@ -44,13 +44,13 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     val mediaKey = when(operation.collection) { "speech" -> "audioFilePath"; "images" -> "localUri"; else -> null }
                     if (mediaKey != null) {
                         val source = input.remove(mediaKey)?.toString().orEmpty()
-                        val path = "${operation.collection}/$uid/${operation.recordId}/$sha256"
-                        input["mediaPath"] = path
-                        val ref = FirebaseStorage.getInstance().reference.child(path)
                         val file = File(source)
                         require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
                         val sizeBytes = file.length()
                         val sha256 = MediaIntegrity.sha256(file)
+                        val path = "${operation.collection}/$uid/${operation.recordId}/$sha256"
+                        input["mediaPath"] = path
+                        val ref = FirebaseStorage.getInstance().reference.child(path)
                         val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
                         val remoteMetadata = try {
                             ref.metadata.await()
