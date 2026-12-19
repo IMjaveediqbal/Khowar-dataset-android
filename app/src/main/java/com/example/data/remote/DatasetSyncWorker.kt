@@ -161,7 +161,6 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
     }
     companion object {
         private const val AUDIT_LOG_WINDOW = 100L
-        private const val MAX_ATTEMPTS = SyncFailurePolicy.MAX_ATTEMPTS
         val lock = Mutex()
         private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         fun schedule(context: Context) {
