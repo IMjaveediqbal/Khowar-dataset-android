@@ -8,6 +8,8 @@ const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
 let env,db,auth,api;
 before(async()=>{
  process.env.GCLOUD_PROJECT='demo-khowar';
+ // Route Firebase Admin Storage SDK calls to the Storage Emulator as well as client SDK calls.
+ process.env.STORAGE_EMULATOR_HOST='127.0.0.1:9199';
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
  env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
