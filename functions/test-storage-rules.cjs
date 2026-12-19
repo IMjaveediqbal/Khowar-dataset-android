@@ -42,3 +42,15 @@ test('submitted media cannot be overwritten or deleted while consent remains act
   });
   await assertSucceeds(deleteObject(file));
 });
+
+test('legacy three-segment media remains readable but cannot be newly written',async()=>{
+  const legacyPath='speech/legacy-owner/legacy-record';
+  await env.withSecurityRulesDisabled(async context=>{
+    await uploadBytes(ref(context.storage(),legacyPath),new Uint8Array([7,8,9]),{contentType:'audio/mp4'});
+  });
+  const owner=env.authenticatedContext('legacy-owner').storage();
+  const outsider=env.authenticatedContext('legacy-outsider').storage();
+  await assertSucceeds(getMetadata(ref(owner,legacyPath)));
+  await assertFails(getMetadata(ref(outsider,legacyPath)));
+  await assertFails(uploadBytes(ref(owner,legacyPath),new Uint8Array([1,1,1]),{contentType:'audio/mp4'}));
+});
