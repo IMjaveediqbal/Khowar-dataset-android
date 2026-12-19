@@ -17,8 +17,9 @@ after(async()=>{await env?.cleanup();await require('firebase-admin/app').deleteA
 const call=(name,uid,data)=>api[name].run({auth:{uid,token:{}},data});
 const word={khowarWord:'کھوار',normalizedKhowarWord:'کھوار',englishMeaning:'Khowar',urduMeaning:'',transliteration:'',partOfSpeech:'NOUN',dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
 test('submission retries are idempotent and cannot choose lifecycle or owner',async()=>{
- const data={collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
+ const data={expectedUid:'contributor',collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
  await call('submitDataset','contributor',data);await call('submitDataset','contributor',data);
+ await assert.rejects(call('submitDataset','contributor',{...data,expectedUid:'different-account'}),{code:'failed-precondition'});
  const row=(await db.doc('lexicon/word-one').get()).data();assert.equal(row.ownerUid,'contributor');assert.equal(row.dataStage,'RAW');
  await assert.rejects(call('submitDataset','validator',data));
 });

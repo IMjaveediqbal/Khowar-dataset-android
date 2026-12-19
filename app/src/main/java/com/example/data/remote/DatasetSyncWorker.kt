@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +35,8 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
                 try {
-                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = ""))
+                    // Do not upload an outbox row that is no longer owned by this account.
+                    if (db.cloudDao().updateStateIfOwned(operation.key, uid, "UPLOADING", "") != 1) continue
                     val data = JSONObject(operation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
@@ -46,18 +48,32 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         val path = "${operation.collection}/$uid/${operation.recordId}"
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
-                        val remoteExists = runCatching { ref.metadata.await() }.isSuccess
+                        val remoteExists = try {
+                            ref.metadata.await()
+                            true
+                        } catch (e: StorageException) {
+                            if (StorageLookupPolicy.isMissingObject(e.errorCode)) false else throw e
+                        }
+                        if (auth.currentUser?.uid != uid) return Result.success()
                         if (!remoteExists) {
                             val file = File(source)
                             require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
                             val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
+                            if (auth.currentUser?.uid != uid) return Result.success()
                             ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            if (auth.currentUser?.uid != uid) return Result.success()
                         }
                     }
-                    functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
-                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
+                    if (auth.currentUser?.uid != uid) return Result.success()
+                    functions.getHttpsCallable("submitDataset").call(mapOf("expectedUid" to uid, "collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
+                    if (auth.currentUser?.uid != uid) return Result.success()
+                    db.cloudDao().updateStateIfOwned(operation.key, uid, "SYNCED", "")
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) {
+                    if (auth.currentUser?.uid != uid) return Result.success()
+                    failed = true
+                    db.cloudDao().updateStateIfOwned(operation.key, uid, "FAILED", e.message ?: "Upload failed")
+                }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null
@@ -66,7 +82,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     val response = functions.getHttpsCallable("listDataset").call(mapOf("collection" to collection, "cursor" to cursor)).await().data as Map<*, *>
                     for (value in response["records"] as? List<*> ?: emptyList<Any>()) {
                         @Suppress("UNCHECKED_CAST") val record = value as Map<String, Any?>
-                        val pending = db.cloudDao().get("$collection/${record["id"]}")
+                        val pending = db.cloudDao().getOwnedRecord(uid, collection, record["id"]?.toString().orEmpty())
                         if (auth.currentUser?.uid != uid) return Result.success()
                         if (pending == null || pending.state == "SYNCED" || pending.state == "WITHDRAWN") DatasetCodec.save(db, collection, record)
                     }
@@ -79,11 +95,14 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         return if (failed) Result.retry() else Result.success()
     }
     private suspend fun syncGovernance(db: AppDatabase, functions: FirebaseFunctions, uid: String) {
+        if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
         val rbac = functions.getHttpsCallable("getMyRbac").call().await().data as Map<*, *>
+        if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
         // Provisioned accounts hold no governance access until the temporary password is replaced.
         if (rbac["mustChangePassword"] == true) return
         val role = rbac["role"].toString()
         val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
         if(role in listOf("EXPERT","DATA_STEWARD","AUDITOR","ADMIN","SUPER_ADMIN")) syncRecentAuditLogs(db, firestore, uid)
         if(role in listOf("MODERATOR","ADMIN","SUPER_ADMIN")) syncPendingReports(db, firestore, uid)
         val names = mutableListOf<String>()
@@ -91,6 +110,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         if(role in listOf("EXPERT","DATA_STEWARD","RESEARCHER","ADMIN","SUPER_ADMIN")) names.add("dataset_versions")
         if(role in listOf("VALIDATOR","EXPERT","DATA_STEWARD","AUDITOR","ADMIN","SUPER_ADMIN")) names.add("validation_reviews")
         for(name in names) {
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
             var cursor: com.google.firebase.firestore.DocumentSnapshot? = null
             do {
                 var query = firestore.collection(name).orderBy(com.google.firebase.firestore.FieldPath.documentId()).limit(100)
@@ -98,6 +118,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                 val page = query.get().await()
                 if(FirebaseAuth.getInstance().currentUser?.uid != uid) return
                 for(doc in page.documents) {
+                    if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
                     val data=doc.data.orEmpty()
                     fun str(key:String)=data[key]?.toString().orEmpty()
                     fun number(key:String)=(data[key] as? Number)?.toLong() ?: 0L
@@ -117,7 +138,10 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
             .limit(AUDIT_LOG_WINDOW).get().await()
         if(FirebaseAuth.getInstance().currentUser?.uid != uid) return
-        for(doc in page.documents) db.metadataDao().insertAuditLog(AuditLogMapper.fromFirestore(doc.id, doc.data.orEmpty()))
+        for(doc in page.documents) {
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
+            db.metadataDao().insertAuditLog(AuditLogMapper.fromFirestore(doc.id, doc.data.orEmpty()))
+        }
     }
     /** Mirrors the server's open reports; reports resolved elsewhere drop out of the local queue. */
     private suspend fun syncPendingReports(db: AppDatabase, firestore: com.google.firebase.firestore.FirebaseFirestore, uid: String) {
@@ -130,6 +154,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             val page = query.get().await()
             if(FirebaseAuth.getInstance().currentUser?.uid != uid) return
             for(doc in page.documents) {
+                if (FirebaseAuth.getInstance().currentUser?.uid != uid) return
                 val data = doc.data.orEmpty()
                 fun str(key: String) = data[key]?.toString().orEmpty()
                 reports += com.example.data.model.ModerationReport(id=doc.id,reporterId=str("reporterId"),reporterName=str("reporterId"),recordType=str("collection"),recordId=str("recordId"),category=str("category"),description=str("reason"),status="PENDING",createdAt=(data["createdAt"] as? Number)?.toLong() ?: 0L)
@@ -137,7 +162,9 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             cursor = if(page.size()==100) page.documents.last() else null
         } while(cursor != null)
         db.withTransaction {
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return@withTransaction
             db.metadataDao().deletePendingModerationReports()
+            if (FirebaseAuth.getInstance().currentUser?.uid != uid) return@withTransaction
             db.metadataDao().insertModerationReports(reports)
         }
     }

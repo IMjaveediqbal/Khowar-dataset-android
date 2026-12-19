@@ -1,5 +1,7 @@
 package com.example.data.repository
 
+import com.example.data.AccountSessionGuard
+
 import com.example.data.SubmissionValidator
 import androidx.room.withTransaction
 import com.example.data.remote.DatasetCodec
@@ -49,8 +51,10 @@ class KhowarRepository(private val database: AppDatabase) {
         val account = FirebaseAuth.getInstance().currentUser ?: error("Sign in first.")
         require(!account.isAnonymous) { "Use a verified sign-in method before contributing." }
         val result = FirebaseFunctions.getInstance().getHttpsCallable("saveProfile").call(mapOf("displayName" to displayName, "username" to username, "region" to region)).await().data as Map<*, *>
+        require(AccountSessionGuard.isCurrent(account.uid, FirebaseAuth.getInstance().currentUser?.uid)) { "Account changed while saving the profile. Please sign in again." }
         val user = User(id = account.uid, email = account.email.orEmpty(), displayName = displayName.trim(), username = username.trim(), region = region, role = UserRole.valueOf(result["role"].toString()))
         userDao.insert(user)
+        require(AccountSessionGuard.isCurrent(account.uid, FirebaseAuth.getInstance().currentUser?.uid)) { "Account changed while saving the profile. Please sign in again." }
         _currentUser.value = user
         user
     }
@@ -58,12 +62,7 @@ class KhowarRepository(private val database: AppDatabase) {
     private suspend fun enqueue(collection: String, id: String, record: Any, uid: String) {
         val authUid = FirebaseAuth.getInstance().currentUser?.uid
         require(authUid == uid) { "Account changed; sign in again." }
-        database.cloudDao().put(CloudOperation("$collection/$id", collection, id, uid, DatasetCodec.encode(record)))
-    }
-
-    suspend fun purgeOtherPrivate(uid: String) = database.withTransaction {
-        lexiconDao.purgeOtherPrivate(uid); sentenceDao.purgeOtherPrivate(uid); speechDao.purgeOtherPrivate(uid)
-        storyDao.purgeOtherPrivate(uid); knowledgeDao.purgeOtherPrivate(uid); imageDao.purgeOtherPrivate(uid)
+        database.cloudDao().put(CloudOperation(OutboxIdentity.key(uid, collection, id), collection, id, uid, DatasetCodec.encode(record)))
     }
 
     fun setCurrentUser(user: User?) { _currentUser.value = user }
@@ -122,15 +121,21 @@ class KhowarRepository(private val database: AppDatabase) {
      * device (or a demoted one) never holds another session's account list, reports or audit log.
      * A null role (signed out) clears all of it.
      */
-    suspend fun pruneGovernanceCache(keepUserId: String?, role: UserRole?) = withContext(Dispatchers.IO) {
-        fun allowed(permission: Permission) = role != null && RbacPolicy.can(role, permission)
-        database.withTransaction {
-            if (!allowed(Permission.MANAGE_USERS)) userDao.deleteAllExcept(keepUserId.orEmpty())
-            if (!allowed(Permission.MANAGE_MODERATION)) metadataDao.deleteAllModerationReports()
-            if (!allowed(Permission.VIEW_AUDIT_LOGS)) metadataDao.deleteAllAuditLogs()
-            if (!allowed(Permission.EXPORT_RESEARCH_DATA)) metadataDao.deleteAllDatasetVersions()
+    suspend fun pruneGovernanceCache(keepUserId: String?, role: UserRole?, expectedAuthUid: String? = keepUserId) =
+        DatasetSyncWorker.lock.withLock {
+            withContext(Dispatchers.IO) {
+                fun allowed(permission: Permission) = role != null && RbacPolicy.can(role, permission)
+                database.withTransaction {
+                    // A delayed session cleanup must never delete the next account's local cache.
+                    val activeAuthUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+                    if (!AccountSessionGuard.isCurrentOrSignedOut(expectedAuthUid, activeAuthUid)) return@withTransaction
+                    if (!allowed(Permission.MANAGE_USERS)) userDao.deleteAllExcept(keepUserId.orEmpty())
+                    if (!allowed(Permission.MANAGE_MODERATION)) metadataDao.deleteAllModerationReports()
+                    if (!allowed(Permission.VIEW_AUDIT_LOGS)) metadataDao.deleteAllAuditLogs()
+                    if (!allowed(Permission.EXPORT_RESEARCH_DATA)) metadataDao.deleteAllDatasetVersions()
+                }
+            }
         }
-    }
 
     suspend fun markReportsResolvedLocally(collection: String, recordId: String, notes: String) =
         metadataDao.resolveLocalModerationReports(collection, recordId, notes)

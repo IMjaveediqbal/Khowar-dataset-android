@@ -101,6 +101,11 @@ export const setUserRole = onCall(options, async request => {
 });
 export const submitDataset = onCall(options, async request => {
   const uid = await memberUid(request);
+  // New clients pin the owner UID when queueing a local operation. This closes the
+  // auth-token race where an account switch occurs after the worker checks its session.
+  if (request.data?.expectedUid !== undefined && request.data.expectedUid !== uid) {
+    throw new HttpsError("failed-precondition", "Account changed during sync. Retry with the original account.");
+  }
   await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "ADMIN", "SUPER_ADMIN"]);
   const ref = recordRef(request.data);
   const input = request.data?.record as Record<string, unknown>;
