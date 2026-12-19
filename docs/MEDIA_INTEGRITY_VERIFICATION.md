@@ -19,7 +19,7 @@ The callable now requires integrity metadata for speech and image submissions. C
 
 ## Verification
 
-Unit tests cover SHA-256 format, positive byte length, matching and mismatching size/checksum, and streaming fingerprint calculation across multiple chunks. CI still needs to verify the complete Android and Functions build. Manual Firebase Storage emulator/device tests remain necessary for upload retry, immutable submitted media, and account switching during upload.
+Unit tests cover SHA-256 format, positive byte length, matching and mismatching size/checksum, and streaming fingerprint calculation across multiple chunks. CI still needs to verify the complete Android and Functions build. Firebase Emulator integration now covers owner-scoped speech/image uploads, invalid media types, immutability after dataset submission, consent-withdrawal deletion behavior, and callable rejection when client-authored checksum metadata does not match the actual streamed Storage bytes. Manual device tests remain necessary for account switching during an in-flight upload and real-network recovery.
 
 No deployment is performed by this change.
 
