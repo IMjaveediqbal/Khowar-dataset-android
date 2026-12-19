@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
-import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
+import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload, validateMediaIntegrity } from "./policy";
 import { provisionManagedAccount } from "./provisionAccount";
 initializeApp();
 const db = getFirestore();
@@ -116,17 +116,23 @@ export const submitDataset = onCall(options, async request => {
   const selected: Record<string, unknown> = {};
   for (const key of [...fields[ref.parent.id], 'dialectId', 'regionId', 'licenseId']) if (input[key] !== undefined) selected[key] = input[key];
   const fingerprint = createHash('sha256').update(JSON.stringify(selected)).digest('hex');
+  if (['speech','images'].includes(ref.parent.id)) {
+    const path = String(input.mediaPath ?? '');
+    if (path !== `${ref.parent.id}/${uid}/${ref.id}`) throw new HttpsError('invalid-argument', 'Invalid media ownership.');
+    const integrity = request.data?.mediaIntegrity as { sizeBytes?: unknown; sha256?: unknown } | undefined;
+    if (!integrity) throw new HttpsError('invalid-argument', 'Media integrity metadata is required.');
+    const [metadata] = await getStorage().bucket().file(path).getMetadata();
+    const prefix = ref.parent.id === 'speech' ? 'audio/' : 'image/';
+    if (!metadata.contentType?.startsWith(prefix)) throw new HttpsError('invalid-argument', 'Invalid media type.');
+    const integrityError = validateMediaIntegrity(
+      integrity.sizeBytes, integrity.sha256, metadata.size, metadata.metadata?.sha256
+    );
+    if (integrityError) throw new HttpsError('failed-precondition', integrityError);
+  }
   const existing = await ref.get();
   if (existing.exists) {
     if (existing.data()?.ownerUid !== uid || existing.data()?.fingerprint !== fingerprint) throw new HttpsError('already-exists', 'Record ID already used.');
     return { ok: true, id: ref.id };
-  }
-  if (['speech','images'].includes(ref.parent.id)) {
-    const path = String(input.mediaPath ?? '');
-    if (path !== `${ref.parent.id}/${uid}/${ref.id}`) throw new HttpsError('invalid-argument', 'Invalid media ownership.');
-    const [metadata] = await getStorage().bucket().file(path).getMetadata();
-    const prefix = ref.parent.id === 'speech' ? 'audio/' : 'image/';
-    if (!metadata.contentType?.startsWith(prefix)) throw new HttpsError('invalid-argument', 'Invalid media type.');
   }
   const profile = await db.collection('users').doc(uid).get();
   await db.runTransaction(async tx => {
