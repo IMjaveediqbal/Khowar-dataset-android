@@ -125,7 +125,8 @@ class KhowarRepository(private val database: AppDatabase) {
         fun allowed(permission: Permission) = role != null && RbacPolicy.can(role, permission)
         database.withTransaction {
             // A delayed session cleanup must never delete the next account's local cache.
-            if (!AccountSessionGuard.isCurrentOrSignedOut(expectedAuthUid, FirebaseAuth.getInstance().currentUser?.uid)) return@withTransaction
+            val activeAuthUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            if (!AccountSessionGuard.isCurrentOrSignedOut(expectedAuthUid, activeAuthUid)) return@withTransaction
             if (!allowed(Permission.MANAGE_USERS)) userDao.deleteAllExcept(keepUserId.orEmpty())
             if (!allowed(Permission.MANAGE_MODERATION)) metadataDao.deleteAllModerationReports()
             if (!allowed(Permission.VIEW_AUDIT_LOGS)) metadataDao.deleteAllAuditLogs()
