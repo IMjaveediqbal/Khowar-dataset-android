@@ -1,0 +1,24 @@
+# Media Integrity Verification
+
+## Purpose
+
+A media object at the expected Storage path is not sufficient proof that it is the file queued by the contributor. The Android sync worker now fingerprints local media and verifies the remote object before submitting dataset metadata.
+
+## Protocol
+
+- The Android client computes SHA-256 and byte length from the app-private local file.
+- New uploads include the SHA-256 value as Firebase Storage custom metadata.
+- Before submitting a speech or image record, the client confirms that the remote object's byte length, SHA-256 custom metadata, and content type match the local file.
+- The callable independently checks the expected byte length and SHA-256 against trusted Cloud Storage metadata. The integrity envelope is separate from the public dataset record and is not copied into the dataset schema.
+- If a remote object is missing or mismatched, the client attempts an upload to the same UID- and record-scoped path. Storage rules allow replacement only while the dataset document does not exist; submitted media remains immutable.
+- Local media is not deleted by this workflow. A failed verification leaves the local file available for recovery.
+
+## Compatibility
+
+The callable now requires integrity metadata for speech and image submissions. Clients must be updated before this backend change is deployed. Text-only submissions are unaffected. Existing queued media from earlier app versions can be upgraded by re-uploading from the retained local file while no dataset document exists. If a dataset document already exists and its media fingerprint does not match, the operation fails safely rather than replacing immutable media.
+
+## Verification
+
+Unit tests cover SHA-256 format, positive byte length, matching and mismatching size, and matching and mismatching checksums. CI still needs to verify the complete Android and Functions build. Manual Firebase Storage emulator/device tests remain necessary for upload retry, immutable submitted media, and account switching during upload.
+
+No deployment is performed by this change.
