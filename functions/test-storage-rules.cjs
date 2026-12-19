@@ -18,17 +18,19 @@ after(async()=>{await env?.cleanup();});
 test('speech and image uploads are owner-scoped and enforce media type and size',async()=>{
   const owner=env.authenticatedContext('media-owner').storage();
   const outsider=env.authenticatedContext('media-outsider').storage();
-  const audio=ref(owner,'speech/media-owner/audio-one');
+  const audio=ref(owner,`speech/media-owner/audio-one/${'a'.repeat(64)}`);
   await assertSucceeds(uploadBytes(audio,new Uint8Array([1,2,3]),{contentType:'audio/mp4',customMetadata:{sha256:'a'.repeat(64)}}));
+  // The same path is create-only: even its owner cannot replace bytes before submission.
+  await assertFails(uploadBytes(audio,new Uint8Array([9,9,9]),{contentType:'audio/mp4',customMetadata:{sha256:'b'.repeat(64)}}));
   await assertSucceeds(getMetadata(audio));
-  await assertFails(uploadBytes(ref(outsider,'speech/media-owner/audio-two'),new Uint8Array([1]),{contentType:'audio/mp4'}));
-  await assertFails(uploadBytes(ref(owner,'speech/media-owner/wrong-type'),new Uint8Array([1]),{contentType:'text/plain'}));
-  await assertSucceeds(uploadBytes(ref(owner,'images/media-owner/image-one'),new Uint8Array([4,5]),{contentType:'image/jpeg'}));
+  await assertFails(uploadBytes(ref(outsider,`speech/media-owner/audio-two/${'b'.repeat(64)}`),new Uint8Array([1]),{contentType:'audio/mp4'}));
+  await assertFails(uploadBytes(ref(owner,`speech/media-owner/wrong-type/${'c'.repeat(64)}`),new Uint8Array([1]),{contentType:'text/plain'}));
+  await assertSucceeds(uploadBytes(ref(owner,`images/media-owner/image-one/${'d'.repeat(64)}`),new Uint8Array([4,5]),{contentType:'image/jpeg'}));
 });
 
 test('submitted media cannot be overwritten or deleted while consent remains active',async()=>{
   const storage=env.authenticatedContext('immutable-owner').storage();
-  const file=ref(storage,'speech/immutable-owner/record-one');
+  const file=ref(storage,`speech/immutable-owner/record-one/${'e'.repeat(64)}`);
   await assertSucceeds(uploadBytes(file,new Uint8Array([1,2,3]),{contentType:'audio/mp4',customMetadata:{sha256:'a'.repeat(64)}}));
   await env.withSecurityRulesDisabled(async context=>{
     await setDoc(doc(context.firestore(),'speech','record-one'),{ownerUid:'immutable-owner',consentGranted:true});
