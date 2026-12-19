@@ -1,6 +1,8 @@
 const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
+const {ref,uploadBytes}=require('firebase/storage');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
 let env,db,auth,api;
@@ -8,7 +10,7 @@ before(async()=>{
  process.env.GCLOUD_PROJECT='demo-khowar';
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
- env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')}});
+ env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
  for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
   await auth.createUser({uid,email:uid+'@test.invalid'});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
@@ -175,4 +177,19 @@ test('super admin bootstrap promotes an existing account once and is audited',as
  assert.equal((await call('getMyRbac','founder',{})).role,'SUPER_ADMIN');
  const audit=await db.collection('auditLogs').where('action','==','SUPER_ADMIN_BOOTSTRAPPED').get();
  assert.equal(audit.size,1);assert.equal(audit.docs[0].data().targetUid,'founder');
+});
+
+test('speech submission verifies actual Storage bytes, not client-authored checksum metadata',async()=>{
+ const storage=env.authenticatedContext('contributor').storage();
+ const bytes=new Uint8Array([1,2,3,4]);
+ const actualHash=createHash('sha256').update(bytes).digest('hex');
+ const wrongHash='a'.repeat(64);
+ await uploadBytes(ref(storage,'speech/contributor/integrity-tampered'),bytes,{contentType:'audio/mp4',customMetadata:{sha256:wrongHash}});
+ const record={transcriptKhowar:'کھوار جملہ',durationSeconds:2,mediaPath:'speech/contributor/integrity-tampered',dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
+ await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'failed-precondition'});
+ assert.equal((await db.doc('speech/integrity-tampered').get()).exists,false);
+ await uploadBytes(ref(storage,'speech/contributor/integrity-valid'),bytes,{contentType:'audio/mp4',customMetadata:{sha256:actualHash}});
+ const validRecord={...record,mediaPath:'speech/contributor/integrity-valid'};
+ await call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-valid',record:validRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:actualHash},consent:true,consentVersion:'1.0'});
+ assert.equal((await db.doc('speech/integrity-valid').get()).data().ownerUid,'contributor');
 });
