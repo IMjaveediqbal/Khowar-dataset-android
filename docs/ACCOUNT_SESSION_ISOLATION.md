@@ -19,7 +19,11 @@ Authentication callbacks and Firebase requests are asynchronous. A result starte
 
 ## Verification
 
-Unit tests cover same-account acceptance, previous-account rejection, sign-out rejection, and protection of a newly signed-in account from delayed signed-out cleanup.
+Unit tests cover same-account acceptance, previous-account rejection, sign-out rejection, and protection of a newly signed-in account from delayed signed-out cleanup. These tests validate UID comparison only; they do not prove that a UID check and a subsequent Room write are atomic.
+
+## Known limitation / merge gate
+
+`AccountSessionGuard` is a predicate, not a session lock or generation-based lease. A session can theoretically change immediately after a successful check and before a following local database write. The callable's `expectedUid` check protects the server submission from a Firebase token/account mismatch, but it does not make every local cache write atomic with the auth session. Do not treat the current unit tests as proof that all account-switch races are closed. Before removing this gate, add deterministic tests around delayed Room writes and auth transitions, then make session-sensitive local writes conditional/serialized so stale work cannot commit after a session change.
 
 ## Follow-up test plan
 
@@ -29,5 +33,8 @@ Unit tests cover same-account acceptance, previous-account rejection, sign-out r
 4. Trigger sign-out cleanup, then immediately sign in as B.
 5. Confirm that each account sees only its own private submissions and outbox operations.
 6. Sign back in as A and verify that A's pending records and local media remain available.
+7. Pause a governance/profile operation after its final UID check, switch A to B, then release the operation; verify that no A-scoped result is applied to B's visible session and no B cache is pruned.
+8. Pause a worker immediately before each Room status/cache write, switch accounts, then release it; verify that stale work cannot overwrite the new session's local state.
+9. Repeat the above with process recreation and WorkManager rescheduling, not only an in-process account switch.
 
 No production data, Firebase rules, or deployment configuration is changed by this patch.
