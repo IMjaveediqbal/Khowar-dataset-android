@@ -1,0 +1,30 @@
+# Account Session Isolation
+
+## Risk addressed
+
+Authentication callbacks and Firebase requests are asynchronous. A result started for account A can complete after account B signs in or after the user signs out. Applying stale results can expose the wrong profile, trigger work under the wrong session, or delete another contributor's local data.
+
+## Implemented safeguards
+
+- Account-bound asynchronous results compare their captured Firebase UID with the currently active UID before updating session state.
+- The authentication listener loads the trusted role only after verifying that the captured account is still active.
+- Profile registration verifies the account both after the remote profile request and after the local database write.
+- Governance-cache pruning checks the expected auth UID inside the Room transaction. A delayed sign-out cleanup is rejected if another account is now active.
+- Signing in no longer purges private contribution records owned by other local users. Those records remain associated with their contributor UID and can be resumed by the original account.
+- The sync worker checks the active UID before and after media and dataset network operations. If the session changes, it stops without marking the previous account's operation as synchronized or failed.
+- Administrator navigation is not applied after a stale sign-in result.
+
+## Verification
+
+Unit tests cover same-account acceptance, previous-account rejection, sign-out rejection, and protection of a newly signed-in account from delayed signed-out cleanup.
+
+## Follow-up test plan
+
+1. Sign in as A, queue text and media contributions, then sign in as B before sync starts.
+2. Switch from A to B while a media metadata lookup or upload is in progress.
+3. Sign out while profile loading or role lookup is in progress.
+4. Trigger sign-out cleanup, then immediately sign in as B.
+5. Confirm that each account sees only its own private submissions and outbox operations.
+6. Sign back in as A and verify that A's pending records and local media remain available.
+
+No production data, Firebase rules, or deployment configuration is changed by this patch.
