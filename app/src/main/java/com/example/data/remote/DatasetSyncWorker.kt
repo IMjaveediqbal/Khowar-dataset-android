@@ -30,12 +30,14 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         val uid = auth.currentUser?.uid ?: return Result.success()
         val db = AppDatabase.getDatabase(applicationContext, CoroutineScope(SupervisorJob() + Dispatchers.IO))
         val functions = FirebaseFunctions.getInstance()
-        var failed = false
+        var retryNeeded = false
         try {
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
                 try {
-                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = ""))
+                    val attempt = operation.attemptCount + 1
+                    val attemptedAt = System.currentTimeMillis()
+                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = "", errorCode = "", attemptCount = attempt, lastAttemptAt = attemptedAt, updatedAt = attemptedAt))
                     val data = JSONObject(operation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
@@ -63,7 +65,16 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
                     db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) {
+                    val category = classifyFailure(e)
+                    val attempt = operation.attemptCount + 1
+                    val exhausted = attempt >= MAX_ATTEMPTS
+                    val needsUserAction = category.first || exhausted
+                    val code = if (exhausted && !category.first) "RETRY_EXHAUSTED" else category.second
+                    val now = System.currentTimeMillis()
+                    db.cloudDao().put(operation.copy(state = if (needsUserAction) "NEEDS_USER_ACTION" else "FAILED", error = e.message ?: "Upload failed", errorCode = code, attemptCount = attempt, lastAttemptAt = now, updatedAt = now))
+                    if (!needsUserAction) retryNeeded = true
+                }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null
@@ -82,8 +93,26 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             if (auth.currentUser?.uid == uid) syncGovernance(db, functions, uid)
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { return Result.retry() }
-        return if (failed) Result.retry() else Result.success()
+        return if (retryNeeded) Result.retry() else Result.success()
     }
+    private fun classifyFailure(error: Exception): Pair<Boolean, String> {
+        if (error is IllegalArgumentException) return true to "INVALID_LOCAL_DATA"
+        if (error is SecurityException) return true to "PERMISSION_DENIED"
+        if (error is com.google.firebase.storage.StorageException && error.errorCode == com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED) return true to "STORAGE_PERMISSION_DENIED"
+        if (error is com.google.firebase.functions.FirebaseFunctionsException) {
+            return when (error.code) {
+                com.google.firebase.functions.FirebaseFunctionsException.Code.INVALID_ARGUMENT,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.UNAUTHENTICATED,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.FAILED_PRECONDITION,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND,
+                com.google.firebase.functions.FirebaseFunctionsException.Code.ALREADY_EXISTS -> true to error.code.name
+                else -> false to error.code.name
+            }
+        }
+        return false to (error::class.java.simpleName.ifBlank { "TRANSIENT_ERROR" })
+    }
+
     private suspend fun syncGovernance(db: AppDatabase, functions: FirebaseFunctions, uid: String) {
         val rbac = functions.getHttpsCallable("getMyRbac").call().await().data as Map<*, *>
         // Provisioned accounts hold no governance access until the temporary password is replaced.
@@ -149,6 +178,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
     }
     companion object {
         private const val AUDIT_LOG_WINDOW = 100L
+        private const val MAX_ATTEMPTS = 8
         val lock = Mutex()
         private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         fun schedule(context: Context) {
