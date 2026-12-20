@@ -4,21 +4,21 @@
 
 The KDA Admin Panel is a standalone web application for trusted administrators and operational staff. It is separate from the KDA Android Contributor Platform and the public contributor website.
 
-It uses the same Firebase Authentication project and shared KDA backend. It does not create a second user directory, separate staff passwords, or duplicate role records.
+It uses the shared canonical identity/session service and canonical HTTPS API. It does not create a second user directory, separate staff passwords, or duplicate role records. Firebase remains transitional until migration gates pass.
 
 ## Application boundaries
 
 ### Contributor Platform (Android + public website)
 
 - Public registration always creates a CONTRIBUTOR.
-- One common Firebase identity and credential set.
+- One canonical identity and credential set, with explicit provider links during migration.
 - Contribution submission and personal contribution management.
 - Contributor progress, profile, consent, and sync status.
 - No administrator account provisioning, role-management console, dataset-release console, or audit-ledger console in the Android app.
 
 ### Admin Panel (separate web application)
 
-- Restricted administrator sign-in using the existing Firebase Authentication identity.
+- Restricted administrator sign-in using the same existing KDA account through the shared identity/session service.
 - Role-aware routing after sign-in.
 - User search and contributor quality/statistics review.
 - Promotion/demotion through trusted Cloud Functions.
@@ -41,12 +41,12 @@ The Admin Panel must never trust role values from local storage, URL parameters,
 
 ## Backend responsibilities
 
-- Firebase Authentication is the shared identity provider.
-- Firebase Custom Claims carry the trusted role for callable authorization.
-- The protected users/{uid}.role record is the fallback source under the documented consistency policy.
+- The canonical backend is the target identity and authorization authority.
+- During the Firebase transition, custom claims are primary for Firebase callable authorization and the protected users/{uid}.role record is the fallback; conflicts fail closed.
+- The canonical backend uses stable account IDs and explicit provider identity links; never merge by email alone.
 - Cloud Functions own role assignment, invitations, audit writes, moderation authority, release transitions, and protected data mutations.
 - Firestore and Storage rules deny direct client writes to protected records.
-- Admin Panel never writes custom claims, protected role records, audit entries, or release state directly from the browser.
+- Admin Panel never writes role records, identity links, audit entries, or release state directly from the browser.
 
 ## Role administration boundaries
 
