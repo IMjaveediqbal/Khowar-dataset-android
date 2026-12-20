@@ -45,7 +45,7 @@ Contributor progression (for example Level 0, Level 1, Level 2) is separate from
 6. Role changes require actor authorization, target validation, role-boundary checks, and a meaningful audit reason.
 7. Role changes update trusted role data and custom claims and create an immutable audit event.
 8. API access is a capability of the same account, not a second login.
-9. If an invitation email fails after account provisioning, retain the account and support safe invitation resend; do not create duplicate accounts.
+9. Role promotion operates on an existing account. Do not create a separate staff account or password.
 10. UI restrictions are advisory; Firebase Functions and Firestore rules are authoritative.
 
 ## Implementation boundaries
@@ -53,5 +53,5 @@ Contributor progression (for example Level 0, Level 1, Level 2) is separate from
 - Shared backend provisioning and role assignment belong in Firebase Cloud Functions.
 - The Android app consumes contributor/reviewer capabilities explicitly granted by backend policy, but does not host the Admin Panel or staff-invitation administration UI.
 - The canonical backend is the target authority for identity, roles, permissions, and audit. Firebase Functions/custom claims remain transitional until the migration gates pass.
-- The separate Admin Panel web application owns administrator-facing user search, promotion, demotion, invitation, audit, and dataset-governance interfaces.
+- The separate Admin Panel web application owns administrator-facing user search, promotion, demotion, audit, and dataset-governance interfaces.
 - The Admin Panel calls shared trusted backend functions; it does not write roles, custom claims, audit records, or protected dataset state directly.
