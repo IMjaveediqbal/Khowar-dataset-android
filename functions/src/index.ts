@@ -20,13 +20,23 @@ async function memberUid(request: { auth?: { uid: string } }): Promise<string> {
   if (account.disabled || !account.email) throw new HttpsError("permission-denied", "Sign in with a registered account to contribute.");
   return uid;
 }
-// Read current server-owned role, rather than stale claims after demotion.
+// Custom claims are primary. If both trusted stores exist but disagree, fail closed
+// until the account's role metadata is reconciled; never preserve stale privileges.
 async function roleOf(uid: string): Promise<Role> {
   const user = await auth.getUser(uid);
   if (user.disabled) throw new HttpsError("permission-denied", "Account disabled.");
+  const claim = user.customClaims?.role;
   const doc = await db.collection("users").doc(uid).get();
-  const role = doc.data()?.role ?? user.customClaims?.role ?? "CONTRIBUTOR";
-  return roles.includes(role) ? role : "CONTRIBUTOR";
+  const profileRole = doc.data()?.role;
+  const validClaim = typeof claim === "string" && roles.includes(claim as Role);
+  const validProfile = typeof profileRole === "string" && roles.includes(profileRole as Role);
+  if (validClaim && validProfile && claim !== profileRole) {
+    console.error("RBAC role mismatch; denying privileged access", { uid });
+    return "CONTRIBUTOR";
+  }
+  if (validClaim) return claim as Role;
+  if (validProfile) return profileRole as Role;
+  return "CONTRIBUTOR";
 }
 async function requireRole(uid: string, allowed: Role[]) {
   const role = await roleOf(uid);
@@ -55,7 +65,12 @@ export const saveProfile = onCall(options, async request => {
     const ref = db.collection("users").doc(uid);
     const existing = await tx.get(ref);
     const claimedRole = account.customClaims?.role;
-    const role: Role = existing.data()?.role ?? (roles.includes(claimedRole) ? claimedRole : "CONTRIBUTOR");
+    const profileRole = existing.data()?.role;
+    const role: Role = typeof claimedRole === "string" && roles.includes(claimedRole as Role)
+      ? claimedRole as Role
+      : typeof profileRole === "string" && roles.includes(profileRole as Role)
+        ? profileRole as Role
+        : "CONTRIBUTOR";
     // Do not write a stale role back over a concurrent administrator decision.
     tx.set(ref, existing.exists ? profile : { ...profile, role }, { merge: true });
     return { ...profile, role };
