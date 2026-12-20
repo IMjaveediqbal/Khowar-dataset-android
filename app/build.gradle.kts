@@ -1,5 +1,9 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
+val canonicalApiBaseUrl = providers.gradleProperty("KDA_CANONICAL_API_BASE_URL")
+  .orElse(providers.environmentVariable("KDA_CANONICAL_API_BASE_URL"))
+  .getOrElse("")
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -19,6 +23,7 @@ android {
     targetSdk = 36
     versionCode = 2
     versionName = "1.1.0"
+    buildConfigField("String", "KDA_CANONICAL_API_BASE_URL", "\"${canonicalApiBaseUrl}\"")
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
