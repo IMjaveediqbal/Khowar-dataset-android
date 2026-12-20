@@ -22,5 +22,13 @@ test('submission validation rejects missing source text and invalid durations',(
  assert.equal(validatePayload('lexicon',base),null);
  assert.ok(validatePayload('lexicon',{...base,khowarWord:''}));
  for(const durationSeconds of [NaN,Infinity,0,-1,3601])assert.ok(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',durationSeconds}));
- assert.equal(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',durationSeconds:15}),null);
+ assert.equal(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',mediaSha256:'a'.repeat(64),mediaSizeBytes:4096,durationSeconds:15}),null);
+});
+
+test('speech submissions require a well-formed media checksum and byte size',()=>{
+ const speech={speakerPublicId:'speaker-1',durationSeconds:15,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',mediaSha256:'a'.repeat(64),mediaSizeBytes:4096,dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
+ assert.equal(validatePayload('speech',speech),null);
+ assert.ok(validatePayload('speech',{...speech,mediaSha256:'not-a-hash'}));
+ assert.ok(validatePayload('speech',{...speech,mediaSizeBytes:0}));
+ assert.ok(validatePayload('speech',{...speech,mediaSizeBytes:100*1024*1024}));
 });

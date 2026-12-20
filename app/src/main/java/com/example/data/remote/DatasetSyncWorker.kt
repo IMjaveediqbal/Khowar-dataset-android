@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,9 +34,10 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         try {
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
+                var queuedOperation = operation
                 try {
-                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = ""))
-                    val data = JSONObject(operation.payload)
+                    db.cloudDao().put(queuedOperation.copy(state = "UPLOADING", error = ""))
+                    val data = JSONObject(queuedOperation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
                     input.putIfAbsent("regionId", "Other")
@@ -46,18 +48,82 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         val path = "${operation.collection}/$uid/${operation.recordId}"
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
-                        val remoteExists = runCatching { ref.metadata.await() }.isSuccess
-                        if (!remoteExists) {
+                        if (operation.collection == "speech") {
                             val file = File(source)
-                            require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
-                            val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
-                            ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            var expectedSha256 = input["mediaSha256"]?.toString().orEmpty()
+                            var expectedSize = (input["mediaSizeBytes"] as? Number)?.toLong() ?: 0L
+                            // Upgrade legacy outbox entries in place; never discard a queued recording.
+                            if (expectedSha256.isBlank() || expectedSize <= 0L) {
+                                require(file.isFile && file.length() > 0L) {
+                                    "Legacy queued audio has no checksum and its local file is missing; refusing an unverifiable sync."
+                                }
+                                val captured = AudioIntegrity.fromFile(file)
+                                expectedSha256 = captured.sha256
+                                expectedSize = captured.sizeBytes
+                                input["mediaSha256"] = expectedSha256
+                                input["mediaSizeBytes"] = expectedSize
+                                queuedOperation = queuedOperation.copy(
+                                    payload = data.put("mediaSha256", expectedSha256).put("mediaSizeBytes", expectedSize).toString()
+                                )
+                                db.cloudDao().put(queuedOperation.copy(state = "UPLOADING", error = ""))
+                            }
+                            require(expectedSha256.matches(Regex("^[a-f0-9]{64}$")) && expectedSize > 0L) {
+                                "Queued audio has an invalid integrity fingerprint."
+                            }
+                            if (file.isFile) {
+                                val localIntegrity = AudioIntegrity.fromFile(file)
+                                require(localIntegrity.sha256 == expectedSha256 && localIntegrity.sizeBytes == expectedSize) {
+                                    "Local audio changed after submission; refusing to upload different bytes."
+                                }
+                                // Replace any stale/corrupt object at this deterministic path.
+                                // The callable independently verifies the final remote bytes before SYNCED.
+                                try {
+                                    ref.putFile(
+                                        Uri.fromFile(file),
+                                        StorageMetadata.Builder().setContentType("audio/mp4").build()
+                                    ).await()
+                                } catch (e: StorageException) {
+                                    // Reviewed media is intentionally immutable to contributors.
+                                    // If an object already exists but Storage rules deny replacement,
+                                    // let the callable verify its bytes instead of failing prematurely.
+                                    // A corrupt object will still be rejected by server-side SHA-256.
+                                    if (e.errorCode != StorageException.ERROR_NOT_AUTHORIZED) throw e
+                                    val existing = runCatching { ref.metadata.await() }.getOrNull()
+                                    require(existing != null) {
+                                        "Storage denied audio upload and no remote object exists to verify."
+                                    }
+                                }
+                            } else {
+                                // A missing local source is acceptable only if a remote object exists;
+                                // the callable still streams and verifies its actual bytes.
+                                val remoteMetadata = try {
+                                    ref.metadata.await()
+                                } catch (e: StorageException) {
+                                    if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) null else throw e
+                                }
+                                require(remoteMetadata != null) {
+                                    "Local audio is missing and no remote copy exists to verify."
+                                }
+                            }
+                        } else {
+                            val remoteExists = runCatching { ref.metadata.await() }.isSuccess
+                            if (!remoteExists) {
+                                val file = File(source)
+                                require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
+                                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
+                                ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            }
                         }
                     }
-                    functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
-                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
+                    val acknowledgement = functions.getHttpsCallable("submitDataset")
+                        .call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0"))
+                        .await().data as? Map<*, *> ?: error("Server returned an invalid acknowledgement.")
+                    require(acknowledgement["ok"] == true && acknowledgement["id"] == operation.recordId) {
+                        "Server acknowledgement did not match queued record ${operation.recordId}."
+                    }
+                    db.cloudDao().put(queuedOperation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) { failed = true; db.cloudDao().put(queuedOperation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null

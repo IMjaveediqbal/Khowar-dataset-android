@@ -22,14 +22,14 @@ export function canAdvance(role: Role, current: string, next: string): boolean {
 export const fields: Record<string, string[]> = {
   lexicon: ["khowarWord", "normalizedKhowarWord", "transliteration", "englishMeaning", "urduMeaning", "partOfSpeech", "grammaticalCategory", "definition", "pronunciation", "exampleSentenceKhowar", "exampleSentenceEnglish", "source", "isAiAssisted", "aiModelUsed"],
   sentences: ["khowarText", "normalizedText", "transliteration", "englishTranslation", "urduTranslation", "context", "source", "isAiAssisted"],
-  speech: ["speakerPublicId", "speakerAgeGroup", "speakerGender", "isNativeSpeaker", "durationSeconds", "sampleRate", "channels", "format", "transcriptKhowar", "normalizedTranscript", "transliteration", "englishTranslation", "urduTranslation", "recordingEnvironment", "mediaPath"],
+  speech: ["speakerPublicId", "speakerAgeGroup", "speakerGender", "isNativeSpeaker", "durationSeconds", "sampleRate", "channels", "format", "transcriptKhowar", "normalizedTranscript", "transliteration", "englishTranslation", "urduTranslation", "recordingEnvironment", "mediaPath", "mediaSha256", "mediaSizeBytes"],
   stories: ["title", "khowarText", "transliteration", "englishTranslation", "urduTranslation", "category", "authorOrSpeaker", "source"],
   knowledge: ["type", "title", "khowarContent", "transliteration", "englishContent", "urduContent", "explanation", "source"],
   images: ["title", "description", "khowarLabel", "englishLabel", "culturalContext", "photographerOrSource", "mediaPath"]
 };
 export function validatePayload(collection: string, data: Record<string, unknown>): string | null {
   if (!fields[collection]) return "Unknown collection";
-  const numeric = new Set(['durationSeconds','sampleRate','channels']);
+  const numeric = new Set(['durationSeconds','sampleRate','channels','mediaSizeBytes']);
   const boolean = new Set(['isAiAssisted','isNativeSpeaker']);
   for (const key of fields[collection]) {
     const value=data[key];
@@ -53,6 +53,10 @@ export function validatePayload(collection: string, data: Record<string, unknown
   if (collection === "lexicon" && typeof data.khowarWord === "string" && data.khowarWord.length > 500) return "Khowar word is too long";
   if (collection === "sentences" && typeof data.khowarText === "string" && data.khowarText.length > 100000) return "Sentence is too long";
   if (collection === "speech" && (typeof data.durationSeconds !== "number" || !Number.isFinite(data.durationSeconds) || data.durationSeconds <= 0 || data.durationSeconds > 3600)) return "Invalid audio duration";
+  if (collection === "speech") {
+    if (typeof data.mediaSha256 !== "string" || !/^[a-f0-9]{64}$/.test(data.mediaSha256)) return "Invalid audio SHA-256";
+    if (typeof data.mediaSizeBytes !== "number" || !Number.isSafeInteger(data.mediaSizeBytes) || data.mediaSizeBytes <= 0 || data.mediaSizeBytes >= 100 * 1024 * 1024) return "Invalid audio byte size";
+  }
   if (!['CC-BY-SA-4.0', 'CC-BY-4.0', 'CC-0', 'RESEARCH_ONLY'].includes(String(data.licenseId))) return "Invalid license";
   for (const key of ['dialectId', 'regionId']) if (typeof data[key] !== 'string' || !(data[key] as string).trim()) return `${key} required`;
   return null;

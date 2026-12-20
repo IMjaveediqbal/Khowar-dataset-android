@@ -4,6 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
+import { hashReadableStream } from "./mediaIntegrity.js";
 import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
 import { provisionManagedAccount } from "./provisionAccount";
 initializeApp();
@@ -108,12 +109,47 @@ export const submitDataset = onCall(options, async request => {
   const error = validatePayload(ref.parent.id, input);
   if (error) throw new HttpsError('invalid-argument', error);
   if (request.data?.consent !== true || request.data?.consentVersion !== '1.0') throw new HttpsError('invalid-argument', 'Versioned consent required.');
+  if (ref.parent.id === "speech") {
+    const path = String(input.mediaPath ?? "");
+    const expectedSha256 = String(input.mediaSha256 ?? "");
+    const expectedSize = Number(input.mediaSizeBytes);
+    if (path !== `speech/${uid}/${ref.id}`) throw new HttpsError("invalid-argument", "Invalid audio ownership path.");
+    if (!/^[a-f0-9]{64}$/.test(expectedSha256) || !Number.isSafeInteger(expectedSize) || expectedSize <= 0 || expectedSize >= 100 * 1024 * 1024) {
+      throw new HttpsError("invalid-argument", "Valid audio checksum and byte size are required.");
+    }
+    const object = getStorage().bucket().file(path);
+    let metadata: any;
+    try {
+      [metadata] = await object.getMetadata();
+    } catch {
+      throw new HttpsError("failed-precondition", "Audio object is not available in cloud storage.");
+    }
+    if (Number(metadata.size) !== expectedSize || metadata.contentType !== "audio/mp4") {
+      throw new HttpsError("failed-precondition", "Uploaded audio size or content type does not match the submission.");
+    }
+    const actual = await hashReadableStream(object.createReadStream());
+    if (actual.sizeBytes !== expectedSize || actual.sha256 !== expectedSha256) {
+      throw new HttpsError("failed-precondition", "Uploaded audio bytes failed SHA-256 verification.");
+    }
+  }
   const selected: Record<string, unknown> = {};
   for (const key of [...fields[ref.parent.id], 'dialectId', 'regionId', 'licenseId']) if (input[key] !== undefined) selected[key] = input[key];
   const fingerprint = createHash('sha256').update(JSON.stringify(selected)).digest('hex');
   const existing = await ref.get();
   if (existing.exists) {
-    if (existing.data()?.ownerUid !== uid || existing.data()?.fingerprint !== fingerprint) throw new HttpsError('already-exists', 'Record ID already used.');
+    if (existing.data()?.ownerUid !== uid) throw new HttpsError('already-exists', 'Record ID already used.');
+    if (existing.data()?.fingerprint !== fingerprint) {
+      // Upgrade records created before media checksums became part of the fingerprint.
+      // The Storage object has already passed a fresh server-side byte hash above.
+      const legacySelected = { ...selected };
+      delete legacySelected.mediaSha256;
+      delete legacySelected.mediaSizeBytes;
+      const legacyFingerprint = createHash('sha256').update(JSON.stringify(legacySelected)).digest('hex');
+      if (ref.parent.id !== "speech" || existing.data()?.fingerprint !== legacyFingerprint) {
+        throw new HttpsError('already-exists', 'Record ID already used.');
+      }
+      await ref.update({ mediaSha256: input.mediaSha256, mediaSizeBytes: input.mediaSizeBytes, fingerprint });
+    }
     return { ok: true, id: ref.id };
   }
   if (['speech','images'].includes(ref.parent.id)) {
