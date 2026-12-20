@@ -202,10 +202,15 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             if (create) {
                 if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
                 else auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                auth.currentUser?.sendEmailVerification()?.await()
                 repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
             } else auth.signInWithEmailAndPassword(email.trim(), password).await()
             refreshTrustedRole()
-            _statusMessage.value = "Signed in successfully."
+            _statusMessage.value = if (auth.currentUser?.isEmailVerified == true) {
+                "Signed in successfully."
+            } else {
+                "Signed in. Verify your email to activate shared KDA identity access."
+            }
         }
     }
 
