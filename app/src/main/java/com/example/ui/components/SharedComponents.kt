@@ -22,7 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.RecordStatus
-import com.example.data.model.UserRole
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
 import com.example.ui.theme.*
@@ -38,7 +37,6 @@ fun AppHeader(
     val isDark by viewModel.isDarkTheme.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
     var showLangMenu by remember { mutableStateOf(false) }
-    var showRoleMenu by remember { mutableStateOf(false) }
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -145,60 +143,28 @@ fun AppHeader(
 
                     Spacer(modifier = Modifier.width(6.dp))
 
-                    // Active Profile / Role Selector
-                    Box {
-                        AssistChip(
-                            onClick = { showRoleMenu = true },
-                            label = {
-                                Text(
-                                    text = currentUser?.role?.name ?: "LOGIN",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TealAccent
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.AccountCircle,
-                                    contentDescription = "User",
-                                    tint = TealAccent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.height(34.dp)
-                        )
-                        DropdownMenu(
-                            expanded = showRoleMenu,
-                            onDismissRequest = { showRoleMenu = false }
-                        ) {
+                    // Current trusted role; tapping refreshes server authorization state.
+                    AssistChip(
+                        onClick = { viewModel.refreshTrustedRole() },
+                        label = {
                             Text(
-                                text = "  Switch Active Role (Demo / Test)",
+                                text = currentUser?.role?.name ?: "LOGIN",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(8.dp)
+                                color = TealAccent
                             )
-                            Divider()
-                            UserRole.values().forEach { role ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (currentUser?.role == role) {
-                                                Icon(Icons.Default.Check, contentDescription = null, tint = EmeraldGreen, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                            }
-                                            Text(role.name)
-                                        }
-                                    },
-                                    onClick = {
-                                        viewModel.switchUserRole(role)
-                                        showRoleMenu = false
-                                    }
-                                )
-                            }
-                        }
-                    }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Current account role",
+                                tint = TealAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(34.dp)
+                    )
                 }
             }
         }
@@ -222,8 +188,7 @@ fun AppNavigationBar(
             Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline),
             Triple(AppScreen.VALIDATE, Strings.get("nav_validate", lang), Icons.Default.VerifiedUser),
             Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
-            Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code),
-            Triple(AppScreen.ADMIN, Strings.get("nav_admin", lang), Icons.Default.AdminPanelSettings)
+            Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code)
         )
 
         items.forEach { (screen, label, icon) ->
