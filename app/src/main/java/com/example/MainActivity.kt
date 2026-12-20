@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
             fun navigateWithRbac(target: AppScreen) {
                 val allowed = when (target) {
+                    AppScreen.CONTRIBUTE -> RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)
                     AppScreen.VALIDATE -> RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)
                     AppScreen.RESEARCH -> RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)
                     else -> true
@@ -95,7 +96,7 @@ class MainActivity : ComponentActivity() {
                     Scaffold(
                         topBar = { AppHeader(viewModel = viewModel) },
                         bottomBar = {
-                            AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount)
+                            AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, currentRole = role)
                         },
                         floatingActionButton = {
                             ExtendedFloatingActionButton(onClick = { CommunityUiState.show() }, icon = { Icon(Icons.Default.Groups, contentDescription = null) }, text = { Text("Community") })
