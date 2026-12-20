@@ -14,7 +14,7 @@ The Admin Panel is not an Android screen, hidden Android route, or second identi
 ### Public registration
 - Public self-registration always creates a CONTRIBUTOR account.
 - Registration never asks the user to select a role, rank, or privilege.
-- Promotion never creates a replacement account. The same Firebase UID, email/username, and password remain in use.
+- Promotion never creates a replacement account. The same canonical account ID, email/username, and password remain in use. Existing Firebase UIDs are preserved as linked provider identities during migration.
 - Contributors can submit words, sentences, speech, stories, cultural knowledge, and images, and manage their own drafts and submissions.
 - Users cannot self-escalate by editing a profile, local database, client state, token payload, or request body.
 
@@ -30,7 +30,7 @@ The Admin Panel is not an Android screen, hidden Android route, or second identi
 - Public registration creates contributors only.
 - Operational staff roles are assigned to existing accounts through the Admin Panel using trusted backend functions.
 - ADMIN and SUPER_ADMIN accounts are provisioned through controlled administrative procedures. SUPER_ADMIN bootstrap is not exposed as a public or ordinary client action.
-- Administrators never create or receive another person's permanent password. Use a secure invitation/password-reset flow.
+- Administrators never create or receive another person's permanent password. Use the shared identity service's account-recovery flow; do not create a separate staff account or password.
 - If a privileged account is created with a temporary credential, privileged actions remain blocked until the required password change is completed.
 
 ## 3. Progressive contributor levels versus authorization roles
@@ -56,7 +56,7 @@ KDA keeps contributor progression separate from security authorization.
 - ADMIN — operational user management and dataset governance through the separate Admin Panel.
 - SUPER_ADMIN — controlled root authority over administrator governance and system-wide configuration.
 
-A user's role is not a login type. It is trusted authorization metadata attached to the same Firebase identity.
+A user's role is not a login type. It is trusted authorization metadata attached to the same canonical KDA account.
 
 ## 5. Permission matrix
 
