@@ -30,8 +30,8 @@ It uses the shared canonical identity/session service and canonical HTTPS API. I
 ## Identity and authorization flow
 
 1. User signs in with their existing Firebase account.
-2. Admin Panel obtains a Firebase ID token and refreshes it when needed.
-3. Admin Panel calls shared backend endpoints with the authenticated token.
+2. Admin Panel obtains a server-side session through the shared canonical identity/session exchange.
+3. Admin Panel calls the canonical HTTPS API server-to-server through its Next.js BFF.
 4. Backend resolves the trusted role and checks the required permission.
 5. Only ADMIN and SUPER_ADMIN receive ACCESS_ADMIN_PANEL.
 6. Unauthorized accounts are denied even if they manually navigate to an admin URL or modify browser state.
@@ -43,7 +43,7 @@ The Admin Panel must never trust role values from local storage, URL parameters,
 - The canonical backend is the target identity and authorization authority.
 - During the Firebase transition, custom claims are primary for Firebase callable authorization and the protected users/{uid}.role record is the fallback; conflicts fail closed.
 - The canonical backend uses stable account IDs and explicit provider identity links; never merge by email alone.
-- Cloud Functions own role assignment, invitations, audit writes, moderation authority, release transitions, and protected data mutations.
+- The canonical API owns role assignment, audit writes, moderation authority, release transitions, and protected data mutations.
 - Firestore and Storage rules deny direct client writes to protected records.
 - Admin Panel never writes role records, identity links, audit entries, or release state directly from the browser.
 
@@ -57,20 +57,20 @@ The Admin Panel must never trust role values from local storage, URL parameters,
 
 ## Suggested web stack
 
-Use the existing KDA web stack if one is already established. Otherwise, use a separately deployed Next.js application with TypeScript, Firebase Authentication SDK, Firebase App Check where supported, and a typed client for callable Functions. Keep secrets and privileged Firebase Admin SDK credentials exclusively on trusted server infrastructure; never ship them to the browser.
+Use the existing KDA Admin Panel Next.js application with TypeScript, a server-side BFF, and a typed client for verified canonical API operations. Keep session secrets and privileged credentials exclusively on trusted server infrastructure; never ship them to the browser.
 
 ## Deployment and environments
 
 - Separate web deployment and environment configuration from the Android app.
-- Use the same Firebase project per environment (development, staging, production) as the corresponding contributor clients.
+- Use the matching canonical API environment (development, staging, production) as the corresponding contributor clients. Firebase remains transitional until its migration gates pass.
 - Restrict production deployment and privileged configuration to authorized maintainers.
-- Never commit service-account keys, Admin SDK credentials, invitation secrets, or API key plaintext.
+- Never commit service-account keys, backend credentials, session secrets, or API key plaintext.
 - Use HTTPS, secure session handling, appropriate Content Security Policy, dependency scanning, and audit logging.
 
 ## Initial implementation sequence
 
-1. Confirm the existing KDA Admin Panel repository and web stack.
-2. Establish the separate app shell, routes, Firebase Authentication, and role-aware access guard.
+1. Confirm the canonical identity/session API contract and deployment origin.
+2. Establish the Admin Panel BFF, shared-account authentication flow, and role-aware access guard.
 3. Implement user search and contributor profile/statistics views.
 4. Integrate trusted role promotion/demotion with mandatory audit reasons.
 6. Add moderation, dataset governance, release, and audit modules.
