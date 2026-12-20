@@ -4,8 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
-import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
-import { provisionManagedAccount } from "./provisionAccount";
+import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -25,15 +24,25 @@ async function accountOf(uid: string): Promise<{ role: Role; passwordChangePendi
   const user = await auth.getUser(uid);
   if (user.disabled) throw new HttpsError("permission-denied", "Account disabled.");
   const doc = await db.collection("users").doc(uid).get();
-  const role = doc.data()?.role ?? user.customClaims?.role ?? "CONTRIBUTOR";
-  return { role: roles.includes(role) ? role : "CONTRIBUTOR", passwordChangePending: doc.data()?.mustChangePassword === true };
+  const claim = user.customClaims?.role;
+  const profileRole = doc.data()?.role;
+  const validClaim = typeof claim === "string" && roles.includes(claim as Role);
+  const validProfile = typeof profileRole === "string" && roles.includes(profileRole as Role);
+  let role: Role = "CONTRIBUTOR";
+  if (validClaim && validProfile && claim !== profileRole) {
+    console.error("RBAC role mismatch; denying privileged access", { uid });
+  } else if (validClaim) {
+    role = claim as Role;
+  } else if (validProfile) {
+    role = profileRole as Role;
+  }
+  return { role, passwordChangePending: doc.data()?.mustChangePassword === true };
 }
 async function roleOf(uid: string): Promise<Role> {
   return (await accountOf(uid)).role;
 }
 /**
- * Role for authorizing an operation. A provisioned account whose temporary password
- * (known to the administrator who created it) has not yet been replaced holds no authority.
+ * Privileged accounts with a required password change have no authority until it is completed.
  */
 async function activeRoleOf(uid: string): Promise<Role> {
   const { role, passwordChangePending } = await accountOf(uid);
@@ -69,12 +78,15 @@ export const saveProfile = onCall(options, async request => {
     const existing = await tx.get(ref);
     const claimedRole = account.customClaims?.role;
     const existingRole = existing.data()?.role;
-    const managedClaim = account.customClaims?.managedAccount === true;
-    const role: Role = typeof existingRole === "string" && roles.includes(existingRole as Role)
-      ? existingRole as Role
-      : (managedClaim && typeof claimedRole === "string" && roles.includes(claimedRole as Role)
+    const validClaim = typeof claimedRole === "string" && roles.includes(claimedRole as Role);
+    const validProfile = typeof existingRole === "string" && roles.includes(existingRole as Role);
+    const role: Role = validClaim && validProfile && claimedRole !== existingRole
+      ? "CONTRIBUTOR"
+      : validClaim
         ? claimedRole as Role
-        : "CONTRIBUTOR");
+        : validProfile
+          ? existingRole as Role
+          : "CONTRIBUTOR";
     tx.set(ref, { ...profile, role }, { merge: true });
     return { ...profile, role };
   });
@@ -101,7 +113,7 @@ export const setUserRole = onCall(options, async request => {
 });
 export const submitDataset = onCall(options, async request => {
   const uid = await memberUid(request);
-  await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "ADMIN", "SUPER_ADMIN"]);
+  await requireRole(uid, contributors);
   const ref = recordRef(request.data);
   const input = request.data?.record as Record<string, unknown>;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpsError('invalid-argument', 'Record required.');
@@ -298,4 +310,3 @@ export const resolveDatasetReports = onCall(options,async request=>{
     tx.set(db.collection('auditLogs').doc(),{action:'RESOLVE_REPORTS',actorUid:uid,collection:ref.parent.id,recordId:ref.id,outcome,previousStatus:data.status??null,notes,createdAt:now});
   });return {ok:true,outcome};
 });
-export { provisionManagedAccount };
