@@ -7,7 +7,7 @@ KDA uses one identity system, one shared backend, and two separate user-facing a
 1. **KDA Contributor Platform** — the Android app and public website. It supports public registration, common sign-in, contribution workflows, personal progress, and contributor-facing features.
 2. **KDA Admin Panel** — an independent web application with its own deployment and interface. It is the only administrative control centre for user promotion, moderation administration, dataset governance, releases, and audit oversight.
 
-The Admin Panel is not an Android screen, hidden Android route, or second identity system. It authenticates against the same Firebase Authentication project and calls the same trusted backend. A person uses the same account credentials in either application; the server grants access only when that account has the required trusted permissions.
+The Admin Panel is not an Android screen, hidden Android route, or second identity system. It authenticates through the shared canonical identity/session service and calls the canonical HTTPS API. Firebase remains transitional during staged migration; the Admin Panel must not create a separate AdminUser identity or connect directly to Firebase production resources. A person uses the same account credentials in each application; the server grants access only when that account has the required trusted permissions.
 
 ## 2. Authentication and account provisioning
 
@@ -19,8 +19,9 @@ The Admin Panel is not an Android screen, hidden Android route, or second identi
 - Users cannot self-escalate by editing a profile, local database, client state, token payload, or request body.
 
 ### Common sign-in
-- Firebase Authentication is the shared identity provider for Android, the public website, and the Admin Panel.
-- The Admin Panel may have its own sign-in screen/route for its separate web application, but it must use the same Firebase account and credentials—not a separate staff account system.
+- The target is one canonical KDA account and credential authority shared by Android, the public website, and the Admin Panel.
+- The Admin Panel may have its own sign-in route, but it must authenticate the same existing account through the shared identity/session service—not a separate staff account system.
+- Firebase identity links remain transitional until staged migration gates pass; do not assume Firebase and Website accounts are already unified.
 - After authentication, each client obtains a fresh ID token and trusted authorization state.
 - After promotion, the user refreshes their ID token or signs in again. The application then unlocks only the workspace/features allowed by server-authoritative permissions.
 - A contributor cannot access Admin Panel data or privileged callable operations merely by knowing the Admin Panel URL.
@@ -88,8 +89,9 @@ Permissions are enforced by backend policy. Hiding a button or route is only a u
 
 ## 7. Trusted role resolution and backend enforcement
 
-- Firebase Auth custom claims are the primary role source for callable authorization.
-- The protected users/{uid}.role record is the fallback when the expected claim is absent, subject to consistency and migration policy.
+- In the transitional Firebase callable layer, Firebase Auth custom claims are the primary role source and the protected users/{uid}.role record is the fallback; mismatches fail closed.
+- In the target canonical backend, PostgreSQL account/role records are authoritative and all three applications call the versioned HTTPS API.
+- Stable canonical account IDs and explicit provider identity links preserve Firebase UID and migration provenance; never merge accounts by email alone.
 - Conflicting, malformed, unknown, or missing role data must never produce elevated access. Resolve safely to the least-privileged state and log operational inconsistencies.
 - Privileged functions verify authentication, App Check where configured, role/permission, ownership, self-review restrictions, state transitions, and required audit context.
 - Firestore client rules deny direct client writes to protected dataset, role, release, and audit records. Trusted Cloud Functions perform privileged mutations.
