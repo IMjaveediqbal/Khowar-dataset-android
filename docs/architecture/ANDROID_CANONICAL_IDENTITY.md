@@ -12,7 +12,7 @@ Provide the canonical API origin as a Gradle property or environment variable:
 ./gradlew :app:assembleDebug -PKDA_CANONICAL_API_BASE_URL=https://your-api-host
 ```
 
-The value is an origin only; the client appends `/api/v1`. Release builds accept HTTPS only. Debug builds may also use Android Emulator's `http://10.0.2.2` host for a local API.
+The value is an origin only; the client appends `/api/v1`. The client accepts HTTPS origins only, including in debug builds.
 
 The canonical backend must have `FIREBASE_PROJECT_ID` configured and Firebase Admin Application Default Credentials available to its server runtime. Never put Firebase Admin service-account credentials in the Android app.
 
