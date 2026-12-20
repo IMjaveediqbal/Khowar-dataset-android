@@ -8,18 +8,20 @@ export function resolveTrustedRole(claimRole: unknown, profileRole: unknown): Ro
   }
   return "CONTRIBUTOR";
 }
-export const reviewers: Role[] = ["VALIDATOR", "EXPERT", "DATA_STEWARD", "ADMIN", "SUPER_ADMIN"];
-export const researchers: Role[] = ["EXPERT", "RESEARCHER", "DATA_STEWARD", "ADMIN", "SUPER_ADMIN"];
+export const reviewers: Role[] = ["VALIDATOR", "EXPERT", "ADMIN", "SUPER_ADMIN"];
+export const researchers: Role[] = ["RESEARCHER", "ADMIN", "SUPER_ADMIN"];
 export const stages = ["RAW", "QUALITY_CHECKED", "COMMUNITY_VERIFIED", "EXPERT_VERIFIED", "RESEARCH_READY", "RELEASED"] as const;
 export const rank: Record<Role, number> = { VISITOR: 0, CONTRIBUTOR: 10, VALIDATOR: 20, EXPERT: 30, RESEARCHER: 30, MODERATOR: 30, DATA_STEWARD: 40, AUDITOR: 40, ADMIN: 80, SUPER_ADMIN: 100 };
 export function canChangeRole(actor: Role, previous: Role, next: Role): boolean {
-  return next !== "VISITOR" && (actor === "SUPER_ADMIN" || (actor === "ADMIN" && rank[previous] < rank.ADMIN && rank[next] < rank.ADMIN));
+  if (next === "VISITOR" || next === "SUPER_ADMIN" || previous === "SUPER_ADMIN") return false;
+  if (actor === "SUPER_ADMIN") return true;
+  return actor === "ADMIN" && rank[previous] < rank.ADMIN && rank[next] < rank.ADMIN;
 }
 export function canAdvance(role: Role, current: string, next: string): boolean {
   const index = stages.indexOf(current as typeof stages[number]);
   if (index < 0 || stages[index + 1] !== next) return false;
   if (next === "RELEASED") return ["ADMIN", "SUPER_ADMIN"].includes(role);
-  if (["EXPERT_VERIFIED", "RESEARCH_READY"].includes(next)) return ["EXPERT", "DATA_STEWARD", "ADMIN", "SUPER_ADMIN"].includes(role);
+  if (["EXPERT_VERIFIED", "RESEARCH_READY"].includes(next)) return ["EXPERT", "ADMIN", "SUPER_ADMIN"].includes(role);
   return reviewers.includes(role);
 }
 export const fields: Record<string, string[]> = {
