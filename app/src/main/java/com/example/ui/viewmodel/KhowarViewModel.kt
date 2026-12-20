@@ -31,7 +31,6 @@ enum class AppScreen {
     VALIDATE,
     STATS,
     RESEARCH,
-    ADMIN,
     DOCS,
     PROFILE
 }
@@ -245,40 +244,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearStatusMessage() {
         _statusMessage.value = null
-    }
-
-    /**
-     * Legacy UI hook retained for compatibility. Roles cannot be changed locally anymore.
-     * The server must assign the role through Firebase custom claims.
-     */
-    fun switchUserRole(role: UserRole) {
-        _statusMessage.value = "Role switching is disabled. Roles are assigned by the server. Requested: $role"
-        refreshTrustedRole()
-    }
-
-    /** Assign a role through the trusted backend. The local Room role is only a cache. */
-    fun updateUserRole(userId: String, role: UserRole, reason: String = "Role assignment approved by administrator") {
-        viewModelScope.launch(errorHandler) {
-            if (userId.isBlank()) {
-                _statusMessage.value = "Role update failed: target user is required."
-                return@launch
-            }
-            val res = rbacRemoteService.setUserRole(userId, role.name, reason)
-            res.onSuccess {
-                DatasetSyncWorker.syncNow(getApplication())
-                val user = database.userDao().getById(userId)
-                if (user != null) {
-                    database.userDao().update(user.copy(role = role))
-                    if (currentUser.value?.id == userId) {
-                        repository.setCurrentUser(user.copy(role = role))
-                    }
-                }
-                _statusMessage.value = "Role change accepted by the server for $userId."
-                if (currentUser.value?.id == userId) refreshTrustedRole()
-            }.onFailure {
-                _statusMessage.value = "Role update rejected: ${it.message}"
-            }
-        }
     }
 
     fun submitReport(recordType: String, recordId: String, category: String, description: String) {
