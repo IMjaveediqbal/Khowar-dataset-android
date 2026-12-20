@@ -1,11 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,canAdvance,validatePayload,resolveTrustedRole}=require('./lib/policy');
+const {canChangeRole,canAdvance,validatePayload,resolveTrustedRole,reviewers,researchers}=require('./lib/policy');
 test('administrators cannot demote superior or peer accounts',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','EXPERT'),true);
  assert.equal(canChangeRole('CONTRIBUTOR','CONTRIBUTOR','ADMIN'),false);
+ assert.equal(canChangeRole('SUPER_ADMIN','CONTRIBUTOR','ADMIN'),true);
+ assert.equal(canChangeRole('SUPER_ADMIN','CONTRIBUTOR','SUPER_ADMIN'),false);
+ assert.equal(canChangeRole('SUPER_ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
 });
 test('expert verification requires expert authority and consecutive stage',()=>{
  assert.equal(canAdvance('VALIDATOR','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),false);
@@ -28,4 +31,11 @@ test('trusted role resolution prefers valid custom claims and falls back safely'
  assert.equal(resolveTrustedRole('UNKNOWN','RESEARCHER'),'RESEARCHER');
  assert.equal(resolveTrustedRole('UNKNOWN','UNKNOWN'),'CONTRIBUTOR');
  assert.equal(resolveTrustedRole(null,null),'CONTRIBUTOR');
+});
+
+test('review and research permissions match the canonical matrix',()=>{
+ assert.deepEqual(reviewers,['VALIDATOR','EXPERT','ADMIN','SUPER_ADMIN']);
+ assert.deepEqual(researchers,['RESEARCHER','ADMIN','SUPER_ADMIN']);
+ assert.equal(canAdvance('DATA_STEWARD','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),false);
+ assert.equal(canAdvance('EXPERT','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),true);
 });
