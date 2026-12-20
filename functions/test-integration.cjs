@@ -166,10 +166,10 @@ test('super admin bootstrap promotes an existing account once and is audited',as
 
 test('role claim/profile mismatches fail closed in Firestore and Storage rules',async()=>{
  await db.doc('users/validator').set({role:'VALIDATOR',displayName:'validator'});
- await db.doc('speech/clip-one').set({ownerUid:'contributor',consentGranted:true});
  const ownerStorage=env.authenticatedContext('contributor').storage();
  const ownerFile=storageRef(ownerStorage,'speech/contributor/clip-one');
  await uploadBytes(ownerFile,new Uint8Array([1,2,3]),{contentType:'audio/mp4'});
+ await db.doc('speech/clip-one').set({ownerUid:'contributor',consentGranted:true});
  const mismatchedDb=env.authenticatedContext('validator',{role:'CONTRIBUTOR'}).firestore();
  const mismatchedStorage=env.authenticatedContext('validator',{role:'CONTRIBUTOR'}).storage();
  await assertFails(getDoc(doc(mismatchedDb,'auditLogs','protected')));
