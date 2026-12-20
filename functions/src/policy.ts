@@ -1,5 +1,13 @@
 export const roles = ["VISITOR", "CONTRIBUTOR", "VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "DATA_STEWARD", "AUDITOR", "ADMIN", "SUPER_ADMIN"] as const;
 export type Role = typeof roles[number];
+
+/** Resolve a trusted role claim first, then the protected profile fallback. */
+export function resolveTrustedRole(claimRole: unknown, profileRole: unknown): Role {
+  for (const candidate of [claimRole, profileRole]) {
+    if (typeof candidate === "string" && (roles as readonly string[]).includes(candidate)) return candidate as Role;
+  }
+  return "CONTRIBUTOR";
+}
 export const staffRoles: Role[] = ["VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "DATA_STEWARD", "AUDITOR", "ADMIN"];
 export const reviewers: Role[] = ["VALIDATOR", "EXPERT", "DATA_STEWARD", "ADMIN", "SUPER_ADMIN"];
 export const researchers: Role[] = ["EXPERT", "RESEARCHER", "DATA_STEWARD", "ADMIN", "SUPER_ADMIN"];
