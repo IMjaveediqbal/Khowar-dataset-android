@@ -8,7 +8,7 @@ Keep public contribution simple while keeping privileged access controlled, prog
 
 A person registers once and receives the base role:
 
-Register → Firebase Authentication account → CONTRIBUTOR → Contributor Platform
+Register → Canonical KDA account → CONTRIBUTOR → Contributor Platform
 
 - Public registration never offers a role selector.
 - Every public self-registration is assigned CONTRIBUTOR by trusted backend logic.
@@ -18,7 +18,7 @@ Register → Firebase Authentication account → CONTRIBUTOR → Contributor Pla
 
 ## Common identity and sign-in
 
-The Android app, public website, and Admin Panel use the same Firebase Authentication project. The Admin Panel is a separate web application and may present its own sign-in page, but it must authenticate the same existing account. It must not create separate staff credentials or a second identity directory.
+The target is one canonical KDA account and one credential authority across Android, KD Website, and Admin Panel. The Admin Panel is a separate web application and may present its own sign-in route, but it must authenticate the same existing account through the shared identity/session service. Firebase identities and Website accounts remain in staged migration until explicitly linked; never auto-merge by email alone.
 
 After sign-in, the client obtains trusted authorization state. Promotion becomes effective after a fresh ID token/claims refresh or a new sign-in. The same account and credentials are retained.
 
@@ -52,5 +52,6 @@ Contributor progression (for example Level 0, Level 1, Level 2) is separate from
 
 - Shared backend provisioning and role assignment belong in Firebase Cloud Functions.
 - The Android app consumes contributor/reviewer capabilities explicitly granted by backend policy, but does not host the Admin Panel or staff-invitation administration UI.
+- The canonical backend is the target authority for identity, roles, permissions, and audit. Firebase Functions/custom claims remain transitional until the migration gates pass.
 - The separate Admin Panel web application owns administrator-facing user search, promotion, demotion, invitation, audit, and dataset-governance interfaces.
 - The Admin Panel calls shared trusted backend functions; it does not write roles, custom claims, audit records, or protected dataset state directly.
