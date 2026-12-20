@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
                             when (screen) {
                                 AppScreen.HOME -> HomeScreen(viewModel = viewModel)
                                 AppScreen.EXPLORE -> ExploreScreen(viewModel = viewModel)
-                                AppScreen.CONTRIBUTE -> formState.SaveableStateProvider("contribute-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) }
+                                AppScreen.CONTRIBUTE -> if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
                                 AppScreen.VALIDATE -> if (RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) ValidateScreen(viewModel = viewModel) else RbacDeniedScreen("Validation restricted", "A Validator, Expert, Admin or Super Admin role is required.")
                                 AppScreen.STATS -> StatsScreen(viewModel = viewModel)
                                 AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Admin or Super Admin access is required.")
