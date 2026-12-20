@@ -3,12 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
+const {ref,uploadBytes}=require('firebase/storage');
 let env,db,auth,api;
 before(async()=>{
  process.env.GCLOUD_PROJECT='demo-khowar';
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
- env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')}});
+ env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
  for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
   await auth.createUser({uid,email:uid+'@test.invalid'});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
@@ -174,4 +175,17 @@ test('super admin bootstrap promotes an existing account once and is audited',as
  assert.equal((await call('getMyRbac','founder',{})).role,'SUPER_ADMIN');
  const audit=await db.collection('auditLogs').where('action','==','SUPER_ADMIN_BOOTSTRAPPED').get();
  assert.equal(audit.size,1);assert.equal(audit.docs[0].data().targetUid,'founder');
+});
+
+test('speech media can be repaired only while its owned record is SUBMITTED',async()=>{
+ const ownerStorage=env.authenticatedContext('contributor').storage();
+ const outsiderStorage=env.authenticatedContext('reader').storage();
+ const objectPath='speech/contributor/repairable-audio';
+ const bytes=new Uint8Array([1,2,3,4]);
+ await assertSucceeds(uploadBytes(ref(ownerStorage,objectPath),bytes,{contentType:'audio/mp4'}));
+ await db.doc('speech/repairable-audio').set({ownerUid:'contributor',status:'SUBMITTED',consentGranted:true});
+ await assertSucceeds(uploadBytes(ref(ownerStorage,objectPath),new Uint8Array([4,3,2,1]),{contentType:'audio/mp4'}));
+ await assertFails(uploadBytes(ref(outsiderStorage,objectPath),bytes,{contentType:'audio/mp4'}));
+ await db.doc('speech/repairable-audio').update({status:'UNDER_REVIEW'});
+ await assertFails(uploadBytes(ref(ownerStorage,objectPath),bytes,{contentType:'audio/mp4'}));
 });
