@@ -4,7 +4,7 @@ service firebase.storage {
     function owns(uid) { return request.auth != null && request.auth.uid == uid; }
     function reviewerProfile(profile) {
       // A provisioned account holds no role until its temporary password is replaced.
-      return profile.role in ['VALIDATOR','EXPERT','RESEARCHER','DATA_STEWARD','ADMIN','SUPER_ADMIN'] && profile.get('mustChangePassword', false) != true;
+      return profile.get('role', '') in ['VALIDATOR','EXPERT','RESEARCHER','DATA_STEWARD','ADMIN','SUPER_ADMIN'] && request.auth.token.get('role', profile.get('role', '')) == profile.get('role', '') && profile.get('mustChangePassword', false) != true;
     }
     function reviewer() {
       return request.auth != null && reviewerProfile(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
