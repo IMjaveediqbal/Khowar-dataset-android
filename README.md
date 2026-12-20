@@ -2,7 +2,7 @@
 
 Android app for community contributions of Khowar words, sentences, speech, stories, cultural knowledge and images. Kotlin/Compose UI, Room local storage, Firebase Authentication, Firestore, Storage and callable Functions.
 
-**Product boundary:** This repository contains the Android Contributor Platform and shared Firebase backend. The KDA Admin Panel is a separate web application/repository. Both applications use the same Firebase Authentication identity and trusted backend; this Android app does not provide the Admin Panel or administrator account-management interface.
+**Product boundary:** This repository contains the Android Contributor Platform and transitional Firebase integration. The KDA Admin Panel is a separate web application/repository. All three applications target one canonical PostgreSQL-backed API and one logical account/credential authority; Firebase remains transitional during staged migration. This Android app does not provide the Admin Panel or administrator account-management interface.
 
 ## Development
 
