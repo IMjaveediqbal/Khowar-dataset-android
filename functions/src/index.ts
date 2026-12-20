@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
-import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
+import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload, resolveTrustedRole } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -20,13 +20,12 @@ async function memberUid(request: { auth?: { uid: string } }): Promise<string> {
   if (account.disabled || !account.email) throw new HttpsError("permission-denied", "Sign in with a registered account to contribute.");
   return uid;
 }
-// Read current server-owned role, rather than stale claims after demotion.
+// Custom claims are the primary trusted role source; the protected profile is the fallback.
 async function roleOf(uid: string): Promise<Role> {
   const user = await auth.getUser(uid);
   if (user.disabled) throw new HttpsError("permission-denied", "Account disabled.");
   const doc = await db.collection("users").doc(uid).get();
-  const role = doc.data()?.role ?? user.customClaims?.role ?? "CONTRIBUTOR";
-  return roles.includes(role) ? role : "CONTRIBUTOR";
+  return resolveTrustedRole(user.customClaims?.role, doc.data()?.role);
 }
 async function requireRole(uid: string, allowed: Role[]) {
   const role = await roleOf(uid);
@@ -54,11 +53,15 @@ export const saveProfile = onCall(options, async request => {
   return db.runTransaction(async tx => {
     const ref = db.collection("users").doc(uid);
     const existing = await tx.get(ref);
-    const claimedRole = account.customClaims?.role;
-    const role: Role = existing.data()?.role ?? (roles.includes(claimedRole) ? claimedRole : "CONTRIBUTOR");
-    // Do not write a stale role back over a concurrent administrator decision.
-    tx.set(ref, existing.exists ? profile : { ...profile, role }, { merge: true });
-    return { ...profile, role };
+    const role = resolveTrustedRole(account.customClaims?.role, existing.data()?.role);
+    const contributorLevel = Number.isInteger(existing.data()?.contributorLevel) && Number(existing.data()?.contributorLevel) >= 0
+      ? Number(existing.data()?.contributorLevel)
+      : 0;
+    // Role and level are server-owned. Profile input cannot change either field.
+    // Existing role data is not rewritten here; setUserRole owns role mutations.
+    const initialRole = existing.exists ? {} : { role };
+    tx.set(ref, { ...profile, ...initialRole, contributorLevel }, { merge: true });
+    return { ...profile, role, contributorLevel };
   });
 });
 export const setUserRole = onCall(options, async request => {
