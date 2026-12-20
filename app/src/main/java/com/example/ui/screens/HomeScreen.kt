@@ -37,7 +37,6 @@ fun HomeScreen(
 ) {
     val lang by viewModel.currentLanguage.collectAsState()
     val stats by viewModel.statistics.collectAsState()
-    val auditLogs by viewModel.allAuditLogs.collectAsState()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -87,15 +86,7 @@ fun HomeScreen(
             })
         }
 
-        // 6. Recent Real Activity / Audit Stream (Rule 2: No fake activity)
-        item {
-            RecentActivitySection(
-                auditLogs = auditLogs,
-                lang = lang
-            )
-        }
-
-        // 7. Footer
+        // Footer
         item {
             Spacer(modifier = Modifier.height(24.dp))
             AppFooter(
