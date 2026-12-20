@@ -69,7 +69,7 @@ test('withdrawal prevents queued records being uploaded later and sends public t
  const createdAt=Date.now()-10000;
  await call('withdrawConsent','contributor',{collection:'sentences'});
  await assert.rejects(call('submitDataset','contributor',{collection:'lexicon',recordId:'late',record:{...word,createdAt},consent:true,consentVersion:'1.0'}));
- const result=await call('listDataset','researcher',{collection:'lexicon'});
+ const result=await call('listDataset','validator',{collection:'lexicon'});
  assert.ok(result.records.some(x=>x.id==='exportable'&&x.status==='ARCHIVED'));
  const publicResult=await call('listDataset','reader',{collection:'lexicon'});
  assert.deepEqual(publicResult.records.find(x=>x.id==='exportable'),{id:'exportable',tombstone:true});
