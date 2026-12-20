@@ -12,10 +12,16 @@ import com.example.data.model.*
 import com.example.data.repository.DatasetStatistics
 import com.example.data.repository.KhowarRepository
 import com.example.data.repository.RbacRemoteService
+import com.example.data.repository.CanonicalApiException
+import com.example.data.repository.CanonicalIdentityClient
+import com.example.security.CanonicalSessionStore
 import com.example.ui.i18n.AppLanguage
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.FirebaseApp
@@ -31,8 +37,6 @@ enum class AppScreen {
     VALIDATE,
     STATS,
     RESEARCH,
-    ADMIN,
-    ADMIN_LOGIN,
     DOCS,
     PROFILE
 }
@@ -61,6 +65,9 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     private val database = AppDatabase.getDatabase(application, viewModelScope)
     val repository = KhowarRepository(database)
     private val rbacRemoteService by lazy { RbacRemoteService() }
+    private val canonicalIdentityClient = CanonicalIdentityClient()
+    private val canonicalSessionStore = CanonicalSessionStore(application)
+    private val canonicalSessionMutex = Mutex()
     private val firebaseAuth: FirebaseAuth? = if (FirebaseApp.getApps(application).isNotEmpty()) FirebaseAuth.getInstance() else null
     private val errorHandler = CoroutineExceptionHandler { _, error -> _statusMessage.value = error.message ?: "Operation failed. Please retry." }
 
@@ -126,10 +133,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     // Metadata
     val allDialects = repository.allDialects.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val allRegions = repository.allRegions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val datasetVersions = repository.datasetVersions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allAuditLogs = repository.allAuditLogs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allUsers = repository.allUsers.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val pendingModerationReports = repository.pendingModerationReports.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Contribution Screen State
     private val _contributeTab = MutableStateFlow(ContributeTab.WORD)
@@ -166,12 +169,31 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
                 repository.purgeOtherPrivate(account.uid)
                 val cached = database.userDao().getById(account.uid)
                 if (cached != null) repository.setCurrentUser(cached.copy(role = UserRole.CONTRIBUTOR))
+                runCatching { ensureCanonicalSession(account) }.onFailure {
+                    _statusMessage.value = "Canonical identity sync pending: ${it.message}"
+                }
                 refreshTrustedRole()
                 DatasetSyncWorker.syncNow(getApplication())
             }
         }
     }
-    init { firebaseAuth?.addAuthStateListener(authListener) }
+    private val firebaseIdTokenListener = FirebaseAuth.IdTokenListener { auth ->
+        val account = auth.currentUser
+        if (account == null || account.isAnonymous) {
+            canonicalSessionStore.clear()
+        } else if (canonicalIdentityClient.isConfigured) {
+            viewModelScope.launch {
+                runCatching { ensureCanonicalSession(account) }.onFailure {
+                    _statusMessage.value = "Canonical identity sync pending: ${it.message}"
+                }
+            }
+        }
+    }
+
+    init {
+        firebaseAuth?.addAuthStateListener(authListener)
+        firebaseAuth?.addIdTokenListener(firebaseIdTokenListener)
+    }
 
     fun authenticate(email: String, password: String, create: Boolean, name: String) {
         viewModelScope.launch(errorHandler) {
@@ -180,39 +202,29 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             if (create) {
                 if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
                 else auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                auth.currentUser?.sendEmailVerification()?.await()
                 repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
             } else auth.signInWithEmailAndPassword(email.trim(), password).await()
             refreshTrustedRole()
-            _statusMessage.value = "Signed in successfully."
-        }
-    }
-
-    fun authenticateAdmin(email: String, password: String, onFinished: () -> Unit = {}) {
-        viewModelScope.launch(errorHandler) {
-            try {
-                val auth = firebaseAuth ?: error("Firebase is not configured. Add google-services.json first.")
-                require(email.isNotBlank() && password.isNotEmpty()) { "Enter the administrator email and password." }
-                val account = auth.signInWithEmailAndPassword(email.trim().lowercase(), password).await().user
-                    ?: error("Administrator sign-in failed.")
-                val (uid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
-                val role = runCatching { UserRole.valueOf(roleName) }.getOrDefault(UserRole.CONTRIBUTOR)
-                if (uid != account.uid || role !in setOf(UserRole.ADMIN, UserRole.SUPER_ADMIN)) {
-                    auth.signOut()
-                    repository.setCurrentUser(null)
-                    error("This link is only for administrator accounts.")
-                }
-                loadTrustedUser(account, role)
-                _currentScreen.value = AppScreen.ADMIN
-                _statusMessage.value = "Administrator signed in successfully."
-            } finally {
-                onFinished()
+            _statusMessage.value = if (auth.currentUser?.isEmailVerified == true) {
+                "Signed in successfully."
+            } else {
+                "Signed in. Verify your email to activate shared KDA identity access."
             }
         }
     }
+
     fun signOut() {
         _exportText.value = null
         _generatedApiKey.value = null
         audioPlayer.stopAudio()
+        val existingSession = firebaseAuth?.currentUser?.uid?.let(canonicalSessionStore::load)
+        canonicalSessionStore.clear()
+        if (existingSession != null && canonicalIdentityClient.isConfigured) {
+            viewModelScope.launch {
+                runCatching { canonicalIdentityClient.logout(existingSession.accessToken) }
+            }
+        }
         firebaseAuth?.signOut()
         repository.setCurrentUser(null)
         _currentScreen.value = AppScreen.PROFILE
@@ -223,13 +235,50 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(errorHandler) {
             val account = firebaseAuth?.currentUser ?: return@launch
             if (account.isAnonymous) return@launch
+            runCatching { ensureCanonicalSession(account) }.onFailure {
+                _statusMessage.value = "Canonical identity sync pending: ${it.message}"
+            }
             val (uid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
             require(uid == account.uid) { "Account changed. Please retry." }
             loadTrustedUser(account, UserRole.valueOf(roleName))
         }
     }
 
-    private suspend fun loadTrustedUser(account: com.google.firebase.auth.FirebaseUser, role: UserRole) {
+    /**
+     * Keeps the Firebase UID and all Room ownership unchanged while attaching
+     * a separate canonical account session for future API migration.
+     */
+    private suspend fun ensureCanonicalSession(account: FirebaseUser) {
+        if (!canonicalIdentityClient.isConfigured) return
+        canonicalSessionMutex.withLock {
+            if (firebaseAuth?.currentUser?.uid != account.uid) return@withLock
+            val cached = canonicalSessionStore.load(account.uid)
+            if (cached != null) {
+                try {
+                    val current = canonicalIdentityClient.getCurrentAccount(cached.accessToken)
+                    require(current.id == cached.accountId) {
+                        "Canonical account mapping changed; manual reconciliation is required."
+                    }
+                    canonicalSessionStore.save(cached.copy(role = current.role))
+                    return@withLock
+                } catch (error: CanonicalApiException) {
+                    if (error.statusCode != 401) throw error
+                    canonicalSessionStore.clear()
+                }
+            }
+
+            val firebaseToken = account.getIdToken(false).await().token
+                ?: error("Firebase did not provide an ID token.")
+            val newSession = canonicalIdentityClient.exchangeFirebaseToken(firebaseToken, account.uid)
+            if (firebaseAuth?.currentUser?.uid != account.uid) {
+                runCatching { canonicalIdentityClient.logout(newSession.accessToken) }
+                return@withLock
+            }
+            canonicalSessionStore.save(newSession)
+        }
+    }
+
+    private suspend fun loadTrustedUser(account: FirebaseUser, role: UserRole) {
         val uid = account.uid
         val remote = FirebaseFirestore.getInstance().collection("users").document(uid).get().await()
         if (firebaseAuth?.currentUser?.uid != uid) return
@@ -292,62 +341,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     fun clearStatusMessage() {
         _statusMessage.value = null
     }
-
-    /**
-     * Legacy UI hook retained for compatibility. Roles cannot be changed locally anymore.
-     * The server must assign the role through Firebase custom claims.
-     */
-    fun switchUserRole(role: UserRole) {
-        _statusMessage.value = "Role switching is disabled. Roles are assigned by the server. Requested: $role"
-        refreshTrustedRole()
-    }
-
-    /** Assign a role through the trusted backend. The local Room role is only a cache. */
-    fun updateUserRole(userId: String, role: UserRole, reason: String, onResult: (Result<Unit>) -> Unit = {}) {
-        viewModelScope.launch(errorHandler) {
-            val res = if (userId.isBlank()) Result.failure(IllegalArgumentException("Target user is required."))
-                else rbacRemoteService.setUserRole(userId, role.name, reason)
-            onResult(res)
-            res.onSuccess {
-                DatasetSyncWorker.syncNow(getApplication())
-                val user = database.userDao().getById(userId)
-                if (user != null) {
-                    database.userDao().update(user.copy(role = role))
-                    if (currentUser.value?.id == userId) {
-                        repository.setCurrentUser(user.copy(role = role))
-                    }
-                }
-                _statusMessage.value = "${user?.displayName ?: "User"} is now ${role.name}. Audit entry recorded."
-                if (currentUser.value?.id == userId) refreshTrustedRole()
-            }
-        }
-    }
-
-    fun provisionAdminAccount(email: String, temporaryPassword: String, displayName: String, region: String, onResult: (Result<String>) -> Unit) {
-        viewModelScope.launch(errorHandler) {
-            val res = rbacRemoteService.provisionManagedAccount(email, temporaryPassword, displayName, region)
-            onResult(res)
-            res.onSuccess { created ->
-                DatasetSyncWorker.syncNow(getApplication())
-                _statusMessage.value = "Admin account created for $created. Share the temporary password privately."
-            }
-        }
-    }
-
-    fun resolveModerationReports(collection: String, recordId: String, notes: String, removeRecord: Boolean, onResult: (Result<Unit>) -> Unit) {
-        viewModelScope.launch(errorHandler) {
-            val res = rbacRemoteService.resolveDatasetReports(collection, recordId, notes, removeRecord)
-            onResult(res)
-            res.onSuccess {
-                _statusMessage.value = if (removeRecord) "Record removed from the dataset and its reports closed."
-                    else "Reports resolved. The record can move through review stages again."
-                repository.markReportsResolvedLocally(collection, recordId, notes.trim())
-                DatasetSyncWorker.syncNow(getApplication())
-            }
-        }
-    }
-
-    suspend fun recordPreview(collection: String, recordId: String): String? = repository.recordPreview(collection, recordId)
 
     fun submitReport(recordType: String, recordId: String, category: String, description: String) {
         viewModelScope.launch(errorHandler) {
@@ -633,17 +626,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         _exportText.value = null
     }
 
-    fun createDatasetRelease(version: String, name: String, desc: String, onResult: (Result<Unit>) -> Unit) {
-        viewModelScope.launch(errorHandler) {
-            val res = repository.createDatasetVersion(version.trim(), name.trim(), desc.trim())
-            onResult(res)
-            res.onSuccess {
-                _statusMessage.value = "Draft release ${version.trim()} created. It is not published."
-                DatasetSyncWorker.syncNow(getApplication())
-            }
-        }
-    }
-
     fun withdrawConsent(subjectType: String, subjectId: String) {
         viewModelScope.launch(errorHandler) {
             val res = repository.withdrawConsent(subjectType, subjectId)
@@ -661,5 +643,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         audioRecorder.cancelRecording()
         audioPlayer.stopAudio()
         firebaseAuth?.removeAuthStateListener(authListener)
+        firebaseAuth?.removeIdTokenListener(firebaseIdTokenListener)
     }
 }

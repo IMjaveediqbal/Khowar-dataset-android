@@ -9,7 +9,7 @@ before(async()=>{
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
  env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')}});
- for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
+ for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['researcher','RESEARCHER'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
   await auth.createUser({uid,email:uid+'@test.invalid'});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
 });
@@ -20,7 +20,8 @@ test('submission retries are idempotent and cannot choose lifecycle or owner',as
  const data={collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
  await call('submitDataset','contributor',data);await call('submitDataset','contributor',data);
  const row=(await db.doc('lexicon/word-one').get()).data();assert.equal(row.ownerUid,'contributor');assert.equal(row.dataStage,'RAW');
- await assert.rejects(call('submitDataset','validator',data));
+ await call('submitDataset','validator',{...data,recordId:'validator-word'});
+ assert.equal((await db.doc('lexicon/validator-word').get()).data().ownerUid,'validator');
 });
 test('self review fails and a reviewer decision is stored with audit',async()=>{
  const data={collection:'lexicon',recordId:'self',record:word,consent:true,consentVersion:'1.0'};
@@ -47,31 +48,23 @@ test('community replies update counters atomically and retries do not double cou
 });
 test('withdrawn records are excluded from research export',async()=>{
  await db.doc('lexicon/exportable').set({...word,id:'exportable',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'APPROVED',dataStage:'RESEARCH_READY',consentGranted:true});
- const before=await call('listDataset','expert',{collection:'lexicon',export:true});assert.ok(before.records.some(x=>x.id==='exportable'));
+ const before=await call('listDataset','researcher',{collection:'lexicon',export:true});assert.ok(before.records.some(x=>x.id==='exportable'));
  await call('withdrawConsent','contributor',{collection:'lexicon',recordId:'exportable'});
  assert.equal((await db.doc('lexicon/exportable').get()).data().status,'ARCHIVED');
- const after=await call('listDataset','expert',{collection:'lexicon',export:true});assert.ok(!after.records.some(x=>x.id==='exportable'));
+ const after=await call('listDataset','researcher',{collection:'lexicon',export:true});assert.ok(!after.records.some(x=>x.id==='exportable'));
 });
 test('admin cannot demote super admin',async()=>{
  await assert.rejects(call('setUserRole','admin',{targetUid:'super',role:'CONTRIBUTOR',reason:'Security test'}));
  assert.equal((await db.doc('users/super').get()).data().role,'SUPER_ADMIN');
 });
 
-test('admin can appoint an admin but cannot appoint a super admin',async()=>{
- await call('setUserRole','admin',{targetUid:'admin-candidate',role:'ADMIN',reason:'Approved administrator'});
- assert.equal((await db.doc('users/admin-candidate').get()).data().role,'ADMIN');
- await assert.rejects(call('setUserRole','admin',{targetUid:'reader',role:'SUPER_ADMIN',reason:'Security test'}));
- assert.equal((await db.doc('users/reader').get()).data().role,'CONTRIBUTOR');
+test('only super admin can appoint an admin and nobody can appoint super admin',async()=>{
+  await call('setUserRole','super',{targetUid:'admin-candidate',role:'ADMIN',reason:'Approved administrator'});
+  assert.equal((await db.doc('users/admin-candidate').get()).data().role,'ADMIN');
+  await assert.rejects(call('setUserRole','admin',{targetUid:'reader',role:'ADMIN',reason:'Attempted admin appointment'}));
+  await assert.rejects(call('setUserRole','admin',{targetUid:'reader',role:'SUPER_ADMIN',reason:'Attempted root escalation'}));
+  assert.equal((await db.doc('users/reader').get()).data().role,'CONTRIBUTOR');
 });
-
-test('admin provisioning always creates ADMIN and ignores role injection',async()=>{
- const result=await call('provisionManagedAccount','admin',{email:'created-admin@test.invalid',temporaryPassword:'temporary-1234',displayName:'Created Admin',region:'Chitral',role:'SUPER_ADMIN'});
- assert.equal(result.role,'ADMIN');
- const created=await auth.getUserByEmail('created-admin@test.invalid');
- assert.equal(created.customClaims.role,'ADMIN');
- assert.equal((await db.doc(`users/${created.uid}`).get()).data().role,'ADMIN');
-});
-
 test('withdrawal prevents queued records being uploaded later and sends public tombstones',async()=>{
  const createdAt=Date.now()-10000;
  await call('withdrawConsent','contributor',{collection:'sentences'});
@@ -108,22 +101,16 @@ test('anonymous browsing accounts cannot submit records or community replies',as
  await assert.rejects(call('addCommunityComment','anonymous',{postId:'post',commentId:'anonymous-comment',body:'A reply'}));
 });
 
-test('provisioned admins hold no authority until the temporary password is replaced',async()=>{
- const created=await call('provisionManagedAccount','admin',{email:'pending-admin@test.invalid',temporaryPassword:'temporary-1234',displayName:'Pending Admin',region:'Chitral'});
- const rbac=await call('getMyRbac',created.uid,{});
+test('bootstrap accounts with temporary passwords hold no authority until changed',async()=>{
+ await auth.createUser({uid:'pending-admin',email:'pending-admin@test.invalid'});
+ await auth.setCustomUserClaims('pending-admin',{role:'ADMIN',managedAccount:true,mustChangePassword:true});
+ await db.doc('users/pending-admin').set({role:'ADMIN',managedAccount:true,mustChangePassword:true,provisionedAt:Date.now()-1000});
+ const rbac=await call('getMyRbac','pending-admin',{});
  assert.equal(rbac.role,'ADMIN');assert.equal(rbac.mustChangePassword,true);
- await assert.rejects(call('setUserRole',created.uid,{targetUid:'reader',role:'VALIDATOR',reason:'Escalation attempt'}),{code:'failed-precondition'});
- await assert.rejects(call('provisionManagedAccount',created.uid,{email:'second@test.invalid',temporaryPassword:'temporary-1234',displayName:'Second',region:'Chitral'}),{code:'failed-precondition'});
- await assert.rejects(call('createDatasetDraft',created.uid,{version:'pending-v1',name:'Draft'}),{code:'failed-precondition'});
+ await assert.rejects(call('setUserRole','pending-admin',{targetUid:'reader',role:'VALIDATOR',reason:'Attempted escalation'}),{code:'failed-precondition'});
+ await assert.rejects(call('createDatasetDraft','pending-admin',{version:'pending-v1',name:'Draft'}),{code:'failed-precondition'});
  assert.equal((await db.doc('users/reader').get()).data().role,'CONTRIBUTOR');
- const pending=env.authenticatedContext(created.uid).firestore();
- await assertSucceeds(getDoc(doc(pending,'users',created.uid)));
- await assertFails(getDoc(doc(pending,'users','contributor')));
- await assertFails(getDoc(doc(pending,'auditLogs','any')));
- await db.doc(`users/${created.uid}`).set({mustChangePassword:false},{merge:true});
- await assertSucceeds(getDoc(doc(env.authenticatedContext(created.uid).firestore(),'users','contributor')));
 });
-
 test('moderators resolve reports, which releases the stage-transition hold',async()=>{
  await db.doc('lexicon/reported').set({...word,id:'reported',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'APPROVED',dataStage:'RAW',consentGranted:true});
  await call('reportDataset','reader',{collection:'lexicon',recordId:'reported',category:'Incorrect meaning',description:'The English meaning is wrong.'});
@@ -148,7 +135,7 @@ test('moderators can remove a reported record, which tombstones it for other cli
  assert.equal(row.status,'REJECTED');assert.equal(row.moderationOpen,false);assert.equal(row.wasPublic,true);assert.equal(row.removedByModeration,true);
  const publicResult=await call('listDataset','reader',{collection:'lexicon'});
  assert.deepEqual(publicResult.records.find(x=>x.id==='abusive'),{id:'abusive',tombstone:true});
- const exported=await call('listDataset','expert',{collection:'lexicon',export:true});
+ const exported=await call('listDataset','researcher',{collection:'lexicon',export:true});
  assert.ok(!exported.records.some(x=>x.id==='abusive'));
 });
 

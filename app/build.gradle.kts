@@ -9,6 +9,10 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val canonicalApiBaseUrl = providers.gradleProperty("KDA_CANONICAL_API_BASE_URL")
+  .orElse(providers.environmentVariable("KDA_CANONICAL_API_BASE_URL"))
+  .getOrElse("")
+
 android {
   namespace = "com.example"
   compileSdk = 36
@@ -19,6 +23,7 @@ android {
     targetSdk = 36
     versionCode = 2
     versionName = "1.1.0"
+    buildConfigField("String", "KDA_CANONICAL_API_BASE_URL", "\"${canonicalApiBaseUrl}\"")
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -43,6 +48,7 @@ android {
     debug { }
   }
   compileOptions {
+    isCoreLibraryDesugaringEnabled = true
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
@@ -66,6 +72,7 @@ secrets {
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 dependencies {
+  coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   implementation("androidx.work:work-runtime-ktx:2.10.1")

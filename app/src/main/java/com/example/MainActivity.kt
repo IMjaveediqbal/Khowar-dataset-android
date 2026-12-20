@@ -1,6 +1,5 @@
 package com.example
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,24 +48,8 @@ private fun RbacDeniedScreen(title: String, message: String) {
 }
 
 class MainActivity : ComponentActivity() {
-    private var adminLinkRequested by mutableStateOf(false)
-
-    private fun handleDeepLink(intent: Intent?) {
-        val data = intent?.data
-        if (data?.scheme == "khowardataset" && data.host == "admin" && data.path == "/login") {
-            adminLinkRequested = true
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleDeepLink(intent)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleDeepLink(intent)
         enableEdgeToEdge()
         setContent {
             val viewModel: KhowarViewModel = viewModel()
@@ -106,13 +89,6 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(managedPasswordRequired) {
                 if (managedPasswordRequired) viewModel.navigateTo(AppScreen.PROFILE)
             }
-            LaunchedEffect(adminLinkRequested) {
-                if (adminLinkRequested) {
-                    viewModel.navigateTo(AppScreen.ADMIN_LOGIN)
-                    adminLinkRequested = false
-                }
-            }
-
             fun navigateWithRbac(target: AppScreen) {
                 if (managedPasswordRequired && target != AppScreen.PROFILE) {
                     coroutineScope.launch { snackbarHostState.showSnackbar("Change your temporary password before using the platform.") }
@@ -120,9 +96,9 @@ class MainActivity : ComponentActivity() {
                     return
                 }
                 val allowed = when (target) {
+                    AppScreen.CONTRIBUTE -> RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)
                     AppScreen.VALIDATE -> RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)
                     AppScreen.RESEARCH -> RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)
-                    AppScreen.ADMIN -> RbacPolicy.canOpenAdminConsole(role)
                     else -> true
                 }
                 if (allowed) viewModel.navigateTo(target)
@@ -133,10 +109,10 @@ class MainActivity : ComponentActivity() {
                 KhowarDatasetTheme(darkTheme = isDark) {
                     Box(Modifier.fillMaxSize()) {
                         Scaffold(
-                            topBar = { if (currentScreen != AppScreen.ADMIN_LOGIN) AppHeader(viewModel = viewModel) },
-                            bottomBar = { if (currentScreen != AppScreen.ADMIN_LOGIN) AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
+                            topBar = { AppHeader(viewModel = viewModel) },
+                            bottomBar = { AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
                             floatingActionButton = {
-                                if (currentScreen != AppScreen.ADMIN_LOGIN) ExtendedFloatingActionButton(
+                                ExtendedFloatingActionButton(
                                     onClick = {
                                         if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar("Change your temporary password before using Community.") }
                                         else CommunityUiState.show()
@@ -152,12 +128,10 @@ class MainActivity : ComponentActivity() {
                                 when (screen) {
                                     AppScreen.HOME -> HomeScreen(viewModel = viewModel)
                                     AppScreen.EXPLORE -> ExploreScreen(viewModel = viewModel)
-                                    AppScreen.CONTRIBUTE -> formState.SaveableStateProvider("contribute-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) }
+                                    AppScreen.CONTRIBUTE -> if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
                                     AppScreen.VALIDATE -> if (RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) ValidateScreen(viewModel = viewModel) else RbacDeniedScreen("Validation restricted", "A Validator, Expert, Admin or Super Admin role is required.")
                                     AppScreen.STATS -> StatsScreen(viewModel = viewModel)
-                                    AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Expert, Admin or Super Admin access is required.")
-                                    AppScreen.ADMIN -> if (RbacPolicy.canOpenAdminConsole(role)) AdminScreen(viewModel = viewModel) else RbacDeniedScreen("Administration restricted", "Administrator or moderator privileges are required.")
-                                    AppScreen.ADMIN_LOGIN -> AdminLoginScreen(viewModel = viewModel)
+                                    AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Admin or Super Admin access is required.")
                                     AppScreen.DOCS -> DocsScreen(viewModel = viewModel)
                                     AppScreen.PROFILE -> ProfileScreen(viewModel = viewModel)
                                 }
