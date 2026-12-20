@@ -91,17 +91,27 @@ export const saveProfile = onCall(options, async request => {
     const existingRole = existing.data()?.role;
     const validClaim = typeof claimedRole === "string" && roles.includes(claimedRole as Role);
     const validProfile = typeof existingRole === "string" && roles.includes(existingRole as Role);
-    // Public profile creation is always CONTRIBUTOR, even if a client arrives
-    // with an unexpected custom claim. Existing role conflicts fail closed.
-    const role: Role = !existing.exists
-      ? "CONTRIBUTOR"
-      : validClaim && validProfile && claimedRole !== existingRole
-        ? "CONTRIBUTOR"
-        : validClaim
-          ? claimedRole as Role
-          : validProfile
-            ? existingRole as Role
-            : "CONTRIBUTOR";
+
+    // Never silently repair an identity/role conflict during an ordinary profile save.
+    // An administrator must reconcile the trusted claim and profile explicitly.
+    if (claimedRole !== undefined && !validClaim) {
+      throw new HttpsError("failed-precondition", "Your account role claim is invalid. Contact KDA support.");
+    }
+    if (existing.exists && existingRole !== undefined && !validProfile) {
+      throw new HttpsError("failed-precondition", "Your account role profile is invalid. Contact KDA support.");
+    }
+    if (existing.exists && validClaim && validProfile && claimedRole !== existingRole) {
+      throw new HttpsError("failed-precondition", "Your account role records do not match. Contact KDA support.");
+    }
+    if (!existing.exists && validClaim && claimedRole !== "CONTRIBUTOR") {
+      throw new HttpsError("permission-denied", "Public profile creation cannot provision privileged roles.");
+    }
+
+    const role: Role = validClaim
+      ? claimedRole as Role
+      : validProfile
+        ? existingRole as Role
+        : "CONTRIBUTOR";
     tx.set(ref, { ...profile, role }, { merge: true });
     return { ...profile, role, isNew: !existing.exists };
   });
