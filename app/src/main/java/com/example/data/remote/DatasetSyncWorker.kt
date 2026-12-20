@@ -5,11 +5,13 @@ import android.net.Uri
 import androidx.room.withTransaction
 import androidx.work.*
 import com.example.data.local.AppDatabase
+import com.example.data.remote.AudioIntegrity
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,15 +48,51 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         val path = "${operation.collection}/$uid/${operation.recordId}"
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
-                        val remoteExists = runCatching { ref.metadata.await() }.isSuccess
-                        if (!remoteExists) {
+                        if (operation.collection == "speech") {
+                            val expectedSha256 = input["mediaSha256"]?.toString().orEmpty()
+                            val expectedSize = (input["mediaSizeBytes"] as? Number)?.toLong() ?: 0L
+                            require(expectedSha256.matches(Regex("^[a-f0-9]{64}$")) && expectedSize > 0L) {
+                                "Queued audio is missing its integrity fingerprint; submit the recording again."
+                            }
                             val file = File(source)
-                            require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
-                            val mime = if (operation.collection == "speech") "audio/mp4" else android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
-                            ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            val remoteMetadata = try {
+                                ref.metadata.await()
+                            } catch (e: StorageException) {
+                                if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) null else throw e
+                            }
+                            if (file.isFile) {
+                                val localIntegrity = AudioIntegrity.fromFile(file)
+                                require(localIntegrity.sha256 == expectedSha256 && localIntegrity.sizeBytes == expectedSize) {
+                                    "Local audio changed after submission; refusing to upload different bytes."
+                                }
+                            } else {
+                                require(remoteMetadata != null) {
+                                    "Local audio is missing and no verified remote copy exists."
+                                }
+                            }
+                            if (remoteMetadata == null) {
+                                require(file.isFile && file.length() > 0L) { "Audio file missing; select or record it again." }
+                                ref.putFile(
+                                    Uri.fromFile(file),
+                                    StorageMetadata.Builder().setContentType("audio/mp4").build()
+                                ).await()
+                            }
+                        } else {
+                            val remoteExists = runCatching { ref.metadata.await() }.isSuccess
+                            if (!remoteExists) {
+                                val file = File(source)
+                                require(file.isFile && file.length() > 0) { "Media file missing; select or record it again." }
+                                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension) ?: error("Unknown image type")
+                                ref.putFile(Uri.fromFile(file), StorageMetadata.Builder().setContentType(mime).build()).await()
+                            }
                         }
                     }
-                    functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
+                    val acknowledgement = functions.getHttpsCallable("submitDataset")
+                        .call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0"))
+                        .await().data as? Map<*, *> ?: error("Server returned an invalid acknowledgement.")
+                    require(acknowledgement["ok"] == true && acknowledgement["id"] == operation.recordId) {
+                        "Server acknowledgement did not match queued record ${operation.recordId}."
+                    }
                     db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }

@@ -3,6 +3,7 @@ package com.example.data.repository
 import com.example.data.SubmissionValidator
 import androidx.room.withTransaction
 import com.example.data.remote.DatasetCodec
+import com.example.data.remote.AudioIntegrity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
@@ -55,10 +56,18 @@ class KhowarRepository(private val database: AppDatabase) {
         user
     }
 
-    private suspend fun enqueue(collection: String, id: String, record: Any, uid: String) {
+    private suspend fun enqueue(
+        collection: String,
+        id: String,
+        record: Any,
+        uid: String,
+        extraPayload: Map<String, Any?> = emptyMap()
+    ) {
         val authUid = FirebaseAuth.getInstance().currentUser?.uid
         require(authUid == uid) { "Account changed; sign in again." }
-        database.cloudDao().put(CloudOperation("$collection/$id", collection, id, uid, DatasetCodec.encode(record)))
+        val payload = org.json.JSONObject(DatasetCodec.encode(record))
+        extraPayload.forEach { (key, value) -> payload.put(key, value) }
+        database.cloudDao().put(CloudOperation("$collection/$id", collection, id, uid, payload.toString()))
     }
 
     suspend fun purgeOtherPrivate(uid: String) = database.withTransaction {
@@ -218,8 +227,10 @@ class KhowarRepository(private val database: AppDatabase) {
         licenseId: String): Result<String> = withContext(Dispatchers.IO) {
         val user = _currentUser.value ?: return@withContext Result.failure(Exception("Please sign in first."))
         SubmissionValidator.validateSpeech(audioFilePath, durationSeconds, transcriptKhowar).getOrThrow()
-        require(java.io.File(audioFilePath).isFile) { "Recording file is missing." }
+        val audioFile = java.io.File(audioFilePath)
+        require(audioFile.isFile && audioFile.length() > 0L) { "Recording file is missing or empty." }
         if (durationSeconds <= 0.0) return@withContext Result.failure(Exception("Audio duration must be greater than zero."))
+        val audioIntegrity = AudioIntegrity.fromFile(audioFile)
         val norm = KhowarNormalizer.normalizeKhowarText(transcriptKhowar)
         val entry = SpeechRecording(
             speakerPublicId = "SPK-" + MessageDigest.getInstance("SHA-256").digest(user.id.toByteArray()).joinToString("") { "%02x".format(it) }.take(24), speakerAgeGroup = speakerAgeGroup.trim(),
@@ -233,7 +244,13 @@ class KhowarRepository(private val database: AppDatabase) {
         speechDao.insert(entry)
         recordConsent(user.id, "SPEECH", entry.id, "VOICE_RECORDING_CONSENT_CC_BY_SA")
         logAudit(user.id, user.displayName, "SUBMIT_SPEECH", "SPEECH", entry.id, "Submitted voice recording of $durationSeconds s")
-            enqueue("speech", entry.id, entry, user.id)
+            enqueue(
+                "speech", entry.id, entry, user.id,
+                mapOf(
+                    "mediaSha256" to audioIntegrity.sha256,
+                    "mediaSizeBytes" to audioIntegrity.sizeBytes
+                )
+            )
         }
         Result.success(entry.id)
     }
