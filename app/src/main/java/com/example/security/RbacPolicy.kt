@@ -34,6 +34,6 @@ object RbacPolicy {
     fun can(role: UserRole?, permission: RbacPermission): Boolean =
         com.example.data.model.RbacPolicy.can(role ?: UserRole.VISITOR, mapping.getValue(permission))
     fun hasRole(role: UserRole?, vararg allowed: UserRole): Boolean = role != null && role in allowed
-    fun isPrivileged(role: UserRole?): Boolean = hasRole(role, UserRole.VALIDATOR, UserRole.EXPERT, UserRole.RESEARCHER, UserRole.MODERATOR, UserRole.ADMIN, UserRole.SUPER_ADMIN)
+    fun isPrivileged(role: UserRole?): Boolean = hasRole(role, UserRole.VALIDATOR, UserRole.EXPERT, UserRole.RESEARCHER, UserRole.MODERATOR, UserRole.DATA_STEWARD, UserRole.AUDITOR, UserRole.ADMIN, UserRole.SUPER_ADMIN)
     fun isAdministrative(role: UserRole?): Boolean = hasRole(role, UserRole.ADMIN, UserRole.SUPER_ADMIN)
 }
