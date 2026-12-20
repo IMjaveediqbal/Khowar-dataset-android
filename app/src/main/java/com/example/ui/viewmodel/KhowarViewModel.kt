@@ -243,15 +243,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         _statusMessage.value = null
     }
 
-    /**
-     * Legacy UI hook retained for compatibility. Roles cannot be changed locally anymore.
-     * The server must assign the role through Firebase custom claims.
-     */
-    fun switchUserRole(role: UserRole) {
-        _statusMessage.value = "Role switching is disabled. Roles are assigned by the server. Requested: $role"
-        refreshTrustedRole()
-    }
-
     fun submitReport(recordType: String, recordId: String, category: String, description: String) {
         viewModelScope.launch(errorHandler) {
             val res = repository.submitReport(recordType, recordId, category, description)
