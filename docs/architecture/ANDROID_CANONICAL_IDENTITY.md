@@ -34,3 +34,7 @@ The canonical backend must have `FIREBASE_PROJECT_ID` configured and Firebase Ad
 - A matching email address is not proof that two accounts belong to the same person. If a canonical account already exists without the Firebase UID link, the backend returns `identity_link_required`; the Android app must not merge or rewrite account data.
 - If the backend URL is not configured, the app's existing Firebase-only behavior remains unchanged.
 - The Android client does not log or persist raw Firebase ID tokens. The canonical bearer token is stored only as AES-GCM ciphertext protected by Android Keystore.
+
+## Existing-account linking status
+
+The canonical backend now exposes `POST /api/v1/auth/firebase/link`, which requires both an authenticated canonical session and a verified Firebase ID token. Admin and Super Admin linking additionally requires recent MFA. This Android branch does not yet provide the separate canonical-password prompt or call that linking endpoint; when an email collision occurs, it fails closed and leaves both accounts untouched. The interactive linking UI is a follow-on task.
