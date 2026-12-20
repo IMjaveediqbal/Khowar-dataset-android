@@ -14,7 +14,7 @@ Android app for community contributions of Khowar words, sentences, speech, stor
 6. Deploy Functions, Firestore rules/indexes and Storage rules together to your development project using Firebase CLI. Enable the cross-service Firestore access required by Storage rules. Never deploy just the new Android client against the old rules/functions.
 7. Provision the first SUPER_ADMIN using the Admin SDK from an authorized administrative environment. Keep the protected /users/{uid}.role record and Firebase custom claim consistent. No account can self-assign privileges.
 8. Public registration always creates a CONTRIBUTOR. There is no role selector in public registration. Contributor progression levels are separate from security roles; reaching a level never automatically grants a privileged role.
-9. Role promotion, staff invitations, user administration, dataset governance, releases, and audit oversight are performed in the separate KDA Admin Panel website. It authenticates the same Firebase account and calls shared trusted Functions. Do not add an administrator login system or Admin Panel navigation to this Android app.
+9. Role promotion, user administration, dataset governance, releases, and audit oversight are performed in the separate KDA Admin Panel website. It authenticates the same Firebase account and calls shared trusted Functions. Do not add an administrator login system or Admin Panel navigation to this Android app.
 10. A reported record cannot advance a dataset stage until an authorized Moderator or Admin resolves its reports. Nobody can moderate their own record.
 
 ## Release signing
