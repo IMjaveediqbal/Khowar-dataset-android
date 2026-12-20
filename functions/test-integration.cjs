@@ -182,10 +182,10 @@ test('speech media can be repaired only while its owned record is SUBMITTED',asy
  const outsiderStorage=env.authenticatedContext('reader').storage();
  const objectPath='speech/contributor/repairable-audio';
  const bytes=new Uint8Array([1,2,3,4]);
- await assertSucceeds(uploadBytes(ref(ownerStorage,objectPath),bytes,{contentType:'audio/mp4'}));
+ try { await assertSucceeds(uploadBytes(ref(ownerStorage,objectPath),bytes,{contentType:'audio/mp4'})); } catch (error) { throw new Error(`initial owner upload failed: ${error.message}`); }
  await db.doc('speech/repairable-audio').set({ownerUid:'contributor',status:'SUBMITTED',consentGranted:true});
- await assertSucceeds(uploadBytes(ref(ownerStorage,objectPath),new Uint8Array([4,3,2,1]),{contentType:'audio/mp4'}));
- await assertFails(uploadBytes(ref(outsiderStorage,objectPath),bytes,{contentType:'audio/mp4'}));
+ try { await assertSucceeds(uploadBytes(ref(ownerStorage,objectPath),new Uint8Array([4,3,2,1]),{contentType:'audio/mp4'})); } catch (error) { throw new Error(`owner repair upload failed: ${error.message}`); }
+ try { await assertFails(uploadBytes(ref(outsiderStorage,objectPath),bytes,{contentType:'audio/mp4'})); } catch (error) { throw new Error(`outsider denial assertion failed: ${error.message}`); }
  await db.doc('speech/repairable-audio').update({status:'UNDER_REVIEW'});
- await assertFails(uploadBytes(ref(ownerStorage,objectPath),bytes,{contentType:'audio/mp4'}));
+ try { await assertFails(uploadBytes(ref(ownerStorage,objectPath),bytes,{contentType:'audio/mp4'})); } catch (error) { throw new Error(`reviewed media immutability assertion failed: ${error.message}`); }
 });
