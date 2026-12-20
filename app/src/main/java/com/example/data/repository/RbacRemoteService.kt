@@ -4,8 +4,8 @@ import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 
 /**
- * Client gateway for privileged RBAC operations.
- * Authorization is performed by Firebase Functions, never by this class.
+ * Client gateway for reading trusted authorization state and requesting permitted dataset transitions.
+ * Role assignment is managed by the separate KDA Admin Website, never by the Android app.
  */
 class RbacRemoteService(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance()
@@ -18,23 +18,6 @@ class RbacRemoteService(
         val role = data["role"]?.toString()?.uppercase().orEmpty()
         require(uid.isNotBlank() && role.isNotBlank()) { "Invalid RBAC identity." }
         uid to role
-    }
-
-    suspend fun setUserRole(
-        targetUid: String,
-        role: String,
-        reason: String
-    ): Result<Unit> = runCatching {
-        require(targetUid.isNotBlank()) { "Target user is required." }
-        require(reason.trim().length >= 5) { "A role-change reason is required." }
-        functions.getHttpsCallable("setUserRole").call(
-            mapOf(
-                "targetUid" to targetUid,
-                "role" to role.uppercase(),
-                "reason" to reason.trim()
-            )
-        ).await()
-        Unit
     }
 
     suspend fun transitionDataStage(
