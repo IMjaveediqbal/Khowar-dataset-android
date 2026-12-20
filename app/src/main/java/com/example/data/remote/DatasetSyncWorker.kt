@@ -77,10 +77,22 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                                 }
                                 // Replace any stale/corrupt object at this deterministic path.
                                 // The callable independently verifies the final remote bytes before SYNCED.
-                                ref.putFile(
-                                    Uri.fromFile(file),
-                                    StorageMetadata.Builder().setContentType("audio/mp4").build()
-                                ).await()
+                                try {
+                                    ref.putFile(
+                                        Uri.fromFile(file),
+                                        StorageMetadata.Builder().setContentType("audio/mp4").build()
+                                    ).await()
+                                } catch (e: StorageException) {
+                                    // Reviewed media is intentionally immutable to contributors.
+                                    // If an object already exists but Storage rules deny replacement,
+                                    // let the callable verify its bytes instead of failing prematurely.
+                                    // A corrupt object will still be rejected by server-side SHA-256.
+                                    if (e.errorCode != StorageException.ERROR_NOT_AUTHORIZED) throw e
+                                    val existing = runCatching { ref.metadata.await() }.getOrNull()
+                                    require(existing != null) {
+                                        "Storage denied audio upload and no remote object exists to verify."
+                                    }
+                                }
                             } else {
                                 // A missing local source is acceptable only if a remote object exists;
                                 // the callable still streams and verifies its actual bytes.
