@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,canProvisionStaff,canAdvance,validatePayload}=require('./lib/policy');
+const {canChangeRole,canProvisionStaff,canAdvance,validatePayload,resolveTrustedRole}=require('./lib/policy');
 test('administrators cannot demote superior or peer accounts',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','ADMIN','CONTRIBUTOR'),false);
@@ -28,4 +28,12 @@ test('submission validation rejects missing translation and invalid durations',(
  assert.ok(validatePayload('lexicon',{...base,urduMeaning:''}));
  for(const durationSeconds of [NaN,Infinity,0,-1,3601])assert.ok(validatePayload('speech',{...base,transcriptKhowar:'کھوار',durationSeconds}));
  assert.equal(validatePayload('speech',{...base,transcriptKhowar:'کھوار',durationSeconds:15}),null);
+});
+
+test('trusted role resolution prefers valid custom claims and falls back safely',()=>{
+ assert.equal(resolveTrustedRole('VALIDATOR','CONTRIBUTOR'),'VALIDATOR');
+ assert.equal(resolveTrustedRole(undefined,'EXPERT'),'EXPERT');
+ assert.equal(resolveTrustedRole('UNKNOWN','RESEARCHER'),'RESEARCHER');
+ assert.equal(resolveTrustedRole('UNKNOWN','UNKNOWN'),'CONTRIBUTOR');
+ assert.equal(resolveTrustedRole(null,null),'CONTRIBUTOR');
 });
