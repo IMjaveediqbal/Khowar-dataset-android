@@ -60,3 +60,8 @@ Deploys run in the `firebase-production` GitHub environment; add required review
 Use distinct contributor, validator and expert accounts on two devices. Record offline, reconnect, observe a confirmed upload, review from the second device, advance the research stage, export and withdraw. Confirm no revoked record appears in a subsequent export and that a different contributor cannot review or download private recordings. Test microphone denial, process recreation, retries, account changes, RTL, large text and release App Check.
 
 See `IMPLEMENTATION_NOTES.md` for verification evidence and remaining rollout requirements.
+
+
+## Canonical identity bridge
+
+The Android app can exchange a verified Firebase ID token for a canonical KDA session when `KDA_CANONICAL_API_BASE_URL` is supplied as a Gradle property or environment variable. Existing Firebase UIDs, Room records, offline queues, and audio ownership remain unchanged. See [Android canonical identity exchange](docs/architecture/ANDROID_CANONICAL_IDENTITY.md) for configuration and rollout safeguards.
