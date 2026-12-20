@@ -223,7 +223,6 @@ fun AppNavigationBar(
             Triple(AppScreen.VALIDATE, Strings.get("nav_validate", lang), Icons.Default.VerifiedUser),
             Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
             Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code),
-            Triple(AppScreen.ADMIN, Strings.get("nav_admin", lang), Icons.Default.AdminPanelSettings)
         )
 
         items.forEach { (screen, label, icon) ->
