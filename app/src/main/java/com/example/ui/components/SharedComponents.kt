@@ -40,7 +40,6 @@ fun AppHeader(
     val isDark by viewModel.isDarkTheme.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
     var showLangMenu by remember { mutableStateOf(false) }
-    var showRoleMenu by remember { mutableStateOf(false) }
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -147,58 +146,29 @@ fun AppHeader(
 
                     Spacer(modifier = Modifier.width(6.dp))
 
-                    // Active Profile / Role Selector
-                    Box {
-                        AssistChip(
-                            onClick = { showRoleMenu = true },
-                            label = {
-                                Text(
-                                    text = currentUser?.role?.name ?: "LOGIN",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TealAccent
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.AccountCircle,
-                                    contentDescription = "User",
-                                    tint = TealAccent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.height(34.dp)
-                        )
-                        DropdownMenu(
-                            expanded = showRoleMenu,
-                            onDismissRequest = { showRoleMenu = false }
+                    // Trusted role indicator; users cannot choose or change their role here.
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.height(34.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 9.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = "Account role",
+                                tint = TealAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "  Switch Active Role (Demo / Test)",
+                                text = currentUser?.role?.name ?: "VISITOR",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(8.dp)
+                                color = TealAccent
                             )
-                            Divider()
-                            UserRole.values().forEach { role ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (currentUser?.role == role) {
-                                                Icon(Icons.Default.Check, contentDescription = null, tint = EmeraldGreen, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                            }
-                                            Text(role.name)
-                                        }
-                                    },
-                                    onClick = {
-                                        viewModel.switchUserRole(role)
-                                        showRoleMenu = false
-                                    }
-                                )
-                            }
                         }
                     }
                 }
