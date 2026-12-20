@@ -1,50 +1,59 @@
-# Account Provisioning Policy
+# Account and Role Provisioning Policy
 
 ## Goal
-Keep Khowar data collection simple for the public while keeping privileged roles controlled and auditable.
+
+Make public contribution simple while ensuring that privileges are granted to an existing, verified account and are fully auditable.
 
 ## Public account
-A person who wants to contribute does not choose a role.
 
-`Register → Firebase account → CONTRIBUTOR → Contributor workspace`
+A person registers once. Public registration always creates the base contributor account:
 
-The registration UI must never expose a list of privileged roles.
+    Register → shared identity account → CONTRIBUTOR (Level 0)
 
-## Staff account
-Privileged roles are provisioned by an authorized administrator:
+The registration UI must never expose a role selector, staff invitation option, or administrator registration page.
 
-- VALIDATOR
-- EXPERT
-- RESEARCHER
-- MODERATOR
-- DATA_STEWARD
-- AUDITOR
-- ADMIN (SUPER_ADMIN only)
+## Promotion of an existing account
 
-The implemented flow is:
+An authorized administrator searches for an existing contributor and promotes that same account through the Admin Website.
 
-`Admin → trusted provisionStaffAccount function → staff account + role → password-reset email → common login → trusted role loaded → staff workspace`
+    Existing contributor → Admin Panel promotion → same account with new role
+    → session/claim refresh → newly authorized workspace
 
-The Firebase Admin SDK creates the account without an administrator-supplied password. The Android client then requests Firebase's standard password-reset email for the staff email. The administrator never receives or stores the permanent password.
+The user's account ID, username/email, and password remain unchanged. Promotion must not create a second staff account or send a password-reset email merely because a role changed.
 
-If the reset email is not received, the account remains provisioned and an administrator can provide a password-reset action again rather than recreating the account.
+## Role authority
 
-## Administrative account
-`SUPER_ADMIN` provisions `ADMIN` accounts. `ADMIN` can provision operational staff roles but cannot grant `ADMIN` or `SUPER_ADMIN`. `SUPER_ADMIN` is the only role that can grant `SUPER_ADMIN` through the normal role-management path.
-
-## One login
-There is one authentication entry point for all authenticated users. A role changes authorization and workspace after login; it does not create a separate login system.
+- ADMIN can promote/demote existing contributors to VALIDATOR, EXPERT, RESEARCHER, MODERATOR, DATA_STEWARD, and AUDITOR.
+- SUPER_ADMIN can perform those promotions and appoint/revoke ADMIN accounts.
+- ADMIN cannot change ADMIN/SUPER_ADMIN accounts or grant ADMIN/SUPER_ADMIN.
+- Initial SUPER_ADMIN creation is a controlled system bootstrap, not an application registration flow.
+- No client can grant SUPER_ADMIN.
 
 ## Security requirements
-1. Public registration always produces `CONTRIBUTOR`.
-2. Client input cannot select or escalate a privileged role.
-3. Staff account creation and role assignment are authorized by the backend, not by Android UI state.
-4. Role changes and staff provisioning are audited.
-5. Permanent passwords are never generated, displayed, or stored by administrators.
-6. Staff establish their password through Firebase's password-reset flow.
-7. API access is an authorization capability on the existing account, not a second login.
-8. UI restrictions are advisory; Firebase Functions and Firestore rules are authoritative.
-9. If provisioning succeeds but the reset-email request fails, the account is retained so the invitation can be retried safely.
 
-## Implementation boundary
-`functions/src/staffProvisioning.ts` contains the trusted account-provisioning callable. `functions/src/index2.ts` exposes it alongside the existing Functions exports. The Android `StaffInvitationService` calls that trusted endpoint and then requests the standard Firebase password-reset email without replacing the administrator's session.
+1. Public registration always produces CONTRIBUTOR at contributorLevel 0.
+2. Role and contributorLevel are server-owned fields; profile updates cannot modify them.
+3. Promotion acts on an existing canonical user ID, not an email-only duplicate lookup.
+4. The backend verifies actor authority, target identity, requested role, self-change restrictions, and a mandatory meaningful reason.
+5. The backend writes role state and an append-only audit event.
+6. Clients refresh trusted authorization state after login, token renewal, and promotion.
+7. Demotion/revocation is enforced by the backend immediately, independent of cached UI.
+8. Permanent passwords are never generated, displayed, or stored by administrators.
+9. API access is a capability on the existing account, not a second login.
+10. UI restrictions are advisory; backend authorization and database rules are authoritative.
+
+## Transitional implementation
+
+Firebase Authentication currently supplies the KDA Android identity. During the transition, Firebase Auth custom claims are the primary trusted role source, with the protected users/{uid}.role document as fallback when a valid claim is absent. The PostgreSQL-backed canonical identity/API remains the approved target; migration must be staged and must not merge identities by email alone.
+
+The Admin Panel must not call Firebase directly. It will use its own secure server-side session and the canonical API after the shared identity/SSO and API integration gates pass.
+
+## Prohibited legacy behavior
+
+The following patterns are not part of the target design and must be retired safely:
+
+- Creating a second staff account for a person who already has a contributor account.
+- Separate Admin or Super Admin passwords and login pages.
+- An Android Admin Panel or Android administrator login.
+- Client-supplied role or contributor-level changes.
+- Automatic role upgrades based only on contribution count.
