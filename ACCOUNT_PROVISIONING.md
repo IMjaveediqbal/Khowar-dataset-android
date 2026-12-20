@@ -13,7 +13,7 @@ Register → Canonical KDA account → CONTRIBUTOR → Contributor Platform
 - Public registration never offers a role selector.
 - Every public self-registration is assigned CONTRIBUTOR by trusted backend logic.
 - The account can submit and manage its own contributions.
-- The user keeps the same Firebase UID, email/username, and password as privileges change.
+- The user keeps the same canonical account ID, email/username, and password as privileges change. Existing Firebase UIDs remain linked provider identifiers during migration.
 - The client cannot set or modify its own role or contributor level.
 
 ## Common identity and sign-in
@@ -32,7 +32,7 @@ Contributor progression (for example Level 0, Level 1, Level 2) is separate from
 - ADMIN can assign operational roles: CONTRIBUTOR, VALIDATOR, EXPERT, RESEARCHER, MODERATOR, DATA_STEWARD, and AUDITOR.
 - Only SUPER_ADMIN can appoint or change ADMIN accounts.
 - SUPER_ADMIN is created through a controlled bootstrap process and cannot be granted by public registration or an ordinary client action.
-- Administrators must never know or store a staff member's permanent password. Use an invitation/password-reset process that does not replace the administrator's active session.
+- Administrators must never know or store a staff member's permanent password. Use shared account recovery; do not create separate staff accounts or passwords.
 - A provisioned privileged account with a required password change has no privileged authority until that change is completed.
 
 ## Security requirements
@@ -51,7 +51,7 @@ Contributor progression (for example Level 0, Level 1, Level 2) is separate from
 ## Implementation boundaries
 
 - Shared backend provisioning and role assignment belong in Firebase Cloud Functions.
-- The Android app consumes contributor/reviewer capabilities explicitly granted by backend policy, but does not host the Admin Panel or staff-invitation administration UI.
+- The Android app consumes contributor/reviewer capabilities explicitly granted by backend policy, but does not host the Admin Panel or administrator account-management UI.
 - The canonical backend is the target authority for identity, roles, permissions, and audit. Firebase Functions/custom claims remain transitional until the migration gates pass.
 - The separate Admin Panel web application owns administrator-facing user search, promotion, demotion, audit, and dataset-governance interfaces.
 - The Admin Panel calls shared trusted backend functions; it does not write roles, custom claims, audit records, or protected dataset state directly.
