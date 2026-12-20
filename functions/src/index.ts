@@ -87,7 +87,7 @@ export const setUserRole = onCall(options, async request => {
 });
 export const submitDataset = onCall(options, async request => {
   const uid = await memberUid(request);
-  await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "ADMIN", "SUPER_ADMIN"]);
+  await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "ADMIN", "SUPER_ADMIN"]);
   const ref = recordRef(request.data);
   const input = request.data?.record as Record<string, unknown>;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpsError('invalid-argument', 'Record required.');
