@@ -19,7 +19,7 @@ export function canAdvance(role: Role, current: string, next: string): boolean {
   if (index < 0 || stages[index + 1] !== next) return false;
   if (next === "RELEASED") return ["ADMIN", "SUPER_ADMIN"].includes(role);
   if (next === "EXPERT_VERIFIED") return ["EXPERT", "ADMIN", "SUPER_ADMIN"].includes(role);
-  if (next === "RESEARCH_READY") return ["RESEARCHER", "ADMIN", "SUPER_ADMIN"].includes(role);
+  if (next === "RESEARCH_READY") return ["DATA_STEWARD", "ADMIN", "SUPER_ADMIN"].includes(role);
   return reviewers.includes(role);
 }
 export const fields: Record<string, string[]> = {
