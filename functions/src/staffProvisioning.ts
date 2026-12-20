@@ -15,11 +15,19 @@ function uidOf(request: { auth?: { uid: string } }): string {
 async function roleOf(uid: string): Promise<Role> {
   const account = await auth.getUser(uid);
   if (account.disabled) throw new HttpsError("permission-denied", "Account disabled.");
+  const claim = account.customClaims?.role;
   const profile = await db.collection("users").doc(uid).get();
-  const role = String(profile.data()?.role ?? account.customClaims?.role ?? "CONTRIBUTOR") as Role;
-  return ["VISITOR", "CONTRIBUTOR", "VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "DATA_STEWARD", "AUDITOR", "ADMIN", "SUPER_ADMIN"].includes(role)
-    ? role
-    : "CONTRIBUTOR";
+  const profileRole = profile.data()?.role;
+  const validRoles: Role[] = ["VISITOR", "CONTRIBUTOR", "VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "DATA_STEWARD", "AUDITOR", "ADMIN", "SUPER_ADMIN"];
+  const validClaim = typeof claim === "string" && validRoles.includes(claim as Role);
+  const validProfile = typeof profileRole === "string" && validRoles.includes(profileRole as Role);
+  if (validClaim && validProfile && claim !== profileRole) {
+    console.error("RBAC role mismatch; denying privileged provisioning", { uid });
+    return "CONTRIBUTOR";
+  }
+  if (validClaim) return claim as Role;
+  if (validProfile) return profileRole as Role;
+  return "CONTRIBUTOR";
 }
 
 /**
