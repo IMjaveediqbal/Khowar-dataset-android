@@ -21,7 +21,10 @@ service firebase.storage {
       // Upload retry allowed only before metadata exists; reviewed media is immutable.
       // A contributor may repair an unreviewed submission's media after a failed or corrupted upload.
       // Once review begins (or consent is withdrawn), the object becomes immutable to the contributor.
-      allow update: if collection == 'speech' && owns(uid) && datasetExists() &&
+      // One Firestore document read is enough to prove existence, ownership,
+      // lifecycle state, and consent. Avoid a separate exists() call: Storage
+      // Rules cap cross-service Firestore lookups per evaluation.
+      allow update: if collection == 'speech' && owns(uid) &&
         repairableSpeech() &&
         request.resource.size > 0 && request.resource.size < 100 * 1024 * 1024 &&
         request.resource.contentType == 'audio/mp4';
