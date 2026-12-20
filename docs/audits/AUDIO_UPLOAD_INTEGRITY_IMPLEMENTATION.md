@@ -9,7 +9,7 @@ This change hardens the Android speech-recording upload path. It does not alter 
 1. Android calculates SHA-256 and byte size from the recording before the outbox item is persisted.
 2. Both values are stored in the existing durable `cloud_outbox.payload`; no Room migration is needed.
 3. On every retry, Android recomputes the local file fingerprint when the file is present. A changed local file is never uploaded under the original record ID.
-4. If the local file is absent, Android can only continue when the remote object exists; the callable must still verify the remote bytes.
+4. When the local file is present, Android uploads those verified bytes even if an object already exists, replacing stale/corrupt remote content at the deterministic path. If the local file is absent, Android can only continue when the remote object exists; the callable must still verify the remote bytes.
 5. Before either creating or idempotently acknowledging a speech record, the callable verifies the owner-scoped Storage path, exact content type, byte size, and server-computed SHA-256. Hashing is streamed to avoid buffering a complete recording in memory.
 6. Android marks an outbox operation `SYNCED` only when the callable returns `ok: true` and the exact queued record ID.
 7. Local recordings are not deleted by this flow. A server acknowledgement is not permission to delete local source audio.

@@ -70,27 +70,28 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                             require(expectedSha256.matches(Regex("^[a-f0-9]{64}$")) && expectedSize > 0L) {
                                 "Queued audio has an invalid integrity fingerprint."
                             }
-                            val remoteMetadata = try {
-                                ref.metadata.await()
-                            } catch (e: StorageException) {
-                                if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) null else throw e
-                            }
                             if (file.isFile) {
                                 val localIntegrity = AudioIntegrity.fromFile(file)
                                 require(localIntegrity.sha256 == expectedSha256 && localIntegrity.sizeBytes == expectedSize) {
                                     "Local audio changed after submission; refusing to upload different bytes."
                                 }
-                            } else {
-                                require(remoteMetadata != null) {
-                                    "Local audio is missing and no verified remote copy exists."
-                                }
-                            }
-                            if (remoteMetadata == null) {
-                                require(file.isFile && file.length() > 0L) { "Audio file missing; select or record it again." }
+                                // Replace any stale/corrupt object at this deterministic path.
+                                // The callable independently verifies the final remote bytes before SYNCED.
                                 ref.putFile(
                                     Uri.fromFile(file),
                                     StorageMetadata.Builder().setContentType("audio/mp4").build()
                                 ).await()
+                            } else {
+                                // A missing local source is acceptable only if a remote object exists;
+                                // the callable still streams and verifies its actual bytes.
+                                val remoteMetadata = try {
+                                    ref.metadata.await()
+                                } catch (e: StorageException) {
+                                    if (e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND) null else throw e
+                                }
+                                require(remoteMetadata != null) {
+                                    "Local audio is missing and no remote copy exists to verify."
+                                }
                             }
                         } else {
                             val remoteExists = runCatching { ref.metadata.await() }.isSuccess
