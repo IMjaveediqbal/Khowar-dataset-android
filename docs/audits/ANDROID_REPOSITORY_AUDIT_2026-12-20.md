@@ -69,7 +69,9 @@ The role list in `RBAC_ARCHITECTURE.md` does not fully match role names referenc
 
 The inspected `DatasetSyncWorker` checks whether a remote media object exists and then submits record metadata through a callable Function. The inspected worker does not itself calculate or compare a content hash. The complete server-side submission path must be inspected before concluding whether integrity verification is already performed elsewhere.
 
-**Required action:** Trace upload → object verification → metadata submission → durable server acknowledgement → local state transition. Add or confirm checksum/size verification and test interrupted uploads, retries and duplicate submissions.
+**Deeper trace completed:** The client checks that a local media file exists and is non-empty before upload. If a Storage object already exists, it skips uploading it. The callable backend checks that the expected owner-scoped object exists and that its content type has the expected audio/image prefix. The backend also computes a SHA-256 fingerprint of the selected record metadata, but this is **not** a checksum of the uploaded media bytes. The callable returns `{ ok: true, id }`; the client currently treats any successful callable response as success and does not compare the returned ID with the queued record ID. No local-audio deletion call was found in the inspected sync worker/repository paths.
+
+**Required action:** Add a verified media integrity contract: expected byte size and a cryptographic media checksum captured locally, verified against trusted Storage object metadata/server-side data, plus a response-ID check before marking the outbox row `SYNCED`. Ensure an already-existing remote object is verified against the queued local media rather than accepted on existence alone. Preserve the rule that local media is never deleted before server verification and durable client acknowledgement. Add tests for corrupt/stale remote objects, interrupted uploads, retries and duplicate submissions.
 
 ### R-03 — Sync state model is simpler than the target roadmap
 
