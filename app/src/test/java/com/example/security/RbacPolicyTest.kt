@@ -46,7 +46,7 @@ class RbacPolicyTest {
 
     @Test
     fun dataStewardAndAuditorHaveNarrowResponsibilities() {
-        assertTrue(RbacPolicy.can(UserRole.DATA_STEWARD, RbacPermission.MANAGE_METADATA))
+        assertTrue(RbacPolicy.can(UserRole.DATA_STEWARD, RbacPermission.MANAGE_DATASET))
         assertFalse(RbacPolicy.can(UserRole.DATA_STEWARD, RbacPermission.VERIFY_EXPERT))
         assertTrue(RbacPolicy.can(UserRole.AUDITOR, RbacPermission.VIEW_AUDIT_LOGS))
         assertFalse(RbacPolicy.can(UserRole.AUDITOR, RbacPermission.MANAGE_DATASET))
