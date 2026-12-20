@@ -70,26 +70,46 @@ export const saveProfile = onCall(options, async request => {
   const account = await auth.getUser(uid);
   const displayName = String(request.data?.displayName ?? "").trim();
   const region = String(request.data?.region ?? "").trim();
-  if (displayName.length < 2 || displayName.length > 100 || region.length > 100) throw new HttpsError("invalid-argument", "Enter a name of 2–100 characters and a valid region.");
-  if (account.disabled || !account.email) throw new HttpsError("permission-denied", "Use an active email/password account.");
-  const profile = { id: uid, email: account.email, displayName, username: String(request.data?.username ?? "").slice(0,100), region, updatedAt: Date.now() };
-  return db.runTransaction(async tx => {
+  if (displayName.length < 2 || displayName.length > 100 || region.length > 100) {
+    throw new HttpsError("invalid-argument", "Enter a name of 2–100 characters and a valid region.");
+  }
+  if (account.disabled || !account.email) {
+    throw new HttpsError("permission-denied", "Use an active email/password account.");
+  }
+  const profile = {
+    id: uid,
+    email: account.email,
+    displayName,
+    username: String(request.data?.username ?? "").slice(0, 100),
+    region,
+    updatedAt: Date.now()
+  };
+  const result = await db.runTransaction(async tx => {
     const ref = db.collection("users").doc(uid);
     const existing = await tx.get(ref);
     const claimedRole = account.customClaims?.role;
     const existingRole = existing.data()?.role;
     const validClaim = typeof claimedRole === "string" && roles.includes(claimedRole as Role);
     const validProfile = typeof existingRole === "string" && roles.includes(existingRole as Role);
-    const role: Role = validClaim && validProfile && claimedRole !== existingRole
+    // Public profile creation is always CONTRIBUTOR, even if a client arrives
+    // with an unexpected custom claim. Existing role conflicts fail closed.
+    const role: Role = !existing.exists
       ? "CONTRIBUTOR"
-      : validClaim
-        ? claimedRole as Role
-        : validProfile
-          ? existingRole as Role
-          : "CONTRIBUTOR";
+      : validClaim && validProfile && claimedRole !== existingRole
+        ? "CONTRIBUTOR"
+        : validClaim
+          ? claimedRole as Role
+          : validProfile
+            ? existingRole as Role
+            : "CONTRIBUTOR";
     tx.set(ref, { ...profile, role }, { merge: true });
-    return { ...profile, role };
+    return { ...profile, role, isNew: !existing.exists };
   });
+  if (result.isNew) {
+    await auth.setCustomUserClaims(uid, { ...(account.customClaims ?? {}), role: "CONTRIBUTOR" });
+  }
+  const { isNew: _isNew, ...response } = result;
+  return response;
 });
 export const setUserRole = onCall(options, async request => {
   const uid = uidOf(request);
