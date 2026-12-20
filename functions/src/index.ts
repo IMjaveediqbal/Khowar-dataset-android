@@ -4,7 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
-import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
+import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -66,11 +66,15 @@ export const saveProfile = onCall(options, async request => {
     const existing = await tx.get(ref);
     const claimedRole = account.customClaims?.role;
     const profileRole = existing.data()?.role;
-    const role: Role = typeof claimedRole === "string" && roles.includes(claimedRole as Role)
-      ? claimedRole as Role
-      : typeof profileRole === "string" && roles.includes(profileRole as Role)
-        ? profileRole as Role
-        : "CONTRIBUTOR";
+    const validClaim = typeof claimedRole === "string" && roles.includes(claimedRole as Role);
+    const validProfile = typeof profileRole === "string" && roles.includes(profileRole as Role);
+    const role: Role = validClaim && validProfile && claimedRole !== profileRole
+      ? "CONTRIBUTOR"
+      : validClaim
+        ? claimedRole as Role
+        : validProfile
+          ? profileRole as Role
+          : "CONTRIBUTOR";
     // Do not write a stale role back over a concurrent administrator decision.
     tx.set(ref, existing.exists ? profile : { ...profile, role }, { merge: true });
     return { ...profile, role };
@@ -99,7 +103,7 @@ export const setUserRole = onCall(options, async request => {
 });
 export const submitDataset = onCall(options, async request => {
   const uid = await memberUid(request);
-  await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "ADMIN", "SUPER_ADMIN"]);
+  await requireRole(uid, contributors);
   const ref = recordRef(request.data);
   const input = request.data?.record as Record<string, unknown>;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpsError('invalid-argument', 'Record required.');
