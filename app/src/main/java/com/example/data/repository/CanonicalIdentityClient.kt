@@ -34,8 +34,7 @@ class CanonicalIdentityClient(
         .build()
 ) {
     val isConfigured: Boolean
-        get() = baseUrl.startsWith("https://") ||
-            (BuildConfig.DEBUG && baseUrl.startsWith("http://10.0.2.2"))
+        get() = baseUrl.startsWith("https://")
 
     suspend fun exchangeFirebaseToken(
         idToken: String,
