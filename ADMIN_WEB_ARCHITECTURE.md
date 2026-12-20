@@ -22,7 +22,6 @@ It uses the shared canonical identity/session service and canonical HTTPS API. I
 - Role-aware routing after sign-in.
 - User search and contributor quality/statistics review.
 - Promotion/demotion through trusted Cloud Functions.
-- Staff invitations and safe invitation resend.
 - Moderation administration.
 - Dataset governance and release management.
 - Audit history and oversight.
@@ -74,7 +73,6 @@ Use the existing KDA web stack if one is already established. Otherwise, use a s
 2. Establish the separate app shell, routes, Firebase Authentication, and role-aware access guard.
 3. Implement user search and contributor profile/statistics views.
 4. Integrate trusted role promotion/demotion with mandatory audit reasons.
-5. Implement staff invitation and safe resend behavior.
 6. Add moderation, dataset governance, release, and audit modules.
 7. Add permission-boundary tests and end-to-end tests for unauthorized access.
 8. Connect CI/CD and deploy independently from Android.
