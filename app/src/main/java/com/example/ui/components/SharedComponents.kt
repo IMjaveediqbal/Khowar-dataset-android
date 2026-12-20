@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.RecordStatus
 import com.example.data.model.UserRole
+import com.example.data.model.RbacPolicy
+import com.example.data.model.Permission
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
 import com.example.ui.theme.*
@@ -210,20 +212,28 @@ fun AppNavigationBar(
     currentScreen: AppScreen,
     onNavigate: (AppScreen) -> Unit,
     lang: AppLanguage,
-    reviewQueueCount: Int
+    reviewQueueCount: Int,
+    currentRole: UserRole?
 ) {
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp
     ) {
-        val items = listOf(
-            Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home),
-            Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search),
-            Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline),
-            Triple(AppScreen.VALIDATE, Strings.get("nav_validate", lang), Icons.Default.VerifiedUser),
-            Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
-            Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code),
-        )
+        val trustedRole = currentRole ?: UserRole.VISITOR
+        val items = buildList {
+            add(Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home))
+            add(Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search))
+            if (RbacPolicy.can(trustedRole, Permission.CREATE_CONTRIBUTION)) {
+                add(Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline))
+            }
+            if (RbacPolicy.can(trustedRole, Permission.VALIDATE_COMMUNITY)) {
+                add(Triple(AppScreen.VALIDATE, Strings.get("nav_validate", lang), Icons.Default.VerifiedUser))
+            }
+            add(Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart))
+            if (RbacPolicy.can(trustedRole, Permission.EXPORT_RESEARCH_DATA)) {
+                add(Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code))
+            }
+        }
 
         items.forEach { (screen, label, icon) ->
             val selected = currentScreen == screen
