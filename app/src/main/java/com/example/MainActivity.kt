@@ -111,7 +111,6 @@ class MainActivity : ComponentActivity() {
                                 AppScreen.VALIDATE -> if (RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) ValidateScreen(viewModel = viewModel) else RbacDeniedScreen("Validation restricted", "A Validator, Expert, Admin or Super Admin role is required.")
                                 AppScreen.STATS -> StatsScreen(viewModel = viewModel)
                                 AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Expert, Admin or Super Admin access is required.")
-                                AppScreen.ADMIN -> if (RbacPolicy.can(role, RbacPermission.MANAGE_USERS)) AdminScreen(viewModel = viewModel) else RbacDeniedScreen("Administration restricted", "Administrator privileges are required.")
                                 AppScreen.DOCS -> DocsScreen(viewModel = viewModel)
                                 AppScreen.PROFILE -> ProfileScreen(viewModel = viewModel)
                             }
