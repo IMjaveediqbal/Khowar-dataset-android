@@ -83,7 +83,6 @@ class MainActivity : ComponentActivity() {
                 val allowed = when (target) {
                     AppScreen.VALIDATE -> RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)
                     AppScreen.RESEARCH -> RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)
-                    AppScreen.ADMIN -> RbacPolicy.can(role, RbacPermission.MANAGE_USERS)
                     else -> true
                 }
                 if (allowed) viewModel.navigateTo(target)
