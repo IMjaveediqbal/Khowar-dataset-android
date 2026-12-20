@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.room.withTransaction
 import androidx.work.*
 import com.example.data.local.AppDatabase
-import com.example.data.remote.AudioIntegrity
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
@@ -35,9 +34,10 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         try {
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
+                var queuedOperation = operation
                 try {
-                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = ""))
-                    val data = JSONObject(operation.payload)
+                    db.cloudDao().put(queuedOperation.copy(state = "UPLOADING", error = ""))
+                    val data = JSONObject(queuedOperation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
                     input.putIfAbsent("regionId", "Other")
@@ -49,12 +49,27 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         input["mediaPath"] = path
                         val ref = FirebaseStorage.getInstance().reference.child(path)
                         if (operation.collection == "speech") {
-                            val expectedSha256 = input["mediaSha256"]?.toString().orEmpty()
-                            val expectedSize = (input["mediaSizeBytes"] as? Number)?.toLong() ?: 0L
-                            require(expectedSha256.matches(Regex("^[a-f0-9]{64}$")) && expectedSize > 0L) {
-                                "Queued audio is missing its integrity fingerprint; submit the recording again."
-                            }
                             val file = File(source)
+                            var expectedSha256 = input["mediaSha256"]?.toString().orEmpty()
+                            var expectedSize = (input["mediaSizeBytes"] as? Number)?.toLong() ?: 0L
+                            // Upgrade legacy outbox entries in place; never discard a queued recording.
+                            if (expectedSha256.isBlank() || expectedSize <= 0L) {
+                                require(file.isFile && file.length() > 0L) {
+                                    "Legacy queued audio has no checksum and its local file is missing; refusing an unverifiable sync."
+                                }
+                                val captured = AudioIntegrity.fromFile(file)
+                                expectedSha256 = captured.sha256
+                                expectedSize = captured.sizeBytes
+                                input["mediaSha256"] = expectedSha256
+                                input["mediaSizeBytes"] = expectedSize
+                                queuedOperation = queuedOperation.copy(
+                                    payload = data.put("mediaSha256", expectedSha256).put("mediaSizeBytes", expectedSize).toString()
+                                )
+                                db.cloudDao().put(queuedOperation.copy(state = "UPLOADING", error = ""))
+                            }
+                            require(expectedSha256.matches(Regex("^[a-f0-9]{64}$")) && expectedSize > 0L) {
+                                "Queued audio has an invalid integrity fingerprint."
+                            }
                             val remoteMetadata = try {
                                 ref.metadata.await()
                             } catch (e: StorageException) {
@@ -93,9 +108,9 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     require(acknowledgement["ok"] == true && acknowledgement["id"] == operation.recordId) {
                         "Server acknowledgement did not match queued record ${operation.recordId}."
                     }
-                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
+                    db.cloudDao().put(queuedOperation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) { failed = true; db.cloudDao().put(queuedOperation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null

@@ -22,7 +22,7 @@ test('submission validation rejects missing source text and invalid durations',(
  assert.equal(validatePayload('lexicon',base),null);
  assert.ok(validatePayload('lexicon',{...base,khowarWord:''}));
  for(const durationSeconds of [NaN,Infinity,0,-1,3601])assert.ok(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',durationSeconds}));
- assert.equal(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',durationSeconds:15}),null);
+ assert.equal(validatePayload('speech',{...base,transcriptKhowar:'کھوار',mediaPath:'speech/user/recording',mediaSha256:'a'.repeat(64),mediaSizeBytes:4096,durationSeconds:15}),null);
 });
 
 test('speech submissions require a well-formed media checksum and byte size',()=>{

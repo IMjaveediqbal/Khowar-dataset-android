@@ -137,7 +137,19 @@ export const submitDataset = onCall(options, async request => {
   const fingerprint = createHash('sha256').update(JSON.stringify(selected)).digest('hex');
   const existing = await ref.get();
   if (existing.exists) {
-    if (existing.data()?.ownerUid !== uid || existing.data()?.fingerprint !== fingerprint) throw new HttpsError('already-exists', 'Record ID already used.');
+    if (existing.data()?.ownerUid !== uid) throw new HttpsError('already-exists', 'Record ID already used.');
+    if (existing.data()?.fingerprint !== fingerprint) {
+      // Upgrade records created before media checksums became part of the fingerprint.
+      // The Storage object has already passed a fresh server-side byte hash above.
+      const legacySelected = { ...selected };
+      delete legacySelected.mediaSha256;
+      delete legacySelected.mediaSizeBytes;
+      const legacyFingerprint = createHash('sha256').update(JSON.stringify(legacySelected)).digest('hex');
+      if (ref.parent.id !== "speech" || existing.data()?.fingerprint !== legacyFingerprint) {
+        throw new HttpsError('already-exists', 'Record ID already used.');
+      }
+      await ref.update({ mediaSha256: input.mediaSha256, mediaSizeBytes: input.mediaSizeBytes, fingerprint });
+    }
     return { ok: true, id: ref.id };
   }
   if (['speech','images'].includes(ref.parent.id)) {
