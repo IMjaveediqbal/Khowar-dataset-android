@@ -63,8 +63,14 @@ jobs:
 
       # Use bash explicitly so the workflow does not depend on the executable
       # bit being preserved for gradlew by the checkout/filesystem layer.
-      - name: Run unit tests
-        run: bash ./gradlew testDebugUnitTest lintDebug compileReleaseKotlin --stacktrace --no-daemon
+      - name: Run debug unit tests and lint
+        run: bash ./gradlew testDebugUnitTest lintDebug --stacktrace --no-daemon
+
+      # Room exports one schema file for all variants. Compile release only after
+      # debug KSP has finished so the two variant processors cannot truncate/race
+      # the same app/schemas/<version>.json output.
+      - name: Compile release Kotlin sequentially
+        run: bash ./gradlew compileReleaseKotlin --stacktrace --no-daemon
 
       - name: Build debug APK
         run: bash ./gradlew assembleDebug --stacktrace --no-daemon
