@@ -22,8 +22,8 @@ test('expert verification requires expert authority and consecutive stage',()=>{
  assert.equal(canAdvance('VALIDATOR','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),false);
  assert.equal(canAdvance('EXPERT','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),true);
  assert.equal(canAdvance('DATA_STEWARD','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),false);
- assert.equal(canAdvance('RESEARCHER','EXPERT_VERIFIED','RESEARCH_READY'),true);
- assert.equal(canAdvance('DATA_STEWARD','EXPERT_VERIFIED','RESEARCH_READY'),false);
+ assert.equal(canAdvance('RESEARCHER','EXPERT_VERIFIED','RESEARCH_READY'),false);
+ assert.equal(canAdvance('DATA_STEWARD','EXPERT_VERIFIED','RESEARCH_READY'),true);
  assert.equal(canAdvance('EXPERT','RAW','RESEARCH_READY'),false);
  assert.equal(canAdvance('EXPERT','RESEARCH_READY','RELEASED'),false);
  assert.equal(canAdvance('ADMIN','RESEARCH_READY','RELEASED'),true);
