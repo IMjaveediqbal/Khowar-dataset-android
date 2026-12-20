@@ -6,6 +6,9 @@ test('administrators cannot demote superior or peer accounts',()=>{
  assert.equal(canChangeRole('ADMIN','ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','EXPERT'),true);
  assert.equal(canChangeRole('CONTRIBUTOR','CONTRIBUTOR','ADMIN'),false);
+ assert.equal(canChangeRole('SUPER_ADMIN','CONTRIBUTOR','ADMIN'),true);
+ assert.equal(canChangeRole('SUPER_ADMIN','CONTRIBUTOR','SUPER_ADMIN'),false);
+ assert.equal(canChangeRole('SUPER_ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
 });
 test('staff provisioning is admin-controlled',()=>{
  for(const role of ['VALIDATOR','EXPERT','RESEARCHER','MODERATOR','DATA_STEWARD','AUDITOR']) assert.equal(canProvisionStaff('ADMIN',role),true);
