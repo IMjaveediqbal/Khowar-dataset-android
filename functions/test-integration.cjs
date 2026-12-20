@@ -135,7 +135,7 @@ test('moderators can remove a reported record, which tombstones it for other cli
  assert.equal(row.status,'REJECTED');assert.equal(row.moderationOpen,false);assert.equal(row.wasPublic,true);assert.equal(row.removedByModeration,true);
  const publicResult=await call('listDataset','reader',{collection:'lexicon'});
  assert.deepEqual(publicResult.records.find(x=>x.id==='abusive'),{id:'abusive',tombstone:true});
- const exported=await call('listDataset','expert',{collection:'lexicon',export:true});
+ const exported=await call('listDataset','researcher',{collection:'lexicon',export:true});
  assert.ok(!exported.records.some(x=>x.id==='abusive'));
 });
 
