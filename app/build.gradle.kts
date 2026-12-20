@@ -1,9 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
-val canonicalApiBaseUrl = providers.gradleProperty("KDA_CANONICAL_API_BASE_URL")
-  .orElse(providers.environmentVariable("KDA_CANONICAL_API_BASE_URL"))
-  .getOrElse("")
-
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -12,6 +8,10 @@ plugins {
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
 }
+
+val canonicalApiBaseUrl = providers.gradleProperty("KDA_CANONICAL_API_BASE_URL")
+  .orElse(providers.environmentVariable("KDA_CANONICAL_API_BASE_URL"))
+  .getOrElse("")
 
 android {
   namespace = "com.example"
