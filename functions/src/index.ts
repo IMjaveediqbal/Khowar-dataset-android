@@ -108,8 +108,15 @@ export const saveProfile = onCall(options, async request => {
   if (result.isNew) {
     await auth.setCustomUserClaims(uid, { ...(account.customClaims ?? {}), role: "CONTRIBUTOR" });
   }
-  const { isNew: _isNew, ...response } = result;
-  return response;
+  return {
+    id: result.id,
+    email: result.email,
+    displayName: result.displayName,
+    username: result.username,
+    region: result.region,
+    updatedAt: result.updatedAt,
+    role: result.role
+  };
 });
 export const setUserRole = onCall(options, async request => {
   const uid = uidOf(request);
