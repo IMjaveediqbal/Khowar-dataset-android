@@ -6,7 +6,10 @@ export const researchers: Role[] = ["EXPERT", "RESEARCHER", "DATA_STEWARD", "ADM
 export const stages = ["RAW", "QUALITY_CHECKED", "COMMUNITY_VERIFIED", "EXPERT_VERIFIED", "RESEARCH_READY", "RELEASED"] as const;
 export const rank: Record<Role, number> = { VISITOR: 0, CONTRIBUTOR: 10, VALIDATOR: 20, EXPERT: 30, RESEARCHER: 30, MODERATOR: 30, DATA_STEWARD: 40, AUDITOR: 40, ADMIN: 80, SUPER_ADMIN: 100 };
 export function canChangeRole(actor: Role, previous: Role, next: Role): boolean {
-  return next !== "VISITOR" && (actor === "SUPER_ADMIN" || (actor === "ADMIN" && rank[previous] < rank.ADMIN && rank[next] < rank.ADMIN));
+  // SUPER_ADMIN is bootstrap-only: no client callable may grant or modify it.
+  if (next === "VISITOR" || next === "SUPER_ADMIN" || previous === "SUPER_ADMIN") return false;
+  if (actor === "SUPER_ADMIN") return true;
+  return actor === "ADMIN" && rank[previous] < rank.ADMIN && rank[next] < rank.ADMIN;
 }
 export function canProvisionStaff(actor: Role, next: Role): boolean {
   return staffRoles.includes(next) && canChangeRole(actor, "CONTRIBUTOR", next);
