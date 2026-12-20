@@ -20,23 +20,6 @@ class RbacRemoteService(
         uid to role
     }
 
-    suspend fun setUserRole(
-        targetUid: String,
-        role: String,
-        reason: String
-    ): Result<Unit> = runCatching {
-        require(targetUid.isNotBlank()) { "Target user is required." }
-        require(reason.trim().length >= 5) { "A role-change reason is required." }
-        functions.getHttpsCallable("setUserRole").call(
-            mapOf(
-                "targetUid" to targetUid,
-                "role" to role.uppercase(),
-                "reason" to reason.trim()
-            )
-        ).await()
-        Unit
-    }
-
     suspend fun transitionDataStage(
         collection: String,
         recordId: String,
