@@ -3,12 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
+const {ref:storageRef,uploadBytes,getBytes}=require('firebase/storage');
 let env,db,auth,api;
 before(async()=>{
  process.env.GCLOUD_PROJECT='demo-khowar';
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
- env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')}});
+ env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
  for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['researcher','RESEARCHER'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
   await auth.createUser({uid,email:uid+'@test.invalid'});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
@@ -161,4 +162,38 @@ test('super admin bootstrap promotes an existing account once and is audited',as
  assert.equal((await call('getMyRbac','founder',{})).role,'SUPER_ADMIN');
  const audit=await db.collection('auditLogs').where('action','==','SUPER_ADMIN_BOOTSTRAPPED').get();
  assert.equal(audit.size,1);assert.equal(audit.docs[0].data().targetUid,'founder');
+});
+
+test('role claim/profile mismatches fail closed in Firestore and Storage rules',async()=>{
+ await db.doc('users/validator').set({role:'VALIDATOR',displayName:'validator'});
+ await db.doc('speech/clip-one').set({ownerUid:'contributor',consentGranted:true});
+ const ownerStorage=env.authenticatedContext('contributor').storage();
+ const ownerFile=storageRef(ownerStorage,'speech/contributor/clip-one');
+ await uploadBytes(ownerFile,new Uint8Array([1,2,3]),{contentType:'audio/mp4'});
+ const mismatchedDb=env.authenticatedContext('validator',{role:'CONTRIBUTOR'}).firestore();
+ const mismatchedStorage=env.authenticatedContext('validator',{role:'CONTRIBUTOR'}).storage();
+ await assertFails(getDoc(doc(mismatchedDb,'auditLogs','protected')));
+ await assertFails(getBytes(storageRef(mismatchedStorage,'speech/contributor/clip-one')));
+ const validStorage=env.authenticatedContext('validator',{role:'VALIDATOR'}).storage();
+ await assertSucceeds(getBytes(storageRef(validStorage,'speech/contributor/clip-one')));
+});
+test('saveProfile fails closed instead of overwriting a role mismatch',async()=>{
+ await auth.setCustomUserClaims('expert',{role:'CONTRIBUTOR'});
+ await assert.rejects(call('saveProfile','expert',{displayName:'Expert reviewer',region:'Chitral'}),{code:'failed-precondition'});
+ assert.equal((await db.doc('users/expert').get()).data().role,'EXPERT');
+});
+test('public profile creation cannot accept a pre-existing privileged claim',async()=>{
+ await auth.createUser({uid:'claimed-admin',email:'claimed-admin@test.invalid'});
+ await auth.setCustomUserClaims('claimed-admin',{role:'ADMIN'});
+ await assert.rejects(call('saveProfile','claimed-admin',{displayName:'Claimed Admin',region:'Chitral'}),{code:'permission-denied'});
+ assert.equal((await db.doc('users/claimed-admin').get()).exists,false);
+});
+test('managed password completion rejects unchanged temporary credentials',async()=>{
+ const {completeManagedPasswordChange}=require('./lib/passwordChange');
+ await auth.createUser({uid:'password-pending',email:'password-pending@test.invalid',password:'Temporary123!'});
+ const provisionedAt=Date.now()+5000;
+ await db.doc('users/password-pending').set({role:'VALIDATOR',managedAccount:true,mustChangePassword:true,provisionedAt});
+ await auth.setCustomUserClaims('password-pending',{role:'VALIDATOR',managedAccount:true,mustChangePassword:true});
+ await assert.rejects(completeManagedPasswordChange.run({auth:{uid:'password-pending',token:{}},data:{}}),{code:'failed-precondition'});
+ assert.equal((await db.doc('users/password-pending').get()).data().mustChangePassword,true);
 });
