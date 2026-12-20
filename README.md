@@ -1,6 +1,6 @@
 # Khowar Dataset Android
 
-Android app for community contributions of Khowar words, sentences, speech, stories, cultural knowledge and images. Kotlin/Compose UI, Room local storage, Firebase Authentication, Firestore, Storage and callable Functions.
+Android app for community contributions of Khowar words, sentences, speech, stories, cultural knowledge and images. Kotlin/Compose UI, Room local storage, Firebase Authentication, Firestore, Storage and callable Functions. The Android app is contributor-first; the separate KDA Admin Website lives in [Kd-admin-panel](https://github.com/IMjaveediqbal/Kd-admin-panel).
 
 ## Development
 
@@ -10,7 +10,7 @@ Android app for community contributions of Khowar words, sentences, speech, stor
 4. Enable Email/Password and Anonymous Authentication. Anonymous accounts browse approved records; contributions require an email/password account. Creating an account while browsing anonymously links that identity. App Check debug builds require a registered debug token; release builds use Play Integrity.
 5. Use a separate Firebase development project. With Node 20+ and Java 21, run `npm ci --prefix functions` and `npm test --prefix functions`. Run `npm run test:integration --prefix functions` for isolated `demo-khowar` emulator tests.
 6. Deploy Functions, Firestore rules/indexes and Storage rules together to your development project using Firebase CLI. Enable the cross-service Firestore access required by Storage rules. Never deploy just the new Android client against the old rules/functions.
-7. Provision the first SUPER_ADMIN using the Admin SDK from an authorized administrative environment. Both the protected `/users/{uid}.role` and custom claim should agree. No account can self-assign privileges.
+7. Provision the first SUPER_ADMIN using the Admin SDK from an authorized administrative environment. Both the protected `/users/{uid}.role` and custom claim should agree. No account can self-assign privileges. The Admin Panel is a separate website; Android contains no administrator login, Admin Panel, staff invitation, or role-management interface. Existing contributors are promoted in the Admin Website without creating another account or changing their password.
 
 Release signing uses `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` and alias `upload`. Do not commit a release keystore. Debug builds use Android's generated debug keystore.
 
