@@ -31,7 +31,6 @@ enum class AppScreen {
     VALIDATE,
     STATS,
     RESEARCH,
-    ADMIN,
     DOCS,
     PROFILE
 }
