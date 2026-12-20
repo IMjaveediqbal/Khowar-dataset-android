@@ -1,6 +1,5 @@
 export const roles = ["VISITOR", "CONTRIBUTOR", "VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "DATA_STEWARD", "AUDITOR", "ADMIN", "SUPER_ADMIN"] as const;
 export type Role = typeof roles[number];
-export const staffRoles: Role[] = ["VALIDATOR", "EXPERT", "RESEARCHER", "MODERATOR", "DATA_STEWARD", "AUDITOR", "ADMIN"];
 export const reviewers: Role[] = ["VALIDATOR", "EXPERT", "ADMIN", "SUPER_ADMIN"];
 export const researchers: Role[] = ["RESEARCHER", "ADMIN", "SUPER_ADMIN"];
 export const stages = ["RAW", "QUALITY_CHECKED", "COMMUNITY_VERIFIED", "EXPERT_VERIFIED", "RESEARCH_READY", "RELEASED"] as const;
@@ -10,9 +9,6 @@ export function canChangeRole(actor: Role, previous: Role, next: Role): boolean 
   if (next === "VISITOR" || next === "SUPER_ADMIN" || previous === "SUPER_ADMIN") return false;
   if (actor === "SUPER_ADMIN") return true;
   return actor === "ADMIN" && rank[previous] < rank.ADMIN && rank[next] < rank.ADMIN;
-}
-export function canProvisionStaff(actor: Role, next: Role): boolean {
-  return staffRoles.includes(next) && canChangeRole(actor, "CONTRIBUTOR", next);
 }
 export function canAdvance(role: Role, current: string, next: string): boolean {
   const index = stages.indexOf(current as typeof stages[number]);
