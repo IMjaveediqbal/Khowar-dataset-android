@@ -1,6 +1,6 @@
 # Khowar Dataset Android
 
-Android app for community contributions of Khowar words, sentences, speech, stories, cultural knowledge and images. Kotlin/Compose UI, Room local storage, Firebase Authentication, Firestore, Storage and callable Functions.
+Android app for community contributions of Khowar words, sentences, speech, stories, cultural knowledge and images. Kotlin/Compose UI, Room local storage, and transitional Firebase Authentication/Firestore/Storage/callable Functions.
 
 ## Development
 
