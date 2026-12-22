@@ -11,7 +11,7 @@ before(async()=>{
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
  env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
  for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['researcher','RESEARCHER'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
-  await auth.createUser({uid,email:uid+'@test.invalid'});await db.collection('users').doc(uid).set({role,displayName:uid});
+  await auth.createUser({uid,email:uid+'@test.invalid',emailVerified:true});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
 });
 after(async()=>{await env?.cleanup();await require('firebase-admin/app').deleteApp(require('firebase-admin/app').getApp());});
@@ -57,6 +57,21 @@ test('withdrawn records are excluded from research export',async()=>{
 test('admin cannot demote super admin',async()=>{
  await assert.rejects(call('setUserRole','admin',{targetUid:'super',role:'CONTRIBUTOR',reason:'Security test'}));
  assert.equal((await db.doc('users/super').get()).data().role,'SUPER_ADMIN');
+});
+
+test('role promotion requires a verified account, an existing valid profile and matching role records',async()=>{
+ await auth.createUser({uid:'unverified-target',email:'unverified-target@test.invalid',emailVerified:false});
+ await db.doc('users/unverified-target').set({role:'CONTRIBUTOR'});
+ await assert.rejects(call('setUserRole','super',{targetUid:'unverified-target',role:'VALIDATOR',reason:'Verification boundary test'}),{code:'failed-precondition'});
+
+ await auth.createUser({uid:'missing-profile-target',email:'missing-profile-target@test.invalid',emailVerified:true});
+ await assert.rejects(call('setUserRole','super',{targetUid:'missing-profile-target',role:'VALIDATOR',reason:'Profile boundary test'}),{code:'failed-precondition'});
+
+ await auth.createUser({uid:'mismatched-target',email:'mismatched-target@test.invalid',emailVerified:true});
+ await db.doc('users/mismatched-target').set({role:'CONTRIBUTOR'});
+ await auth.setCustomUserClaims('mismatched-target',{role:'ADMIN'});
+ await assert.rejects(call('setUserRole','super',{targetUid:'mismatched-target',role:'VALIDATOR',reason:'Claim mismatch boundary test'}),{code:'failed-precondition'});
+ assert.equal((await db.doc('users/mismatched-target').get()).data().role,'CONTRIBUTOR');
 });
 
 test('only super admin can appoint an admin and nobody can appoint super admin',async()=>{
