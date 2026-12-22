@@ -119,6 +119,10 @@ jobs:
         working-directory: functions
         run: npm test
 
+      - name: Test role reconciliation utility
+        working-directory: functions
+        run: npm run test:reconciliation
+
       - name: Test Firebase rules and integration
         working-directory: functions
         run: npm run test:integration
