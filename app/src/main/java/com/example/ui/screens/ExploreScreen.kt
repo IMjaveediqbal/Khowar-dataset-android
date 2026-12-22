@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -115,46 +116,58 @@ fun ExploreScreen(
     val totalRecords = filteredWords.size + filteredSentences.size + filteredSpeech.size + filteredStories.size + filteredKnowledge.size + filteredImages.size
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Search & Filters Header
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        // Premium discovery header
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(listOf(Navy900, Navy700, TealAccent.copy(alpha = 0.72f))),
+                        RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
+                    )
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Outlined.Explore, contentDescription = null, tint = Color.White, modifier = Modifier.padding(10.dp).size(24.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Strings.get("explore_title", lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(Strings.get("explore_subtitle", lang), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f))
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.setSearchQuery(it) },
-                    placeholder = { Text("Search Khowar, Transliteration, English, Urdu...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = TealAccent) },
+                    placeholder = { Text(Strings.get("explore_search_hint", lang)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = Strings.get("common_cancel", lang))
                             }
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = TealAccent,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Dialect Filter Chips
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     item {
                         FilterChip(
                             selected = selectedDialect == "All",
                             onClick = { viewModel.setDialectFilter("All") },
-                            label = { Text("All Dialects") }
+                            label = { Text(Strings.get("explore_all_dialects", lang)) }
                         )
                     }
                     items(dialects) { dialect ->
@@ -165,44 +178,49 @@ fun ExploreScreen(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Sub-tabs (All, Words, Sentences, Speech, Stories, Knowledge)
-                ScrollableTabRow(
-                    selectedTabIndex = currentTab.ordinal,
-                    edgePadding = 0.dp,
-                    containerColor = Color.Transparent,
-                    contentColor = TealAccent
-                ) {
-                    ExploreTab.values().forEach { tab ->
-                        Tab(
-                            selected = currentTab == tab,
-                            onClick = { viewModel.setExploreTab(tab) },
-                            text = {
-                                val count = when (tab) {
-                                    ExploreTab.ALL -> totalRecords
-                                    ExploreTab.WORDS -> filteredWords.size
-                                    ExploreTab.SENTENCES -> filteredSentences.size
-                                    ExploreTab.SPEECH -> filteredSpeech.size
-                                    ExploreTab.STORIES -> filteredStories.size
-                                    ExploreTab.KNOWLEDGE -> filteredKnowledge.size
-                                    ExploreTab.IMAGES -> filteredImages.size
-                                }
-                                Text("${tab.name} ($count)", fontSize = 12.sp, fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        )
+            }
+            ScrollableTabRow(
+                selectedTabIndex = currentTab.ordinal,
+                edgePadding = 12.dp,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) {
+                ExploreTab.values().forEach { tab ->
+                    val label = when (tab) {
+                        ExploreTab.ALL -> Strings.get("explore_tab_all", lang)
+                        ExploreTab.WORDS -> Strings.get("explore_tab_words", lang)
+                        ExploreTab.SENTENCES -> Strings.get("explore_tab_sentences", lang)
+                        ExploreTab.SPEECH -> Strings.get("explore_tab_speech", lang)
+                        ExploreTab.STORIES -> Strings.get("explore_tab_stories", lang)
+                        ExploreTab.KNOWLEDGE -> Strings.get("explore_tab_knowledge", lang)
+                        ExploreTab.IMAGES -> Strings.get("explore_tab_images", lang)
                     }
+                    val count = when (tab) {
+                        ExploreTab.ALL -> totalRecords
+                        ExploreTab.WORDS -> filteredWords.size
+                        ExploreTab.SENTENCES -> filteredSentences.size
+                        ExploreTab.SPEECH -> filteredSpeech.size
+                        ExploreTab.STORIES -> filteredStories.size
+                        ExploreTab.KNOWLEDGE -> filteredKnowledge.size
+                        ExploreTab.IMAGES -> filteredImages.size
+                    }
+                    Tab(
+                        selected = currentTab == tab,
+                        onClick = { viewModel.setExploreTab(tab) },
+                        text = {
+                            Text("$label ($count)", fontSize = 12.sp, fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Medium)
+                        }
+                    )
                 }
             }
         }
 
         // List Content
-        TextButton(onClick={viewModel.loadMoreRecords()}) { Text("Load more matching records") }
+        TextButton(onClick = { viewModel.loadMoreRecords() }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(Strings.get("explore_load_more", lang)) }
         if (totalRecords == 0) {
             EmptyStateView(
                 title = Strings.get("empty_no_verified", lang),
-                subtitle = "Be the first to contribute and grow the verified Khowar linguistic repository.",
+                subtitle = Strings.get("explore_empty_subtitle", lang),
                 icon = Icons.Outlined.SearchOff,
                 actionText = Strings.get("btn_contribute", lang),
                 onAction = { viewModel.navigateTo(AppScreen.CONTRIBUTE) }
