@@ -158,17 +158,26 @@ fun EmptyStateView(title: String, subtitle: String, icon: ImageVector = Icons.Ou
 
 @Composable
 fun StatusBadge(status: RecordStatus, lang: AppLanguage = AppLanguage.ENGLISH) {
+    // Use theme-owned foreground/background pairs so every status remains legible
+    // in both light and dark mode without screen-specific accent colors.
+    val colors = MaterialTheme.colorScheme
     val (bgColor, textColor, labelKey) = when (status) {
-        RecordStatus.APPROVED -> Triple(EmeraldGreen.copy(alpha = 0.16f), EmeraldGreen, "status_approved")
-        RecordStatus.SUBMITTED -> Triple(AmberAccent.copy(alpha = 0.16f), AmberAccent, "status_submitted")
-        RecordStatus.UNDER_REVIEW -> Triple(TealAccent.copy(alpha = 0.16f), TealAccent, "status_under_review")
-        RecordStatus.REJECTED -> Triple(CoralAccent.copy(alpha = 0.16f), CoralAccent, "status_rejected")
-        RecordStatus.CHANGES_REQUESTED -> Triple(Color(0xFF9D4EDD).copy(alpha = 0.16f), Color(0xFFC77DFF), "status_changes_requested")
-        RecordStatus.DRAFT -> Triple(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, "status_draft")
-        RecordStatus.ARCHIVED -> Triple(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, "status_archived")
+        RecordStatus.APPROVED -> Triple(colors.secondaryContainer, colors.onSecondaryContainer, "status_approved")
+        RecordStatus.SUBMITTED -> Triple(colors.tertiaryContainer, colors.onTertiaryContainer, "status_submitted")
+        RecordStatus.UNDER_REVIEW -> Triple(colors.primaryContainer, colors.onPrimaryContainer, "status_under_review")
+        RecordStatus.REJECTED -> Triple(colors.errorContainer, colors.onErrorContainer, "status_rejected")
+        RecordStatus.CHANGES_REQUESTED -> Triple(colors.surfaceVariant, colors.onSurfaceVariant, "status_changes_requested")
+        RecordStatus.DRAFT -> Triple(colors.surfaceVariant, colors.onSurfaceVariant, "status_draft")
+        RecordStatus.ARCHIVED -> Triple(colors.surfaceVariant, colors.onSurfaceVariant, "status_archived")
     }
-    Surface(color = bgColor, shape = RoundedCornerShape(6.dp), modifier = Modifier.padding(2.dp)) {
-        Text(text = Strings.get(labelKey, lang), color = textColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp))
+    Surface(color = bgColor, shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(2.dp)) {
+        Text(
+            text = Strings.get(labelKey, lang),
+            color = textColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+        )
     }
 }
 
