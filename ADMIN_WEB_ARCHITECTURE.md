@@ -24,7 +24,7 @@ It uses the shared canonical identity/session service and canonical HTTPS API. I
 - Promotion/demotion through trusted Cloud Functions.
 - Moderation administration.
 - Dataset governance and release management.
-- Audit history and oversight.
+- Audit history and oversight, restricted to AUDITOR, ADMIN, and SUPER_ADMIN.
 - System configuration reserved for Super Admin.
 
 ## Identity and authorization flow
@@ -73,9 +73,9 @@ Use the existing KDA Admin Panel Next.js application with TypeScript, a server-s
 2. Establish the Admin Panel BFF, shared-account authentication flow, and role-aware access guard.
 3. Implement user search and contributor profile/statistics views.
 4. Integrate trusted role promotion/demotion with mandatory audit reasons.
-6. Add moderation, dataset governance, release, and audit modules.
-7. Add permission-boundary tests and end-to-end tests for unauthorized access.
-8. Connect CI/CD and deploy independently from Android.
+5. Add moderation, dataset governance, release, and audit modules.
+6. Add permission-boundary tests and end-to-end tests for unauthorized access.
+7. Connect CI/CD and deploy independently from Android.
 
 ## Non-negotiable invariants
 
