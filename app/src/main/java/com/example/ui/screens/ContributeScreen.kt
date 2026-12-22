@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,48 +51,55 @@ fun ContributeScreen(
     val formState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
     if (currentUser == null) {
-        Column(Modifier.padding(20.dp)) { Text("Sign in to save contributions under your account."); Button(onClick={viewModel.navigateTo(AppScreen.PROFILE)}) { Text("Sign in") } }
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
+            Spacer(Modifier.height(14.dp))
+            Text(Strings.get("contribute_signin_required", lang), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { viewModel.navigateTo(AppScreen.PROFILE) }) { Text(Strings.get("contribute_signin", lang)) }
+        }
         return
     }
     Column(modifier = modifier.fillMaxSize()) {
         // Tab Row (Word, Sentence, Voice, Story, Knowledge, Image)
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(
-                    text = "Contribute Data",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "All submissions undergo human validation prior to public inclusion.",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Surface(color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.background(Brush.linearGradient(listOf(Navy900, Navy700, TealAccent.copy(alpha = 0.72f))))
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Default.AddCircle, contentDescription = null, tint = Color.White, modifier = Modifier.padding(10.dp).size(24.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(Strings.get("contribute_title", lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(Strings.get("contribute_subtitle", lang), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                        }
+                    }
+                }
+            }
+            Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
                 ScrollableTabRow(
                     selectedTabIndex = activeTab.ordinal,
-                    edgePadding = 0.dp,
+                    edgePadding = 12.dp,
                     containerColor = Color.Transparent,
-                    contentColor = TealAccent
+                    contentColor = MaterialTheme.colorScheme.primary
                 ) {
                     ContributeTab.values().forEach { tab ->
+                        val label = when (tab) {
+                            ContributeTab.WORD -> Strings.get("contribute_word", lang)
+                            ContributeTab.SENTENCE -> Strings.get("contribute_sentence", lang)
+                            ContributeTab.VOICE -> Strings.get("contribute_voice", lang)
+                            ContributeTab.STORY -> Strings.get("contribute_story", lang)
+                            ContributeTab.KNOWLEDGE -> Strings.get("contribute_knowledge", lang)
+                            ContributeTab.IMAGE -> Strings.get("contribute_image", lang)
+                        }
                         Tab(
                             selected = activeTab == tab,
                             onClick = { viewModel.setContributeTab(tab) },
-                            text = {
-                                Text(
-                                    text = tab.name.replace("_", " "),
-                                    fontSize = 12.sp,
-                                    fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
+                            text = { Text(label, fontSize = 12.sp, fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium) }
                         )
                     }
                 }
