@@ -50,6 +50,10 @@ object Strings {
         "nav_admin" to "Governance & Admin",
         "nav_docs" to "Documentation",
         "nav_profile" to "My Profile",
+        "profile_specialist_title" to "Specialist workspaces",
+        "profile_specialist_description" to "Additional tools appear here when your account is granted the required access.",
+        "profile_open_validation" to "Open validation workspace",
+        "profile_open_research" to "Open research workspace",
         
         // Actions
         "btn_explore" to "Explore Dataset",
@@ -143,6 +147,10 @@ object Strings {
         "nav_admin" to "انتظام",
         "nav_docs" to "رہنمائی",
         "nav_profile" to "مہ پروفائل",
+        "profile_specialist_title" to "ماہرینو کام",
+        "profile_specialist_description" to "اکاؤنٹو اجازت مطابق اضافی سہولت ہیا ظاہر بونی۔",
+        "profile_open_validation" to "تصدیقو جگہ کھولیت",
+        "profile_open_research" to "تحقیقو جگہ کھولیت",
         
         // Actions
         "btn_explore" to "ڈیٹا لوریٹ",
@@ -236,6 +244,10 @@ object Strings {
         "nav_admin" to "انتظامیہ",
         "nav_docs" to "دستاویزات",
         "nav_profile" to "میرا پروفائل",
+        "profile_specialist_title" to "ماہرین کے ورک اسپیس",
+        "profile_specialist_description" to "آپ کے اکاؤنٹ کو اجازت ملنے پر اضافی سہولیات یہاں ظاہر ہوں گی۔",
+        "profile_open_validation" to "تصدیق کا ورک اسپیس کھولیں",
+        "profile_open_research" to "تحقیق کا ورک اسپیس کھولیں",
         
         // Actions
         "btn_explore" to "ڈیٹاسیٹ دیکھیں",
