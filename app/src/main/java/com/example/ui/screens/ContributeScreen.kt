@@ -930,7 +930,7 @@ fun ImageContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Button(onClick={picker.launch("image/*")}) { Text(if(imagePath.isEmpty()) "Select image" else "Change image") }
+            Button(onClick={picker.launch("image/*")}) { Text(if (imagePath.isEmpty()) Strings.get("form_image_select", lang) else Strings.get("form_image_change", lang)) }
             if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription=Strings.get("content_selected_cultural_object", lang),modifier=Modifier.fillMaxWidth().height(180.dp))
             if(imageError.isNotEmpty()) Text(imageError,color=MaterialTheme.colorScheme.error)
             Text(Strings.get("form_image_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
