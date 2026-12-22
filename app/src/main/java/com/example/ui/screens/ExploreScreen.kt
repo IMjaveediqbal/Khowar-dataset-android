@@ -28,6 +28,7 @@ import com.example.data.KhowarNormalizer
 import com.example.data.model.*
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatusBadge
+import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.AppScreen
@@ -241,6 +242,7 @@ fun ExploreScreen(
                     items(filteredWords) { word ->
                         LexiconItemCard(
                             entry = word,
+                            lang = lang,
                             onClick = { selectedRecordDetails = word }
                         )
                     }
@@ -251,6 +253,7 @@ fun ExploreScreen(
                     items(filteredSentences) { sentence ->
                         SentenceItemCard(
                             entry = sentence,
+                            lang = lang,
                             onClick = { selectedRecordDetails = sentence }
                         )
                     }
@@ -262,6 +265,7 @@ fun ExploreScreen(
                         SpeechItemCard(
                             entry = sp,
                             viewModel = viewModel,
+                            lang = lang,
                             onClick = { selectedRecordDetails = sp }
                         )
                     }
@@ -272,6 +276,7 @@ fun ExploreScreen(
                     items(filteredStories) { story ->
                         StoryItemCard(
                             entry = story,
+                            lang = lang,
                             onClick = { selectedRecordDetails = story }
                         )
                     }
@@ -282,6 +287,7 @@ fun ExploreScreen(
                     items(filteredKnowledge) { k ->
                         KnowledgeItemCard(
                             entry = k,
+                            lang = lang,
                             onClick = { selectedRecordDetails = k }
                         )
                     }
@@ -314,7 +320,7 @@ fun ExploreScreen(
 }
 
 @Composable
-fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
+fun LexiconItemCard(entry: LexiconEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -343,7 +349,7 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
                         fontWeight = FontWeight.Medium
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -414,7 +420,7 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun SentenceItemCard(entry: SentenceEntry, onClick: () -> Unit) {
+fun SentenceItemCard(entry: SentenceEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -467,7 +473,7 @@ fun SentenceItemCard(entry: SentenceEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: () -> Unit) {
+fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     val isPlaying by viewModel.audioPlayer.isPlaying.collectAsState()
     var isCurrentPlayingThis by remember { mutableStateOf(false) }
 
@@ -560,7 +566,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: 
 }
 
 @Composable
-fun StoryItemCard(entry: StoryEntry, onClick: () -> Unit) {
+fun StoryItemCard(entry: StoryEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -611,7 +617,7 @@ fun StoryItemCard(entry: StoryEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun KnowledgeItemCard(entry: KnowledgeEntry, onClick: () -> Unit) {
+fun KnowledgeItemCard(entry: KnowledgeEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
