@@ -15,6 +15,8 @@ The Firebase Auth custom claim and Firestore `users/{uid}.role` must agree. Fire
 
 ## Safety properties
 
+- Run this utility only during a controlled maintenance window when no other administrator or automation is changing the target user's role. The Auth and Firestore writes are sequential, not one atomic cross-service transaction; concurrent role changes can overwrite one another. Verify no role-management operation is in progress before applying, and re-check the final Auth claim, Firestore profile, and audit event afterward.
+
 - Dry-run is the default and performs no writes.
 - Apply requires a target UID, explicit expected role, and project-ID confirmation.
 - Disabled, unverified, missing-profile, invalid-role, and password-change-pending accounts are refused.
