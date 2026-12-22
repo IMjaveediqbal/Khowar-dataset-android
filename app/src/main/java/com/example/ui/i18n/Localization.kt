@@ -185,7 +185,7 @@ object Strings {
         // Legal & Consent
         "consent_title" to "Contributor Consent & License Agreement",
         "consent_body" to "I confirm that I hold the rights or native linguistic knowledge to submit this data. I consent to its publication under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) for research, education, and language technology.",
-        "consent_checkbox" to "I understand and agree to the open dataset license terms."
+        "consent_checkbox" to "I understand and agree to the open dataset license terms.",
 
         "stat_stories" to "Folklore & Stories",
         "stat_knowledge" to "Cultural Knowledge",
@@ -380,7 +380,7 @@ object Strings {
         // Legal & Consent
         "consent_title" to "رضامندی اور لائسنس معاہدہ",
         "consent_body" to "آوا تصدیق کوروم کہ ہیا مواد مہ ذاتی یا ثقافتی علم شئے اور آوا کھوار تحفظو بچے ہیا مواد مفت اوپن لائسنسو تحت شائع کوریکو اجازت دوم۔",
-        "consent_checkbox" to "آوا اوپن لائسنسو شرطین سورا متفق شوم۔"
+        "consent_checkbox" to "آوا اوپن لائسنسو شرطین سورا متفق شوم۔",
 
         "stat_stories" to "قصہ او کہانیاں",
         "stat_knowledge" to "ثقافتی معلومات",
@@ -575,7 +575,7 @@ object Strings {
         // Legal & Consent
         "consent_title" to "معاون کی رضامندی اور لائسنس کا معاہدہ",
         "consent_body" to "میں تصدیق کرتا/کرتی ہوں کہ یہ مواد درست ہے اور میں اسے کھوار زبان کے تحفظ اور تحقیقی استعمال کے لیے CC BY-SA 4.0 کے تحت شائع کرنے کی اجازت دیتا/دیتی ہوں۔",
-        "consent_checkbox" to "میں شرائط و ضوابط سے اتفاق کرتا ہوں۔"
+        "consent_checkbox" to "میں شرائط و ضوابط سے اتفاق کرتا ہوں۔",
 
         "stat_stories" to "قصہ او کہانیاں",
         "stat_knowledge" to "ثقافتی معلومات",
