@@ -300,6 +300,7 @@ fun ExploreScreen(
     selectedRecordDetails?.let { record ->
         RecordDetailDialog(
             record = record,
+            lang = lang,
             onDismiss = { selectedRecordDetails = null },
             onReport = { type, id ->
                 reportDialogRecord = Pair(type, id)
@@ -676,6 +677,7 @@ fun KnowledgeItemCard(entry: KnowledgeEntry, lang: AppLanguage = AppLanguage.ENG
 @Composable
 fun RecordDetailDialog(
     record: Any,
+    lang: com.example.ui.i18n.AppLanguage,
     onDismiss: () -> Unit,
     onReport: (String, String) -> Unit
 ) {
