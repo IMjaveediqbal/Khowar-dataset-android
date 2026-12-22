@@ -160,7 +160,7 @@ export const setUserRole = onCall(options, async request => {
       (typeof claimedRole !== "string" || !roles.includes(claimedRole as Role) || claimedRole !== previous)) {
     throw new HttpsError("failed-precondition", "Target Auth role claim and profile do not match; reconcile the account first.");
   }
-  if (profile.data()?.mustChangePassword === true) {
+  if (target.customClaims?.mustChangePassword === true || profile.data()?.mustChangePassword === true) {
     throw new HttpsError("failed-precondition", "Target must complete the required password change before role promotion.");
   }
   if (!canChangeRole(actor, previous, next)) throw new HttpsError("permission-denied", "Cannot modify this account or assign this role.");
