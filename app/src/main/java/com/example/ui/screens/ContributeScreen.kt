@@ -200,7 +200,7 @@ fun WordContributionForm(
                 value = transliteration,
                 onValueChange = { transliteration = it },
                 label = { Text(Strings.get("form_transliteration_label", lang)) },
-                placeholder = { Text("e.g., zhor, angar, brosh") },
+                placeholder = { Text(Strings.get("hint_word_examples", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -270,7 +270,7 @@ fun WordContributionForm(
                 value = englishMeaning,
                 onValueChange = { englishMeaning = it },
                 label = { Text(Strings.get("form_english_meaning", lang)) },
-                placeholder = { Text("e.g., daughter, fire, light...") },
+                placeholder = { Text(Strings.get("hint_english_examples", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -349,7 +349,7 @@ fun WordContributionForm(
                 value = exampleKhowar,
                 onValueChange = { exampleKhowar = it },
                 label = { Text(Strings.get("form_example_khowar", lang)) },
-                placeholder = { Text("Example in native sentence...") },
+                placeholder = { Text(Strings.get("hint_example_native", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -359,7 +359,7 @@ fun WordContributionForm(
                 value = exampleEnglish,
                 onValueChange = { exampleEnglish = it },
                 label = { Text(Strings.get("form_example_english", lang)) },
-                placeholder = { Text("Translation of example sentence...") },
+                placeholder = { Text(Strings.get("hint_example_translation", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -437,7 +437,7 @@ fun SentenceContributionForm(
                 value = khowarText,
                 onValueChange = { khowarText = it },
                 label = { Text(Strings.get("form_sentence_label", lang)) },
-                placeholder = { Text("ہسی کیا کوراک شئے؟ (What is he doing?)") },
+                placeholder = { Text(Strings.get("hint_sentence_khowar", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -448,7 +448,7 @@ fun SentenceContributionForm(
                 value = transliteration,
                 onValueChange = { transliteration = it },
                 label = { Text(Strings.get("form_latin_optional", lang)) },
-                placeholder = { Text("Hesi kya korak sher?") },
+                placeholder = { Text(Strings.get("hint_sentence_latin", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -458,7 +458,7 @@ fun SentenceContributionForm(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
                 label = { Text(Strings.get("form_english_translation", lang)) },
-                placeholder = { Text("What is he/she doing?") },
+                placeholder = { Text(Strings.get("hint_sentence_english", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -468,7 +468,7 @@ fun SentenceContributionForm(
                 value = urduTranslation,
                 onValueChange = { urduTranslation = it },
                 label = { Text(Strings.get("form_urdu_translation", lang)) },
-                placeholder = { Text("وہ کیا کر رہا ہے؟") },
+                placeholder = { Text(Strings.get("hint_sentence_urdu", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -478,7 +478,7 @@ fun SentenceContributionForm(
                 value = context,
                 onValueChange = { context = it },
                 label = { Text(Strings.get("form_context_domain", lang)) },
-                placeholder = { Text("e.g., Greetings, Farming, Weather, Hospitality...") },
+                placeholder = { Text(Strings.get("hint_context_domain", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -757,7 +757,7 @@ fun StoryContributionForm(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(Strings.get("form_story_name", lang)) },
-                placeholder = { Text("e.g., The Story of Dok Yaftali, Nan Doshi...") },
+                placeholder = { Text(Strings.get("hint_story_example", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -767,7 +767,7 @@ fun StoryContributionForm(
                 value = khowarText,
                 onValueChange = { khowarText = it },
                 label = { Text(Strings.get("form_story_text", lang)) },
-                placeholder = { Text("Enter the full Khowar text...") },
+                placeholder = { Text(Strings.get("hint_full_khowar_text", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
             )
@@ -778,7 +778,7 @@ fun StoryContributionForm(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
                 label = { Text(Strings.get("form_english_translation", lang)) },
-                placeholder = { Text("English translation or summary...") },
+                placeholder = { Text(Strings.get("hint_translation_summary", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
@@ -835,7 +835,7 @@ fun KnowledgeContributionForm(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(Strings.get("form_concept_title", lang)) },
-                placeholder = { Text("e.g., Traditional Proverb on Hospitality") },
+                placeholder = { Text(Strings.get("hint_proverb_example", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -856,7 +856,7 @@ fun KnowledgeContributionForm(
                 value = explanation,
                 onValueChange = { explanation = it },
                 label = { Text(Strings.get("form_cultural_meaning", lang)) },
-                placeholder = { Text("Explain when and how this idiom or cultural concept is used...") },
+                placeholder = { Text(Strings.get("hint_cultural_explanation", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -931,7 +931,7 @@ fun ImageContributionForm(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Button(onClick={picker.launch("image/*")}) { Text(if(imagePath.isEmpty()) "Select image" else "Change image") }
-            if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription="Selected cultural object",modifier=Modifier.fillMaxWidth().height(180.dp))
+            if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription=Strings.get("content_selected_cultural_object", lang),modifier=Modifier.fillMaxWidth().height(180.dp))
             if(imageError.isNotEmpty()) Text(imageError,color=MaterialTheme.colorScheme.error)
             Text(Strings.get("form_image_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
             Spacer(modifier = Modifier.height(10.dp))
@@ -940,7 +940,7 @@ fun ImageContributionForm(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text(Strings.get("form_item_name", lang)) },
-                placeholder = { Text("e.g., Traditional Chitrali Chugha / Cap") },
+                placeholder = { Text(Strings.get("hint_artifact_example", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -960,7 +960,7 @@ fun ImageContributionForm(
                 value = englishLabel,
                 onValueChange = { englishLabel = it },
                 label = { Text(Strings.get("form_english_label", lang)) },
-                placeholder = { Text("e.g., Woolen Robe, Traditional Cap, Sitar...") },
+                placeholder = { Text(Strings.get("hint_english_artifact", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -970,7 +970,7 @@ fun ImageContributionForm(
                 value = culturalContext,
                 onValueChange = { culturalContext = it },
                 label = { Text(Strings.get("form_cultural_context", lang)) },
-                placeholder = { Text("Usage, heritage, craftsmanship...") },
+                placeholder = { Text(Strings.get("hint_cultural_context", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
