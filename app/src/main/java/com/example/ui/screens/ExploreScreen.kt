@@ -731,7 +731,7 @@ fun RecordDetailDialog(
                             DetailField(Strings.get("detail_source", lang), record.source, lang = lang)
                             DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
                             DetailField(Strings.get("detail_status", lang), record.status.name, lang = lang)
-                            DetailField(Strings.get("detail_citation_key", lang), "KhowarDataset:${record.id.take(8, lang = lang)}")
+                            DetailField(Strings.get("detail_citation_key", lang), "KhowarDataset:${record.id.take(8)}", lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -750,7 +750,7 @@ fun RecordDetailDialog(
                             DetailField(Strings.get("detail_khowar_text", lang), record.khowarText, lang = lang, isPrimary = true)
                             DetailField(Strings.get("detail_transliteration", lang), record.transliteration, lang = lang)
                             DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
-                            DetailField("Urdu Translation", record.urduTranslation)
+                            DetailField(Strings.get("detail_urdu_translation", lang), record.urduTranslation, lang = lang)
                             DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
                             DetailField(Strings.get("detail_context", lang), record.context, lang = lang)
                             DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
@@ -771,7 +771,7 @@ fun RecordDetailDialog(
                         item {
                             DetailField(Strings.get("detail_speaker_id", lang), record.speakerPublicId, lang = lang)
                             DetailField(Strings.get("detail_age_gender", lang), "${record.speakerAgeGroup} • ${record.speakerGender}", lang = lang)
-                            DetailField(Strings.get("detail_duration", lang), String.format("%.2f %s", record.durationSeconds, Strings.get("detail_seconds", lang, lang = lang)))
+                            DetailField(Strings.get("detail_duration", lang), String.format("%.2f %s", record.durationSeconds, Strings.get("detail_seconds", lang)))
                             DetailField(Strings.get("detail_transcript", lang), record.transcriptKhowar, lang = lang, isPrimary = true)
                             DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
                             DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
