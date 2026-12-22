@@ -187,7 +187,7 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = khowarWord,
                 onValueChange = { khowarWord = it },
-                label = { Text("Khowar Word (Arabic/Perso-Arabic Script) *") },
+                label = { Text(Strings.get("form_word_label", lang)) },
                 placeholder = { Text("مثال: ژور، انگار، بروش...") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -199,7 +199,7 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = transliteration,
                 onValueChange = { transliteration = it },
-                label = { Text("Latin Transliteration *") },
+                label = { Text(Strings.get("form_transliteration_label", lang)) },
                 placeholder = { Text("e.g., zhor, angar, brosh") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -269,7 +269,7 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = englishMeaning,
                 onValueChange = { englishMeaning = it },
-                label = { Text("English Meaning / Translation *") },
+                label = { Text(Strings.get("form_english_meaning", lang)) },
                 placeholder = { Text("e.g., daughter, fire, light...") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -280,7 +280,7 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = urduMeaning,
                 onValueChange = { urduMeaning = it },
-                label = { Text("Urdu Meaning (اردو معنی)") },
+                label = { Text(Strings.get("form_urdu_meaning", lang)) },
                 placeholder = { Text("مثال: بیٹی، آگ، روشنی...") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -296,7 +296,7 @@ fun WordContributionForm(
                     value = partOfSpeech.name,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Part of Speech *") },
+                    label = { Text(Strings.get("form_part_of_speech", lang)) },
                     trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -323,7 +323,7 @@ fun WordContributionForm(
                     value = selectedDialect,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Dialect Variety *") },
+                    label = { Text(Strings.get("form_dialect", lang)) },
                     trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -348,7 +348,7 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = exampleKhowar,
                 onValueChange = { exampleKhowar = it },
-                label = { Text("Example Sentence (Khowar)") },
+                label = { Text(Strings.get("form_example_khowar", lang)) },
                 placeholder = { Text("Example in native sentence...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -358,7 +358,7 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = exampleEnglish,
                 onValueChange = { exampleEnglish = it },
-                label = { Text("Example Sentence (English)") },
+                label = { Text(Strings.get("form_example_english", lang)) },
                 placeholder = { Text("Translation of example sentence...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -436,7 +436,7 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = khowarText,
                 onValueChange = { khowarText = it },
-                label = { Text("Khowar Sentence *") },
+                label = { Text(Strings.get("form_sentence_label", lang)) },
                 placeholder = { Text("ہسی کیا کوراک شئے؟ (What is he doing?)") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
@@ -447,7 +447,7 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = transliteration,
                 onValueChange = { transliteration = it },
-                label = { Text("Latin Transliteration") },
+                label = { Text(Strings.get("form_latin_optional", lang)) },
                 placeholder = { Text("Hesi kya korak sher?") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -457,7 +457,7 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation *") },
+                label = { Text(Strings.get("form_english_translation", lang)) },
                 placeholder = { Text("What is he/she doing?") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -467,7 +467,7 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = urduTranslation,
                 onValueChange = { urduTranslation = it },
-                label = { Text("Urdu Translation (اردو ترجمہ)") },
+                label = { Text(Strings.get("form_urdu_translation", lang)) },
                 placeholder = { Text("وہ کیا کر رہا ہے؟") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -477,7 +477,7 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = context,
                 onValueChange = { context = it },
-                label = { Text("Context / Domain") },
+                label = { Text(Strings.get("form_context_domain", lang)) },
                 placeholder = { Text("e.g., Greetings, Farming, Weather, Hospitality...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -667,8 +667,8 @@ fun VoiceRecordingContributionForm(
             OutlinedTextField(
                 value = transcriptKhowar,
                 onValueChange = { transcriptKhowar = it },
-                label = { Text("Spoken Transcript (Khowar Script) *") },
-                placeholder = { Text("Enter exact spoken words in Khowar script...") },
+                label = { Text(Strings.get("form_transcript_label", lang)) },
+                placeholder = { Text(Strings.get("form_transcript_hint", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -678,8 +678,8 @@ fun VoiceRecordingContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation of Speech *") },
-                placeholder = { Text("English meaning of the audio...") },
+                label = { Text(Strings.get("form_speech_english", lang)) },
+                placeholder = { Text(Strings.get("form_speech_english_hint", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -756,7 +756,7 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Story / Text Title *") },
+                label = { Text(Strings.get("form_story_name", lang)) },
                 placeholder = { Text("e.g., The Story of Dok Yaftali, Nan Doshi...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -766,7 +766,7 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = khowarText,
                 onValueChange = { khowarText = it },
-                label = { Text("Khowar Text / Narrative *") },
+                label = { Text(Strings.get("form_story_text", lang)) },
                 placeholder = { Text("Enter the full Khowar text...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
@@ -777,7 +777,7 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation *") },
+                label = { Text(Strings.get("form_english_translation", lang)) },
                 placeholder = { Text("English translation or summary...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
@@ -834,7 +834,7 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title / Concept Name *") },
+                label = { Text(Strings.get("form_concept_title", lang)) },
                 placeholder = { Text("e.g., Traditional Proverb on Hospitality") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -844,7 +844,7 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = khowarContent,
                 onValueChange = { khowarContent = it },
-                label = { Text("Khowar Content / Proverb / Idiom *") },
+                label = { Text(Strings.get("form_cultural_content", lang)) },
                 placeholder = { Text("مثال: مروتو سورا ڈانگ...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
@@ -855,7 +855,7 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = explanation,
                 onValueChange = { explanation = it },
-                label = { Text("Cultural Meaning & Linguistic Context *") },
+                label = { Text(Strings.get("form_cultural_meaning", lang)) },
                 placeholder = { Text("Explain when and how this idiom or cultural concept is used...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
@@ -939,7 +939,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Item / Artifact Name *") },
+                label = { Text(Strings.get("form_item_name", lang)) },
                 placeholder = { Text("e.g., Traditional Chitrali Chugha / Cap") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -949,7 +949,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = khowarLabel,
                 onValueChange = { khowarLabel = it },
-                label = { Text("Khowar Label *") },
+                label = { Text(Strings.get("form_khowar_label", lang)) },
                 placeholder = { Text("مثال: پکوڑ، چوغہ، رباب...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -959,7 +959,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = englishLabel,
                 onValueChange = { englishLabel = it },
-                label = { Text("English Label *") },
+                label = { Text(Strings.get("form_english_label", lang)) },
                 placeholder = { Text("e.g., Woolen Robe, Traditional Cap, Sitar...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -969,7 +969,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = culturalContext,
                 onValueChange = { culturalContext = it },
-                label = { Text("Cultural Context") },
+                label = { Text(Strings.get("form_cultural_context", lang)) },
                 placeholder = { Text("Usage, heritage, craftsmanship...") },
                 modifier = Modifier.fillMaxWidth()
             )
