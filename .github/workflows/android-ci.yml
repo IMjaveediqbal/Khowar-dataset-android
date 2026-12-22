@@ -64,7 +64,7 @@ jobs:
       # Use bash explicitly so the workflow does not depend on the executable
       # bit being preserved for gradlew by the checkout/filesystem layer.
       - name: Run unit tests
-        run: bash ./gradlew testDebugUnitTest lintDebug compileReleaseKotlin --stacktrace --no-daemon
+        run: bash ./gradlew testDebugUnitTest lintDebug compileReleaseKotlin --stacktrace --no-daemon --max-workers=1
 
       - name: Build debug APK
         run: bash ./gradlew assembleDebug --stacktrace --no-daemon
