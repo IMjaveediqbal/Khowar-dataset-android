@@ -199,7 +199,14 @@ object Strings {
         "stats_items" to "{count} items",
         "stats_empty_title" to "Database is Currently Fresh",
         "stats_empty_subtitle" to "As contributors submit and validators verify entries, real graphs and metrics will update live.",
-        "stats_add_first" to "Add First Contribution"
+        "stats_add_first" to "Add First Contribution",
+        "form_word_title" to "1. Add a word",
+        "form_sentence_title" to "Add a sentence",
+        "form_voice_title" to "Record voice",
+        "form_save_draft" to "Save draft",
+        "form_submit_contribution" to "Submit contribution",
+        "form_recording_active" to "Recording in progress",
+        "form_recording_complete" to "Recording completed",
     )
 
     private val khw = mapOf(
@@ -394,7 +401,14 @@ object Strings {
         "stats_items" to "{count} آئٹمز",
         "stats_empty_title" to "ڈیٹابیس ابھی ابتدائی مرحلے میں ہے",
         "stats_empty_subtitle" to "معاونین کے مواد جمع کرنے اور تصدیق کے بعد حقیقی گراف اور اعداد و شمار یہاں ظاہر ہوں گے۔",
-        "stats_add_first" to "پہلا حصہ شامل کریں"
+        "stats_add_first" to "پہلا حصہ شامل کریں",
+        "form_word_title" to "لفظ شامل کریں",
+        "form_sentence_title" to "جملہ شامل کریں",
+        "form_voice_title" to "آواز ریکارڈ کریں",
+        "form_save_draft" to "مسودہ محفوظ کریں",
+        "form_submit_contribution" to "مواد جمع کریں",
+        "form_recording_active" to "ریکارڈنگ جاری ہے",
+        "form_recording_complete" to "ریکارڈنگ مکمل ہو گئی",
     )
 
     private val ur = mapOf(
@@ -589,7 +603,14 @@ object Strings {
         "stats_items" to "{count} مواد",
         "stats_empty_title" to "ڈیٹابیس ہنیسو ابتدائی مرحلہ شئے",
         "stats_empty_subtitle" to "معاونین مواد داخل کورن او تصدیق بوون بعد حقیقی گراف او اعداد و شمار ہیا ظاہر بونی۔",
-        "stats_add_first" to "پہلا مواد شامل کوریت"
+        "stats_add_first" to "پہلا مواد شامل کوریت",
+        "form_word_title" to "لفظ شامیل کو",
+        "form_sentence_title" to "جملہ شامیل کو",
+        "form_voice_title" to "لو دراوے",
+        "form_save_draft" to "بھچیرو مھفظ کو",
+        "form_submit_contribution" to "کھوارا کیاغ دی شامیل کو",
+        "form_recording_active" to "رکارڈ چالو شھیر",
+        "form_recording_complete" to "رکارڈ پورا ہوءی",
     )
 
     fun get(key: String, language: AppLanguage): String {
