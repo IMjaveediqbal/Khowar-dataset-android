@@ -225,7 +225,7 @@ fun WordContributionForm(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(Strings.get("form_ai_suggestion", lang), fontSize = 10.sp, color = AmberAccent, fontWeight = FontWeight.Bold)
                             }
-                            Text(Strings.get("form_ai_phonetic_hint", lang).replace("{phonetic}", "/${ai.transliteration}/").replace("{pos}", ai.suggestedPos), fontSize = 11.sp, color = Color.White)
+                            Text(Strings.get("form_ai_phonetic_hint", lang).replace("{phonetic}", "/${ai.transliteration}/").replace("{pos}", ai.suggestedPos.name), fontSize = 11.sp, color = Color.White)
                         }
                         TextButton(
                             onClick = {
