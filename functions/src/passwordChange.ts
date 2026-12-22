@@ -10,44 +10,75 @@ const options = { enforceAppCheck: true, maxInstances: 10 };
 
 /**
  * Complete the mandatory password change for legacy/bootstrap-created accounts.
+ * The user must change the password, then sign in again with the new password.
  * This does not create a new account or grant/modify any role.
  */
 export const completeManagedPasswordChange = onCall(options, async request => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
+
   const account = await auth.getUser(uid);
   if (account.disabled) throw new HttpsError("permission-denied", "Account disabled.");
+
   const profileRef = db.collection("users").doc(uid);
-  const profile = await profileRef.get();
-  if (profile.data()?.managedAccount !== true || profile.data()?.mustChangePassword !== true) {
+  const profileSnap = await profileRef.get();
+  const profile = profileSnap.data() ?? {};
+  const profilePending = profile.mustChangePassword === true;
+  const claimPending = account.customClaims?.mustChangePassword === true;
+
+  if (profile.managedAccount !== true) {
+    if (profilePending || claimPending) {
+      throw new HttpsError("failed-precondition", "Managed account profile is missing or inconsistent; contact KDA support.");
+    }
     return { ok: true, required: false };
   }
+  if (!profilePending && !claimPending) return { ok: true, required: false };
 
-  const provisionedAt = Number(profile.data()?.provisionedAt ?? 0);
-  // Identity Toolkit returns this field even though the Admin SDK UserRecord
-  // type does not currently expose it.
-  const passwordUpdatedAt = Number(
-    (account as unknown as { passwordUpdatedAt?: number | string }).passwordUpdatedAt ?? 0
-  );
-  if (!provisionedAt || !passwordUpdatedAt || passwordUpdatedAt <= provisionedAt) {
+  const provisionedAt = Number(profile.provisionedAt ?? 0);
+  // UserRecord does not expose passwordUpdatedAt. Firebase updates
+  // tokensValidAfterTime when a major account change (including a password
+  // update) revokes existing refresh tokens. Require a new sign-in after
+  // that revocation so an old temporary-password session cannot complete setup.
+  const tokensValidAfterAt = Date.parse(account.tokensValidAfterTime ?? "");
+  const authTimeSeconds = Number(request.auth?.token?.auth_time ?? 0);
+  const authTimeMs = authTimeSeconds * 1000;
+
+  if (
+    !Number.isFinite(provisionedAt) || provisionedAt <= 0 ||
+    !Number.isFinite(tokensValidAfterAt) || tokensValidAfterAt <= provisionedAt ||
+    !Number.isFinite(authTimeSeconds) || authTimeSeconds <= 0 ||
+    authTimeMs < tokensValidAfterAt - 1000
+  ) {
     throw new HttpsError(
       "failed-precondition",
-      "Change the temporary password before completing account setup."
+      "Change the temporary password, then sign in again with the new password before completing account setup."
     );
   }
 
   const now = Date.now();
   await db.runTransaction(async tx => {
     const current = await tx.get(profileRef);
-    if (current.data()?.mustChangePassword !== true) return;
-    tx.set(profileRef, { mustChangePassword: false, passwordChangedAt: now }, { merge: true });
-    tx.set(db.collection("auditLogs").doc(), {
-      action: "MANAGED_ACCOUNT_PASSWORD_CHANGED",
-      actorUid: uid,
-      targetUid: uid,
-      createdAt: now
-    });
+    const currentData = current.data() ?? {};
+    if (!current.exists || currentData.managedAccount !== true) {
+      throw new HttpsError("failed-precondition", "Managed account profile is missing; contact KDA support.");
+    }
+
+    // Make retries idempotent if the profile write succeeds but the Auth claim
+    // update fails. A completed profile is not audited a second time.
+    const alreadyCompleted =
+      currentData.mustChangePassword === false &&
+      Number(currentData.passwordChangedAt ?? 0) > 0;
+    if (!alreadyCompleted) {
+      tx.set(profileRef, { mustChangePassword: false, passwordChangedAt: now }, { merge: true });
+      tx.set(db.collection("auditLogs").doc(), {
+        action: "MANAGED_ACCOUNT_PASSWORD_CHANGED",
+        actorUid: uid,
+        targetUid: uid,
+        createdAt: now
+      });
+    }
   });
+
   await auth.setCustomUserClaims(uid, {
     ...account.customClaims,
     managedAccount: true,
