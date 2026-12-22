@@ -18,6 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.repository.RbacRemoteService
+import com.example.security.RbacPolicy
+import com.example.security.RbacPermission
 import com.example.ui.viewmodel.KhowarViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -129,6 +131,34 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                         } else {
                             Text(user!!.region, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             if (user!!.bio.isNotBlank()) Text(user!!.bio, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            item {
+                val canValidate = RbacPolicy.can(user!!.role, RbacPermission.VALIDATE_COMMUNITY)
+                val canResearch = RbacPolicy.can(user!!.role, RbacPermission.ACCESS_RESEARCH_HUB)
+                if (canValidate || canResearch) {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Specialist workspaces", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Additional tools appear here when your account is granted the required access.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (canValidate) {
+                                OutlinedButton(
+                                    onClick = { viewModel.navigateTo(com.example.ui.viewmodel.AppScreen.VALIDATE) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Open validation workspace") }
+                            }
+                            if (canResearch) {
+                                OutlinedButton(
+                                    onClick = { viewModel.navigateTo(com.example.ui.viewmodel.AppScreen.RESEARCH) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Open research workspace") }
+                            }
                         }
                     }
                 }
