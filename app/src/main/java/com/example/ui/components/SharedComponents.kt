@@ -66,8 +66,23 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                         }
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(onClick = { viewModel.toggleDarkTheme() }, modifier = Modifier.size(34.dp)) {
-                        Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = "Toggle Theme", tint = MaterialTheme.colorScheme.onSurface)
+                    IconButton(onClick = { viewModel.toggleDarkTheme() }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = "Toggle theme",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = { viewModel.navigateTo(AppScreen.PROFILE) },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.AccountCircle,
+                            contentDescription = Strings.get("nav_profile", lang),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                 }
             }
