@@ -88,12 +88,15 @@ test('profile updates preserve the protected server role',async()=>{
  assert.equal((await db.doc('users/expert').get()).data().role,'EXPERT');
 });
 
-test('new public profiles are contributors even if a non-managed claim is present',async()=>{
+test('new public profiles are contributors and preserve unrelated claims',async()=>{
  await auth.createUser({uid:'public-profile',email:'public-profile@test.invalid'});
- await auth.setCustomUserClaims('public-profile',{role:'ADMIN'});
+ await auth.setCustomUserClaims('public-profile',{legacyFlag:true});
  const result=await call('saveProfile','public-profile',{displayName:'Public Profile',region:'Chitral'});
  assert.equal(result.role,'CONTRIBUTOR');
  assert.equal((await db.doc('users/public-profile').get()).data().role,'CONTRIBUTOR');
+ const account=await auth.getUser('public-profile');
+ assert.equal(account.customClaims.legacyFlag,true);
+ assert.equal(account.customClaims.role,'CONTRIBUTOR');
 });
 
 test('anonymous browsing accounts cannot submit records or community replies',async()=>{
