@@ -28,15 +28,22 @@ async function accountOf(uid: string): Promise<{ role: Role; passwordChangePendi
   const profileRole = doc.data()?.role;
   const validClaim = typeof claim === "string" && roles.includes(claim as Role);
   const validProfile = typeof profileRole === "string" && roles.includes(profileRole as Role);
+  const passwordChangePending =
+    user.customClaims?.mustChangePassword === true || doc.data()?.mustChangePassword === true;
   let role: Role = "CONTRIBUTOR";
-  if (validClaim && validProfile && claim !== profileRole) {
-    console.error("RBAC role mismatch; denying privileged access", { uid });
-  } else if (validClaim) {
+
+  // A privileged claim is never sufficient without a matching trusted profile.
+  // Legacy profile-only roles remain supported only when no claim is present.
+  if (claim !== undefined && !validClaim) {
+    console.error("Invalid RBAC role claim; denying privileged access", { uid });
+  } else if (validClaim && validProfile && claim === profileRole) {
     role = claim as Role;
-  } else if (validProfile) {
+  } else if (claim === undefined && validProfile) {
     role = profileRole as Role;
+  } else if (claim !== undefined) {
+    console.error("RBAC role claim/profile mismatch or missing profile; denying privileged access", { uid });
   }
-  return { role, passwordChangePending: doc.data()?.mustChangePassword === true };
+  return { role, passwordChangePending };
 }
 async function roleOf(uid: string): Promise<Role> {
   return (await accountOf(uid)).role;
