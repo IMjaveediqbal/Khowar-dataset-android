@@ -268,6 +268,7 @@ object Strings {
         "hint_english_artifact" to "e.g., Woolen Robe, Traditional Cap, Sitar...",
         "hint_cultural_context" to "Usage, heritage, craftsmanship...",
         "content_selected_cultural_object" to "Selected cultural object",
+        "form_ai_phonetic_hint" to "Phonetic hint: {phonetic} • Suggested part of speech: {pos}",
     )
 
     private val khw = mapOf(
@@ -531,6 +532,7 @@ object Strings {
         "hint_english_artifact" to "e.g., Woolen Robe, Traditional Cap, Sitar...",
         "hint_cultural_context" to "Usage, heritage, craftsmanship...",
         "content_selected_cultural_object" to "Selected cultural object",
+        "form_ai_phonetic_hint" to "Phonetic hint: {phonetic} • Suggested part of speech: {pos}",
     )
 
     private val ur = mapOf(
@@ -794,6 +796,7 @@ object Strings {
         "hint_english_artifact" to "مثلاً: اونی لباس، روایتی ٹوپی، ستار...",
         "hint_cultural_context" to "استعمال، ورثہ اور دست کاری...",
         "content_selected_cultural_object" to "منتخب کردہ ثقافتی شے",
+        "form_ai_phonetic_hint" to "آواز کی ادائیگی: {phonetic} • تجویز کردہ قسمِ لفظ: {pos}",
     )
 
     fun get(key: String, language: AppLanguage): String {
