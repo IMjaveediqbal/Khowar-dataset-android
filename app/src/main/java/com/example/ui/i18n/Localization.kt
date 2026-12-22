@@ -32,7 +32,14 @@ object Strings {
         "home_recent" to "Recent contributions",
         "home_voice_recording" to "Voice recording",
         "home_explore_title" to "Explore the community dataset",
-        "home_explore_subtitle" to "Discover verified words, sentences, recordings and cultural knowledge."
+        "home_explore_subtitle" to "Discover verified words, sentences, recordings and cultural knowledge.",
+        "status_approved" to "Approved",
+        "status_submitted" to "Submitted",
+        "status_under_review" to "In review",
+        "status_draft" to "Draft",
+        "status_changes_requested" to "Changes requested",
+        "status_rejected" to "Rejected",
+        "status_archived" to "Archived"
 
         "nav_home" to "Home",
         "nav_explore" to "Explore Data",
@@ -118,7 +125,14 @@ object Strings {
         "home_recent" to "تازہ مواد",
         "home_voice_recording" to "آوازی ریکارڈنگ",
         "home_explore_title" to "کمیونٹی ڈیٹاسیٹ لوریٹ",
-        "home_explore_subtitle" to "تصدیق شدہ الفاظ، جملے، ریکارڈنگ اور ثقافتی معلومات لوریٹ۔"
+        "home_explore_subtitle" to "تصدیق شدہ الفاظ، جملے، ریکارڈنگ اور ثقافتی معلومات لوریٹ۔",
+        "status_approved" to "منظور شدہ",
+        "status_submitted" to "جمع شدہ",
+        "status_under_review" to "زیرِ تصدیق",
+        "status_draft" to "مسودہ",
+        "status_changes_requested" to "تبدیلی مطلوب",
+        "status_rejected" to "مسترد",
+        "status_archived" to "محفوظ شدہ"
 
         "nav_home" to "گھریلو صفحہ",
         "nav_explore" to "ڈیٹاسیٹ لوریٹ",
@@ -204,7 +218,14 @@ object Strings {
         "home_recent" to "حالیہ خدمات",
         "home_voice_recording" to "آواز کی ریکارڈنگ",
         "home_explore_title" to "کمیونٹی ڈیٹاسیٹ دریافت کریں",
-        "home_explore_subtitle" to "تصدیق شدہ الفاظ، جملے، ریکارڈنگ اور ثقافتی معلومات دیکھیں۔"
+        "home_explore_subtitle" to "تصدیق شدہ الفاظ، جملے، ریکارڈنگ اور ثقافتی معلومات دیکھیں۔",
+        "status_approved" to "منظور شدہ",
+        "status_submitted" to "جمع شدہ",
+        "status_under_review" to "زیرِ جائزہ",
+        "status_draft" to "مسودہ",
+        "status_changes_requested" to "تبدیلی درکار",
+        "status_rejected" to "مسترد",
+        "status_archived" to "محفوظ شدہ"
 
         "nav_home" to "ہوم",
         "nav_explore" to "ڈیٹا دریافت کریں",
