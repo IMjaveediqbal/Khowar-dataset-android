@@ -115,6 +115,15 @@ fun ExploreScreen(
 
     val filteredImages = images.filter { image -> searchQuery.isBlank() || image.khowarLabel.contains(searchQuery) || (latinQuery.isNotEmpty() && image.englishLabel.lowercase().contains(latinQuery)) }
     val totalRecords = filteredWords.size + filteredSentences.size + filteredSpeech.size + filteredStories.size + filteredKnowledge.size + filteredImages.size
+    val visibleRecords = when (currentTab) {
+        ExploreTab.ALL -> totalRecords
+        ExploreTab.WORDS -> filteredWords.size
+        ExploreTab.SENTENCES -> filteredSentences.size
+        ExploreTab.SPEECH -> filteredSpeech.size
+        ExploreTab.STORIES -> filteredStories.size
+        ExploreTab.KNOWLEDGE -> filteredKnowledge.size
+        ExploreTab.IMAGES -> filteredImages.size
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         // Premium discovery header
@@ -218,7 +227,7 @@ fun ExploreScreen(
 
         // List Content
         TextButton(onClick = { viewModel.loadMoreRecords() }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(Strings.get("explore_load_more", lang)) }
-        if (totalRecords == 0) {
+        if (visibleRecords == 0) {
             EmptyStateView(
                 title = Strings.get("empty_no_verified", lang),
                 subtitle = Strings.get("explore_empty_subtitle", lang),
@@ -697,7 +706,7 @@ fun RecordDetailDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Record Metadata",
+                            text = Strings.get("explore_record_metadata", lang),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
