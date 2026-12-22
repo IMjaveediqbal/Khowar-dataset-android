@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.RecordStatus
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
+import com.example.security.RbacPermission
+import com.example.security.RbacPolicy
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.KhowarViewModel
@@ -105,7 +107,7 @@ fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, 
         items.forEach { (screen, label, icon) ->
             val selected = currentScreen == screen
             NavigationBarItem(selected = selected, onClick = { onNavigate(screen) }, icon = {
-                BadgedBox(badge = { if (screen == AppScreen.VALIDATE && reviewQueueCount > 0) Badge(containerColor = AmberAccent) { Text(reviewQueueCount.toString(), color = Navy900, fontWeight = FontWeight.Bold) } }) {
+                BadgedBox(badge = { if (screen == AppScreen.PROFILE && reviewQueueCount > 0 && RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) Badge(containerColor = AmberAccent) { Text(reviewQueueCount.toString(), color = Navy900, fontWeight = FontWeight.Bold) } }) {
                     Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }, label = { Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer))
