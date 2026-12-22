@@ -594,7 +594,7 @@ fun VoiceRecordingContributionForm(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(String.format("%.1f seconds", recordedDurationSec), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     } else {
-                        Text(Strings.get("form_record_voice_hint", lang), fontSize = 12.sp, color = Color.LightGray)
+                        Text("Tap microphone below to record speech clip", fontSize = 12.sp, color = Color.LightGray)
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -654,7 +654,7 @@ fun VoiceRecordingContributionForm(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(Strings.get("form_retake", lang))
+                                Text("Retake")
                             }
                         }
                     }
@@ -723,7 +723,7 @@ fun VoiceRecordingContributionForm(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text(Strings.get("form_submit_voice", lang), fontWeight = FontWeight.Bold)
+                Text(Strings.get("form_submit_contribution", lang), fontWeight = FontWeight.Bold)
             }
         }
     }
