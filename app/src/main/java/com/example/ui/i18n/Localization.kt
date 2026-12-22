@@ -39,7 +39,7 @@ object Strings {
         "status_draft" to "Draft",
         "status_changes_requested" to "Changes requested",
         "status_rejected" to "Rejected",
-        "status_archived" to "Archived"
+        "status_archived" to "Archived",
 
         "nav_home" to "Home",
         "nav_explore" to "Explore Data",
@@ -132,7 +132,7 @@ object Strings {
         "status_draft" to "مسودہ",
         "status_changes_requested" to "تبدیلی مطلوب",
         "status_rejected" to "مسترد",
-        "status_archived" to "محفوظ شدہ"
+        "status_archived" to "محفوظ شدہ",
 
         "nav_home" to "گھریلو صفحہ",
         "nav_explore" to "ڈیٹاسیٹ لوریٹ",
@@ -225,7 +225,7 @@ object Strings {
         "status_draft" to "مسودہ",
         "status_changes_requested" to "تبدیلی درکار",
         "status_rejected" to "مسترد",
-        "status_archived" to "محفوظ شدہ"
+        "status_archived" to "محفوظ شدہ",
 
         "nav_home" to "ہوم",
         "nav_explore" to "ڈیٹا دریافت کریں",
