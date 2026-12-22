@@ -206,14 +206,58 @@ test('public profile creation cannot accept a pre-existing privileged claim',asy
  await assert.rejects(call('saveProfile','claimed-admin',{displayName:'Claimed Admin',region:'Chitral'}),{code:'permission-denied'});
  assert.equal((await db.doc('users/claimed-admin').get()).exists,false);
 });
-test('managed password completion rejects unchanged temporary credentials',async()=>{
+test('managed password completion requires a changed password and fresh sign-in, then retries safely',async()=>{
  const {completeManagedPasswordChange}=require('./lib/passwordChange');
- await auth.createUser({uid:'password-pending',email:'password-pending@test.invalid',password:'Temporary123!'});
- const provisionedAt=Date.now()+5000;
- await db.doc('users/password-pending').set({role:'VALIDATOR',managedAccount:true,mustChangePassword:true,provisionedAt});
- await auth.setCustomUserClaims('password-pending',{role:'VALIDATOR',managedAccount:true,mustChangePassword:true});
- await assert.rejects(completeManagedPasswordChange.run({auth:{uid:'password-pending',token:{}},data:{}}),{code:'failed-precondition'});
- assert.equal((await db.doc('users/password-pending').get()).data().mustChangePassword,true);
+ const uid='password-pending';
+ await auth.createUser({uid,email:uid+'@test.invalid',password:'Temporary123!'});
+ const provisionedAt=Date.now()-5000;
+ await db.doc('users/'+uid).set({role:'VALIDATOR',managedAccount:true,mustChangePassword:true,provisionedAt});
+ await auth.setCustomUserClaims(uid,{role:'VALIDATOR',managedAccount:true,mustChangePassword:true});
+
+ const unchanged=await auth.getUser(uid);
+ const unchangedAuthTime=Math.floor(Date.now()/1000);
+ await assert.rejects(
+  completeManagedPasswordChange.run({auth:{uid,token:{auth_time:unchangedAuthTime}},data:{}}),
+  {code:'failed-precondition'}
+ );
+ assert.equal((await db.doc('users/'+uid).get()).data().mustChangePassword,true);
+
+ await auth.updateUser(uid,{password:'ChangedPassword123!'});
+ const changed=await auth.getUser(uid);
+ const tokensValidAfterAt=Date.parse(changed.tokensValidAfterTime||'');
+ assert.ok(tokensValidAfterAt>provisionedAt,'password update must advance Firebase token-valid-after time');
+
+ const staleAuthTime=Math.floor(tokensValidAfterAt/1000)-2;
+ await assert.rejects(
+  completeManagedPasswordChange.run({auth:{uid,token:{auth_time:staleAuthTime}},data:{}}),
+  {code:'failed-precondition'}
+ );
+
+ // A fresh sign-in after the password update produces an auth_time later than
+ // the revocation boundary. Simulate a transient Auth-claims write failure to
+ // verify that a second invocation completes without duplicating the audit.
+ await new Promise(resolve=>setTimeout(resolve,1100));
+ const freshAuthTime=Math.floor(Date.now()/1000);
+ const originalSetCustomUserClaims=auth.setCustomUserClaims.bind(auth);
+ auth.setCustomUserClaims=async()=>{throw new Error('simulated Auth claims outage');};
+ try {
+  await assert.rejects(
+   completeManagedPasswordChange.run({auth:{uid,token:{auth_time:freshAuthTime}},data:{}}),
+   /simulated Auth claims outage/
+  );
+ } finally {
+  auth.setCustomUserClaims=originalSetCustomUserClaims;
+ }
+ assert.equal((await db.doc('users/'+uid).get()).data().mustChangePassword,false);
+ assert.equal((await auth.getUser(uid)).customClaims.mustChangePassword,true);
+
+ await completeManagedPasswordChange.run({auth:{uid,token:{auth_time:freshAuthTime}},data:{}});
+ const finalProfile=(await db.doc('users/'+uid).get()).data();
+ const finalAccount=await auth.getUser(uid);
+ assert.equal(finalProfile.mustChangePassword,false);
+ assert.equal(finalAccount.customClaims.mustChangePassword,false);
+ const audit=await db.collection('auditLogs').where('action','==','MANAGED_ACCOUNT_PASSWORD_CHANGED').where('targetUid','==',uid).get();
+ assert.equal(audit.size,1);
 });
 
 test('privileged claims without a matching profile fail closed',async()=>{
