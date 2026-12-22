@@ -311,6 +311,9 @@ object Strings {
         "detail_seconds" to "seconds",
         "explore_record_metadata" to "Record metadata",
         "report_not_specified" to "Not specified",
+        "common_contributor" to "Contributor",
+        "common_details" to "Details",
+
     )
 
     private val khw = mapOf(
@@ -617,6 +620,9 @@ object Strings {
         "detail_author_speaker" to "Author / Speaker",
         "detail_seconds" to "seconds",
         "explore_record_metadata" to "Record metadata",
+        "common_contributor" to "Contributor",
+        "common_details" to "Details",
+
     )
 
     private val ur = mapOf(
@@ -923,6 +929,9 @@ object Strings {
         "detail_seconds" to "سیکنڈ",
         "explore_record_metadata" to "ریکارڈ کی تفصیلات",
         "report_not_specified" to "متعین نہیں",
+        "common_contributor" to "معاون",
+        "common_details" to "تفصیلات",
+
     )
 
     fun get(key: String, language: AppLanguage): String {
