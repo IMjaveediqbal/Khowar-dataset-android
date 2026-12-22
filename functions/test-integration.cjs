@@ -210,9 +210,11 @@ test('managed password completion requires a changed password and fresh sign-in,
  const {completeManagedPasswordChange}=require('./lib/passwordChange');
  const uid='password-pending';
  await auth.createUser({uid,email:uid+'@test.invalid',password:'Temporary123!'});
- const provisionedAt=Date.now()-5000;
+ const provisionedAt=Date.now();
  await db.doc('users/'+uid).set({role:'VALIDATOR',managedAccount:true,mustChangePassword:true,provisionedAt});
  await auth.setCustomUserClaims(uid,{role:'VALIDATOR',managedAccount:true,mustChangePassword:true});
+ // Keep the initial Auth token-valid-after timestamp before provisioning.
+ await new Promise(resolve=>setTimeout(resolve,1100));
 
  const unchanged=await auth.getUser(uid);
  const unchangedAuthTime=Math.floor(Date.now()/1000);
