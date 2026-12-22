@@ -11,34 +11,44 @@ private val DarkColorScheme = darkColorScheme(
     primary = TealAccent,
     onPrimary = Navy900,
     primaryContainer = Navy700,
-    onPrimaryContainer = Color.White,
+    onPrimaryContainer = Color(0xFFE5FFFC),
     secondary = EmeraldGreen,
-    onSecondary = Navy900,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF24483F),
+    onSecondaryContainer = Color(0xFFD1F5E8),
     tertiary = AmberAccent,
+    onTertiary = Navy900,
     background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = Color(0xFFCBD5E1),
-    outline = DarkBorder
+    onSurfaceVariant = Color(0xFFB9C7D6),
+    outline = DarkBorder,
+    error = ErrorColor,
+    onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Navy800,
+    primary = Color(0xFF087F7A),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE2E8F0),
-    onPrimaryContainer = Navy900,
+    primaryContainer = Color(0xFFD2F3EF),
+    onPrimaryContainer = Color(0xFF073F3D),
     secondary = EmeraldGreen,
     onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD8F0E7),
+    onSecondaryContainer = Color(0xFF123F31),
     tertiary = AmberAccent,
+    onTertiary = Navy900,
     background = LightBackground,
     onBackground = LightOnSurface,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = Color(0xFF475569),
-    outline = LightBorder
+    onSurfaceVariant = Color(0xFF526174),
+    outline = LightBorder,
+    error = ErrorColor,
+    onError = Color.White
 )
 
 @Composable
