@@ -30,7 +30,6 @@ import kotlinx.coroutines.tasks.await
 fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     val user by viewModel.currentUser.collectAsState()
     val operations by viewModel.syncOperations.collectAsState()
-    val stats by viewModel.statistics.collectAsState()
     val pendingSyncCount = operations.count { it.state == "PENDING" }
     val uploadingSyncCount = operations.count { it.state == "UPLOADING" }
     val failedSyncCount = operations.count { it.state == "FAILED" }
@@ -177,18 +176,6 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Platform activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            ActivityStat("Approved records", stats.totalApprovedRecords.toString(), Modifier.weight(1f))
-                            ActivityStat("Speech hours", String.format("%.1f", stats.totalSpeechHours), Modifier.weight(1f))
-                        }
-                        Text("These are live totals across the platform.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (pendingSyncCount + uploadingSyncCount + failedSyncCount == 0) Icon(Icons.Default.CloudDone, contentDescription = null) else Icon(Icons.Default.CloudOff, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
@@ -249,12 +236,3 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun ActivityStat(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
