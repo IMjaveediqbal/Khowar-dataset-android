@@ -138,14 +138,14 @@ fun StatsScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     StatMetricBox(
-                        label = "Folklore & Stories",
+                        label = Strings.get("stat_stories", lang),
                         number = stats.totalStories.toString(),
                         icon = Icons.Default.AutoStories,
                         color = TealAccent,
                         modifier = Modifier.weight(1f)
                     )
                     StatMetricBox(
-                        label = "Cultural Knowledge",
+                        label = Strings.get("stat_knowledge", lang),
                         number = stats.totalKnowledge.toString(),
                         icon = Icons.Default.Psychology,
                         color = AmberAccent,
@@ -165,13 +165,13 @@ fun StatsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Dialectal Diversity Distribution",
+                        text = Strings.get("stats_dialect_title", lang),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Percentage representation across Khowar dialectal varieties",
+                        text = Strings.get("stats_dialect_subtitle", lang),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -180,7 +180,7 @@ fun StatsScreen(
 
                     if (dialectCounts.isEmpty()) {
                         Text(
-                            text = "No dialect records verified yet.",
+                            text = Strings.get("stats_no_dialects", lang),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -194,7 +194,7 @@ fun StatsScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(text = dialect, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(text = "$count entries (${(fraction * 100).toInt()}%)", fontSize = 11.sp, color = TealAccent)
+                                    Text(text = Strings.get("stats_dialect_entries", lang).replace("{count}", count.toString()).replace("{percent}", (fraction * 100).toInt().toString()), fontSize = 11.sp, color = TealAccent)
                                 }
                                 Spacer(modifier = Modifier.height(3.dp))
                                 LinearProgressIndicator(
@@ -222,7 +222,7 @@ fun StatsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Validation & Quality Pipeline Status",
+                        text = Strings.get("stats_pipeline_title", lang),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -233,8 +233,8 @@ fun StatsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Human-Validated & Published:", fontSize = 12.sp)
-                        Text("${stats.totalApprovedRecords} items", fontWeight = FontWeight.Bold, color = EmeraldGreen, fontSize = 12.sp)
+                        Text(Strings.get("stats_validated", lang), fontSize = 12.sp)
+                        Text(Strings.get("stats_items", lang).replace("{count}", stats.totalApprovedRecords.toString()), fontWeight = FontWeight.Bold, color = EmeraldGreen, fontSize = 12.sp)
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -243,8 +243,8 @@ fun StatsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Pending Peer-Review in Queue:", fontSize = 12.sp)
-                        Text("${stats.pendingReviewCount} items", fontWeight = FontWeight.Bold, color = AmberAccent, fontSize = 12.sp)
+                        Text(Strings.get("stats_pending_review", lang), fontSize = 12.sp)
+                        Text(Strings.get("stats_items", lang).replace("{count}", stats.pendingReviewCount.toString()), fontWeight = FontWeight.Bold, color = AmberAccent, fontSize = 12.sp)
                     }
                 }
             }
@@ -253,9 +253,9 @@ fun StatsScreen(
         if (stats.totalApprovedRecords == 0) {
             item {
                 EmptyStateView(
-                    title = "Database is Currently Fresh",
-                    subtitle = "As contributors submit and validators verify entries, real graphs and metrics will update live.",
-                    actionText = "Add First Contribution",
+                    title = Strings.get("stats_empty_title", lang),
+                    subtitle = Strings.get("stats_empty_subtitle", lang),
+                    actionText = Strings.get("stats_add_first", lang),
                     onAction = { viewModel.navigateTo(AppScreen.CONTRIBUTE) }
                 )
             }
