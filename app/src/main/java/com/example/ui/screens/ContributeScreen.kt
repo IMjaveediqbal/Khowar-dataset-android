@@ -180,7 +180,7 @@ fun WordContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(Strings.get("form_word_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_word_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             // Khowar Word
@@ -253,7 +253,7 @@ fun WordContributionForm(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(Strings.get("form_duplicate_warning", lang), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberAccent)
+                            Text(Strings.get("form_duplicate_warning", lang), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
                         duplicates.forEach { dup ->
                             Text("• $dup", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -287,7 +287,7 @@ fun WordContributionForm(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
-            Text(Strings.get("form_linguistic_metadata", lang), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TealAccent)
+            Text(Strings.get("form_linguistic_metadata", lang), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(8.dp))
 
             // Part of Speech Selector
@@ -430,7 +430,7 @@ fun SentenceContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(Strings.get("form_sentence_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_sentence_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -565,7 +565,7 @@ fun VoiceRecordingContributionForm(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
-            Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
+            Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Text(
                 text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
                 fontSize = 11.sp,
@@ -750,7 +750,7 @@ fun StoryContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(Strings.get("form_story_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_story_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -828,7 +828,7 @@ fun KnowledgeContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(Strings.get("form_cultural_knowledge", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
+            Text(Strings.get("form_cultural_knowledge", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -933,7 +933,7 @@ fun ImageContributionForm(
             Button(onClick={picker.launch("image/*")}) { Text(if(imagePath.isEmpty()) "Select image" else "Change image") }
             if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription=Strings.get("content_selected_cultural_object", lang),modifier=Modifier.fillMaxWidth().height(180.dp))
             if(imageError.isNotEmpty()) Text(imageError,color=MaterialTheme.colorScheme.error)
-            Text(Strings.get("form_image_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_image_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
