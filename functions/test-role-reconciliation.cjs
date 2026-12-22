@@ -64,7 +64,7 @@ test('missing profile, invalid profile role, and invalid expected role fail safe
   await assert.rejects(reconcileRoleState({ ...missing, uid: 'target', expectedRole: 'VALIDATOR' }), /no Firestore profile/);
   const invalid = fixture();
   invalid.profile.role = 'ROOT';
-  await assert.rejects(reconcileRoleState({ ...invalid, uid: 'target', expectedRole: 'VALIDATOR', apply: true }), /profile role is invalid/);
+  await assert.rejects(reconcileRoleState({ ...invalid, uid: 'target', expectedRole: 'VALIDATOR', apply: true }), /Firestore role is invalid/);
   const valid = fixture();
   await assert.rejects(reconcileRoleState({ ...valid, uid: 'target', expectedRole: 'ROOT', apply: true }), /valid --expected-role/);
 });
