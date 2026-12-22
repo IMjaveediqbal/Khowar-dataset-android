@@ -78,28 +78,22 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
 @Composable
 fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, lang: AppLanguage, reviewQueueCount: Int, role: com.example.data.model.UserRole?) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
-        val items = buildList {
-            add(Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home))
-            add(Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search))
-            if (com.example.security.RbacPolicy.can(role, com.example.security.RbacPermission.CONTRIBUTE_DATA)) {
-                add(Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline))
-            }
-            if (com.example.security.RbacPolicy.can(role, com.example.security.RbacPermission.VALIDATE_COMMUNITY)) {
-                add(Triple(AppScreen.VALIDATE, Strings.get("nav_validate", lang), Icons.Default.VerifiedUser))
-            }
-            add(Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart))
-            if (com.example.security.RbacPolicy.can(role, com.example.security.RbacPermission.ACCESS_RESEARCH_HUB)) {
-                add(Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code))
-            }
-            add(Triple(AppScreen.PROFILE, "Profile", Icons.Default.Person))
-        }
+        // Keep primary navigation predictable. Privileged workspaces remain reachable
+        // from authorized contextual entry points and are still guarded by MainActivity.
+        val items = listOf(
+            Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home),
+            Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search),
+            Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline),
+            Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
+            Triple(AppScreen.PROFILE, Strings.get("nav_profile", lang), Icons.Default.Person)
+        )
         items.forEach { (screen, label, icon) ->
             val selected = currentScreen == screen
             NavigationBarItem(selected = selected, onClick = { onNavigate(screen) }, icon = {
                 BadgedBox(badge = { if (screen == AppScreen.VALIDATE && reviewQueueCount > 0) Badge(containerColor = AmberAccent) { Text(reviewQueueCount.toString(), color = Navy900, fontWeight = FontWeight.Bold) } }) {
-                    Icon(icon, contentDescription = label, tint = if (selected) TealAccent else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }, label = { Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(indicatorColor = Navy700.copy(alpha = 0.4f)))
+            }, label = { Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer))
         }
     }
 }
