@@ -131,3 +131,15 @@ If a role-change operation reports a synchronization failure:
 6. Require the target to refresh their ID token or sign in again, then verify the effective role.
 
 Promotion must also be blocked when either the Auth custom claims or Firestore profile indicates that a mandatory password change is pending.
+
+
+## Mandatory password-change completion
+
+A managed account must complete the following sequence before privileged access is enabled:
+
+1. Reauthenticate with the current temporary password when the Firebase client requires a recent sign-in.
+2. Change the password using the Firebase Authentication client SDK.
+3. Sign out and sign in again using the new password. The fresh ID token must have an authentication time after Firebase's token-revocation boundary.
+4. Call the `completeManagedPasswordChange` callable using that fresh authenticated session.
+
+The callable checks the trusted Firebase Auth `tokensValidAfterTime` value against the account's `provisionedAt` timestamp and checks the signed ID token's `auth_time`. It does not rely on `passwordUpdatedAt`, which is not a documented property of the Admin SDK `UserRecord`. The Firestore profile and Auth custom claim are cleared only after those checks pass. If one cross-service write fails, retry the callable; the profile/audit operation is idempotent and the remaining pending claim continues to deny privileged access.
