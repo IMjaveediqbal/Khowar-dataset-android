@@ -8,6 +8,45 @@ const auth = getAuth();
 const db = getFirestore();
 const options = { enforceAppCheck: true, maxInstances: 10 };
 
+type PasswordLookup = {
+  users?: Array<{ localId?: string; passwordUpdatedAt?: number | string }>;
+};
+
+/** Identity Toolkit exposes passwordUpdatedAt; Admin SDK UserRecord does not. */
+async function passwordUpdatedAtForRequest(request: any, uid: string): Promise<number> {
+  const apiKey = String(request.data?.firebaseApiKey ?? "").trim();
+  if (!apiKey || apiKey.length > 256) {
+    throw new HttpsError("invalid-argument", "Firebase Web API key is required to verify the password update.");
+  }
+
+  const authorization = request.rawRequest?.headers?.authorization;
+  const match = typeof authorization === "string" ? authorization.match(/^Bearer\s+(.+)$/i) : null;
+  if (!match?.[1]) throw new HttpsError("unauthenticated", "Sign in again before completing account setup.");
+
+  const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const baseUrl = emulatorHost
+    ? `http://${emulatorHost}/identitytoolkit.googleapis.com/v1`
+    : "https://identitytoolkit.googleapis.com/v1";
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: match[1] })
+    });
+  } catch {
+    throw new HttpsError("unavailable", "Could not verify the password update. Try again.");
+  }
+  if (!response.ok) {
+    throw new HttpsError("unauthenticated", "Your sign-in session could not be verified. Sign in again.");
+  }
+
+  const result = await response.json() as PasswordLookup;
+  const user = result.users?.find(item => item.localId === uid);
+  const updatedAt = Number(user?.passwordUpdatedAt ?? 0);
+  return Number.isFinite(updatedAt) ? updatedAt : 0;
+}
+
 /**
  * Complete the mandatory password change for legacy/bootstrap-created accounts.
  * The user must change the password, then sign in again with the new password.
@@ -35,19 +74,14 @@ export const completeManagedPasswordChange = onCall(options, async request => {
   if (!profilePending && !claimPending) return { ok: true, required: false };
 
   const provisionedAt = Number(profile.provisionedAt ?? 0);
-  // UserRecord does not expose passwordUpdatedAt. Firebase updates
-  // tokensValidAfterTime when a major account change (including a password
-  // update) revokes existing refresh tokens. Require a new sign-in after
-  // that revocation so an old temporary-password session cannot complete setup.
-  const tokensValidAfterAt = Date.parse(account.tokensValidAfterTime ?? "");
+  const passwordUpdatedAt = await passwordUpdatedAtForRequest(request, uid);
   const authTimeSeconds = Number(request.auth?.token?.auth_time ?? 0);
   const authTimeMs = authTimeSeconds * 1000;
-
   if (
     !Number.isFinite(provisionedAt) || provisionedAt <= 0 ||
-    !Number.isFinite(tokensValidAfterAt) || tokensValidAfterAt <= provisionedAt ||
+    !passwordUpdatedAt || passwordUpdatedAt <= provisionedAt ||
     !Number.isFinite(authTimeSeconds) || authTimeSeconds <= 0 ||
-    authTimeMs < tokensValidAfterAt - 1000
+    authTimeMs < passwordUpdatedAt - 1000
   ) {
     throw new HttpsError(
       "failed-precondition",
@@ -62,9 +96,6 @@ export const completeManagedPasswordChange = onCall(options, async request => {
     if (!current.exists || currentData.managedAccount !== true) {
       throw new HttpsError("failed-precondition", "Managed account profile is missing; contact KDA support.");
     }
-
-    // Make retries idempotent if the profile write succeeds but the Auth claim
-    // update fails. A completed profile is not audited a second time.
     const alreadyCompleted =
       currentData.mustChangePassword === false &&
       Number(currentData.passwordChangedAt ?? 0) > 0;
