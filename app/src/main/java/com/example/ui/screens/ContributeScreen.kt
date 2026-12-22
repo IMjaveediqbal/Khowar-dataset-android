@@ -180,7 +180,7 @@ fun WordContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("1. Lexical Entry", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_word_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
             Spacer(modifier = Modifier.height(10.dp))
 
             // Khowar Word
@@ -430,7 +430,7 @@ fun SentenceContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Parallel Sentence Submission", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_sentence_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -565,7 +565,7 @@ fun VoiceRecordingContributionForm(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             if (permissionDenied) Text("Microphone permission is needed to record audio.", color=MaterialTheme.colorScheme.error)
-            Text("Speech Corpus Voice Recording", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
+            Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
             Text(
                 text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
                 fontSize = 11.sp,
@@ -586,15 +586,15 @@ fun VoiceRecordingContributionForm(
                     modifier = Modifier.padding(20.dp)
                 ) {
                     if (isRecording) {
-                        Text("RECORDING IN PROGRESS...", color = CoralAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(Strings.get("form_recording_active", lang), color = CoralAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(String.format("%.1fs", elapsedDisplay), fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
                     } else if (recordedAudioPath != null) {
-                        Text("Audio Captured Successfully", color = EmeraldGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(Strings.get("form_recording_complete", lang), color = EmeraldGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(String.format("%.1f seconds", recordedDurationSec), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     } else {
-                        Text("Tap microphone below to record speech clip", fontSize = 12.sp, color = Color.LightGray)
+                        Text(Strings.get("form_record_voice_hint", lang), fontSize = 12.sp, color = Color.LightGray)
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -654,7 +654,7 @@ fun VoiceRecordingContributionForm(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Retake")
+                                Text(Strings.get("form_retake", lang))
                             }
                         }
                     }
@@ -723,7 +723,7 @@ fun VoiceRecordingContributionForm(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text("Submit Voice Recording to Validation Queue", fontWeight = FontWeight.Bold)
+                Text(Strings.get("form_submit_voice", lang), fontWeight = FontWeight.Bold)
             }
         }
     }
