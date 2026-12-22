@@ -116,3 +116,18 @@ temporary mismatch is deliberately fail-closed by the rules. If the Firestore tr
 fails after the claim update, do not grant access through a client or weaken the rules.
 Reconcile both trusted records through an authorized operator, record the repair in the audit
 log, and only then allow sign-in. Never commit service-account keys or credentials.
+
+
+## Role-change failure recovery
+
+Firebase Auth custom claims and Firestore profile documents do not share a cross-service transaction. During the Firebase transition, a partial role update can therefore leave the two trusted records inconsistent. KDA deliberately fails closed: a mismatched role claim/profile must not grant privileged access.
+
+If a role-change operation reports a synchronization failure:
+1. Do not retry blindly and do not weaken Firestore or Storage rules.
+2. An authorized operator must inspect the target Auth custom claims, Firestore profile, and corresponding role-change audit event.
+3. Confirm the intended role change with the authorized actor and its recorded reason.
+4. Reconcile the Auth claim and Firestore profile to the same role using a trusted Admin SDK environment.
+5. Record the repair as a separate immutable audit event, including operator, target, previous values, final role, reason, and timestamp.
+6. Require the target to refresh their ID token or sign in again, then verify the effective role.
+
+Promotion must also be blocked when either the Auth custom claims or Firestore profile indicates that a mandatory password change is pending.
