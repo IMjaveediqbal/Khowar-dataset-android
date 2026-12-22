@@ -721,17 +721,17 @@ fun RecordDetailDialog(
                 when (record) {
                     is LexiconEntry -> {
                         item {
-                            DetailField("Khowar Word", record.khowarWord, isPrimary = true)
-                            DetailField("Transliteration", "/${record.transliteration}/")
-                            DetailField("English Meaning", record.englishMeaning)
-                            DetailField("Urdu Meaning", record.urduMeaning)
-                            DetailField("Part of Speech", record.partOfSpeech.name)
-                            DetailField("Dialect", record.dialectId)
-                            DetailField("Region", record.regionId)
-                            DetailField("Source / Provenance", record.source)
-                            DetailField("License", record.licenseId)
-                            DetailField("Status", record.status.name)
-                            DetailField("Citation Key", "KhowarDataset:${record.id.take(8)}")
+                            DetailField(Strings.get("detail_khowar_word", lang), record.khowarWord, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_transliteration", lang), "/${record.transliteration}/", lang = lang)
+                            DetailField(Strings.get("detail_english_meaning", lang), record.englishMeaning, lang = lang)
+                            DetailField(Strings.get("detail_urdu_meaning", lang), record.urduMeaning, lang = lang)
+                            DetailField(Strings.get("detail_part_of_speech", lang), record.partOfSpeech.name, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
+                            DetailField(Strings.get("detail_region", lang), record.regionId, lang = lang)
+                            DetailField(Strings.get("detail_source", lang), record.source, lang = lang)
+                            DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
+                            DetailField(Strings.get("detail_status", lang), record.status.name, lang = lang)
+                            DetailField(Strings.get("detail_citation_key", lang), "KhowarDataset:${record.id.take(8, lang = lang)}")
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -747,13 +747,13 @@ fun RecordDetailDialog(
                     }
                     is SentenceEntry -> {
                         item {
-                            DetailField("Khowar Text", record.khowarText, isPrimary = true)
-                            DetailField("Transliteration", record.transliteration)
-                            DetailField("English Translation", record.englishTranslation)
+                            DetailField(Strings.get("detail_khowar_text", lang), record.khowarText, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_transliteration", lang), record.transliteration, lang = lang)
+                            DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
                             DetailField("Urdu Translation", record.urduTranslation)
-                            DetailField("Dialect", record.dialectId)
-                            DetailField("Context", record.context)
-                            DetailField("License", record.licenseId)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
+                            DetailField(Strings.get("detail_context", lang), record.context, lang = lang)
+                            DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -769,13 +769,13 @@ fun RecordDetailDialog(
                     }
                     is SpeechRecording -> {
                         item {
-                            DetailField("Speaker ID", record.speakerPublicId)
-                            DetailField("Age Group / Gender", "${record.speakerAgeGroup} • ${record.speakerGender}")
-                            DetailField("Duration", String.format("%.2f seconds", record.durationSeconds))
-                            DetailField("Transcript", record.transcriptKhowar, isPrimary = true)
-                            DetailField("English Translation", record.englishTranslation)
-                            DetailField("Dialect", record.dialectId)
-                            DetailField("License", record.licenseId)
+                            DetailField(Strings.get("detail_speaker_id", lang), record.speakerPublicId, lang = lang)
+                            DetailField(Strings.get("detail_age_gender", lang), "${record.speakerAgeGroup} • ${record.speakerGender}", lang = lang)
+                            DetailField(Strings.get("detail_duration", lang), String.format("%.2f %s", record.durationSeconds, Strings.get("detail_seconds", lang, lang = lang)))
+                            DetailField(Strings.get("detail_transcript", lang), record.transcriptKhowar, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
+                            DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -785,27 +785,27 @@ fun RecordDetailDialog(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Report Issue", fontSize = 11.sp)
+                                Text(Strings.get("explore_report_issue", lang), fontSize = 11.sp)
                             }
                         }
                     }
                     is StoryEntry -> {
                         item {
-                            DetailField("Title", record.title, isPrimary = true)
-                            DetailField("Category", record.category.name)
-                            DetailField("Khowar Text", record.khowarText)
-                            DetailField("English Translation", record.englishTranslation)
-                            DetailField("Author / Speaker", record.authorOrSpeaker)
-                            DetailField("Dialect", record.dialectId)
+                            DetailField(Strings.get("detail_title", lang), record.title, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_category", lang), record.category.name, lang = lang)
+                            DetailField(Strings.get("detail_khowar_text", lang), record.khowarText, lang = lang)
+                            DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
+                            DetailField(Strings.get("detail_author_speaker", lang), record.authorOrSpeaker, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
                         }
                     }
                     is KnowledgeEntry -> {
                         item {
-                            DetailField("Title", record.title, isPrimary = true)
-                            DetailField("Category", record.type.name)
-                            DetailField("Khowar Content", record.khowarContent)
-                            DetailField("Explanation", record.explanation)
-                            DetailField("Dialect", record.dialectId)
+                            DetailField(Strings.get("detail_title", lang), record.title, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_category", lang), record.type.name, lang = lang)
+                            DetailField(Strings.get("detail_khowar_content", lang), record.khowarContent, lang = lang)
+                            DetailField(Strings.get("detail_explanation", lang), record.explanation, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
                         }
                     }
                 }
@@ -815,11 +815,11 @@ fun RecordDetailDialog(
 }
 
 @Composable
-fun DetailField(label: String, value: String, isPrimary: Boolean = false) {
+fun DetailField(label: String, value: String, lang: AppLanguage = AppLanguage.ENGLISH, isPrimary: Boolean = false) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
         Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            text = value.ifEmpty { "Not specified" },
+            text = value.ifEmpty { Strings.get("report_not_specified", lang) },
             fontSize = if (isPrimary) 18.sp else 13.sp,
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface
