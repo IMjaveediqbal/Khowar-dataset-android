@@ -228,7 +228,8 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
             items(operations.filter { it.state != "SYNCED" }.take(10), key = { it.key }) { operation ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        Text(Strings.get("sync_operation", lang).replace("{collection}", operation.collection).replace("{state}", operation.state), style = MaterialTheme.typography.labelMedium)
+                        val stateLabel = Strings.get("sync_state_${operation.state.lowercase()}", lang).let { if (it.startsWith("sync_state_")) operation.state else it }
+                        Text(Strings.get("sync_operation", lang).replace("{collection}", operation.collection).replace("{state}", stateLabel), style = MaterialTheme.typography.labelMedium)
                         if (operation.error.isNotBlank()) Text(operation.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
