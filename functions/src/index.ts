@@ -136,16 +136,47 @@ export const setUserRole = onCall(options, async request => {
   if (!roles.includes(next) || reason.length < 5 || reason.length > 1000) throw new HttpsError("invalid-argument", "Valid role and reason required.");
   const target = request.data?.targetUid ? await auth.getUser(String(request.data.targetUid)) : await auth.getUserByEmail(String(request.data?.targetEmail ?? ""));
   if (target.uid === uid) throw new HttpsError("permission-denied", "Cannot change your own role.");
-  const previous = await roleOf(target.uid);
+  if (target.disabled || !target.email || !target.emailVerified) {
+    throw new HttpsError("failed-precondition", "Role changes require an enabled account with a verified email.");
+  }
+
+  const ref = db.collection("users").doc(target.uid);
+  const profile = await ref.get();
+  if (!profile.exists) throw new HttpsError("failed-precondition", "Target must complete Contributor profile setup before role promotion.");
+  const previousValue = profile.data()?.role;
+  if (typeof previousValue !== "string" || !roles.includes(previousValue as Role)) {
+    throw new HttpsError("failed-precondition", "Target profile has an invalid role; reconcile the account before changing access.");
+  }
+  const previous = previousValue as Role;
+  const claimedRole = target.customClaims?.role;
+  if (claimedRole !== undefined &&
+      (typeof claimedRole !== "string" || !roles.includes(claimedRole as Role) || claimedRole !== previous)) {
+    throw new HttpsError("failed-precondition", "Target Auth role claim and profile do not match; reconcile the account first.");
+  }
+  if (profile.data()?.mustChangePassword === true) {
+    throw new HttpsError("failed-precondition", "Target must complete the required password change before role promotion.");
+  }
   if (!canChangeRole(actor, previous, next)) throw new HttpsError("permission-denied", "Cannot modify this account or assign this role.");
+
+  const now = Date.now();
   await db.runTransaction(async tx => {
-    const ref = db.collection("users").doc(target.uid);
     const snap = await tx.get(ref);
-    if (!canChangeRole(actor, (snap.data()?.role ?? previous) as Role, next)) throw new HttpsError("permission-denied", "Target role changed; refresh first.");
-    tx.set(ref, { role: next, roleUpdatedBy: uid, roleUpdatedAt: Date.now() }, { merge: true });
-    tx.set(db.collection("auditLogs").doc(), { action: "ROLE_CHANGED", actorUid: uid, targetUid: target.uid, previousRole: previous, newRole: next, reason, createdAt: Date.now() });
+    const currentRole = snap.data()?.role;
+    if (!snap.exists || currentRole !== previous) {
+      throw new HttpsError("failed-precondition", "Target profile changed; refresh and reconcile before retrying.");
+    }
+    if (!canChangeRole(actor, currentRole as Role, next)) {
+      throw new HttpsError("permission-denied", "Cannot modify this account or assign this role.");
+    }
+    tx.set(ref, { role: next, roleUpdatedBy: uid, roleUpdatedAt: now }, { merge: true });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "ROLE_CHANGED", actorUid: uid, targetUid: target.uid,
+      previousRole: previous, newRole: next, reason, createdAt: now
+    });
   });
-  await auth.setCustomUserClaims(target.uid, { ...target.customClaims, role: next });
+  // If this Auth update fails, the role mismatch intentionally blocks privileged access
+  // until an authorized operator reconciles the Auth claim and Firestore profile.
+  await auth.setCustomUserClaims(target.uid, { ...(target.customClaims ?? {}), role: next });
   return { ok: true, role: next };
 });
 export const submitDataset = onCall(options, async request => {
