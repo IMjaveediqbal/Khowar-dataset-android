@@ -435,7 +435,7 @@ fun SentenceItemCard(entry: SentenceEntry, lang: AppLanguage = AppLanguage.ENGLI
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("PARALLEL SENTENCE", fontSize = 9.sp, color = EmeraldGreen, fontWeight = FontWeight.Bold)
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -500,7 +500,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, lang: App
                         color = AmberAccent
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -592,7 +592,7 @@ fun StoryItemCard(entry: StoryEntry, lang: AppLanguage = AppLanguage.ENGLISH, on
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -643,7 +643,7 @@ fun KnowledgeItemCard(entry: KnowledgeEntry, lang: AppLanguage = AppLanguage.ENG
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
