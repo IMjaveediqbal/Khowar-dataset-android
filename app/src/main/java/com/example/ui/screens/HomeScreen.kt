@@ -43,9 +43,9 @@ fun HomeScreen(
     val images by remember(uid) { viewModel.repository.getUserContributionsImages(uid) }.collectAsState(initial = emptyList())
     val syncOperations by viewModel.syncOperations.collectAsState()
 
-    val total = allStatuses.count { it != RecordStatus.ARCHIVED }
     val allStatuses = lexicon.map { it.status } + sentences.map { it.status } + speech.map { it.status } +
         stories.map { it.status } + knowledge.map { it.status } + images.map { it.status }
+    val total = allStatuses.count { it != RecordStatus.ARCHIVED }
     val approved = allStatuses.count { it == RecordStatus.APPROVED }
     val inReview = allStatuses.count { it == RecordStatus.SUBMITTED || it == RecordStatus.UNDER_REVIEW }
     val drafts = allStatuses.count { it == RecordStatus.DRAFT || it == RecordStatus.CHANGES_REQUESTED }
