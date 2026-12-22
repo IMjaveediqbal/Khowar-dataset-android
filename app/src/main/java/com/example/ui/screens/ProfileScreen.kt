@@ -31,6 +31,10 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     val user by viewModel.currentUser.collectAsState()
     val operations by viewModel.syncOperations.collectAsState()
     val stats by viewModel.statistics.collectAsState()
+    val pendingSyncCount = operations.count { it.state == "PENDING" }
+    val uploadingSyncCount = operations.count { it.state == "UPLOADING" }
+    val failedSyncCount = operations.count { it.state == "FAILED" }
+    val syncedCount = operations.count { it.state == "SYNCED" }
     var email by rememberSaveable(user?.id) { mutableStateOf(user?.email.orEmpty()) }
     var name by rememberSaveable(user?.id) { mutableStateOf(user?.displayName.orEmpty()) }
     var username by rememberSaveable(user?.id) { mutableStateOf(user?.username.orEmpty()) }
@@ -186,16 +190,23 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (operations.isEmpty()) Icon(Icons.Default.CloudDone, contentDescription = null) else Icon(Icons.Default.CloudOff, contentDescription = null)
+                            if (pendingSyncCount + uploadingSyncCount + failedSyncCount == 0) Icon(Icons.Default.CloudDone, contentDescription = null) else Icon(Icons.Default.CloudOff, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text("Upload & sync", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
-                        Text(if (operations.isEmpty()) "No pending local uploads." else "${operations.size} upload operation(s) are being tracked on this device.", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (pendingSyncCount + uploadingSyncCount + failedSyncCount == 0) "All local contributions are synced."
+                            else "$pendingSyncCount waiting · $uploadingSyncCount uploading · $failedSyncCount failed",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (failedSyncCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text("$syncedCount operations successfully synced on this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Local audio is retained; sync status changes only after the server accepts the record.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { viewModel.retrySync() }) { Text("Sync / retry uploads") }
                     }
                 }
             }
-            items(operations.take(10), key = { it.key }) { operation ->
+            items(operations.filter { it.state != "SYNCED" }.take(10), key = { it.key }) { operation ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text("${operation.collection} · ${operation.state}", style = MaterialTheme.typography.labelMedium)
