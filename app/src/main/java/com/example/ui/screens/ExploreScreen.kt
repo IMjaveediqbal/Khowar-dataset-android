@@ -808,7 +808,7 @@ fun DetailField(label: String, value: String, isPrimary: Boolean = false) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
         Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            text = value.ifEmpty { Strings.get("report_not_specified", lang) },
+            text = value.ifEmpty { "Not specified" },
             fontSize = if (isPrimary) 18.sp else 13.sp,
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface
