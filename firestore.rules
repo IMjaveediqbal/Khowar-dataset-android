@@ -17,7 +17,7 @@ service cloud.firestore {
       allow write: if false;
     }
     match /auditLogs/{id} {
-      allow read: if role() in ['AUDITOR','EXPERT','DATA_STEWARD','ADMIN','SUPER_ADMIN'];
+      allow read: if role() in ['AUDITOR','ADMIN','SUPER_ADMIN'];
       allow write: if false;
     }
     match /dataset_versions/{id} { allow read: if role() in ['EXPERT','RESEARCHER','DATA_STEWARD','ADMIN','SUPER_ADMIN']; allow write: if false; }
