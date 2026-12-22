@@ -10,7 +10,7 @@ before(async()=>{
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
  env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
- for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['researcher','RESEARCHER'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['admin-candidate','CONTRIBUTOR']]){
+ for(const [uid,role] of [['contributor','CONTRIBUTOR'],['reader','CONTRIBUTOR'],['validator','VALIDATOR'],['expert','EXPERT'],['researcher','RESEARCHER'],['moderator','MODERATOR'],['admin','ADMIN'],['super','SUPER_ADMIN'],['auditor','AUDITOR'],['admin-candidate','CONTRIBUTOR']]){
   await auth.createUser({uid,email:uid+'@test.invalid',emailVerified:true});await db.collection('users').doc(uid).set({role,displayName:uid});
  }
 });
@@ -237,4 +237,36 @@ test('password-change token claim blocks Firestore and Storage reviewer access',
  const pendingStorage=env.authenticatedContext('validator',{role:'VALIDATOR',mustChangePassword:true}).storage();
  await assertFails(getDoc(doc(pendingDb,'auditLogs','protected')));
  await assertFails(getBytes(storageRef(pendingStorage,'speech/contributor/pending-clip')));
+});
+
+test('audit logs are restricted to auditors and top-level administrators',async()=>{
+ const auditorDb=env.authenticatedContext('auditor',{role:'AUDITOR'}).firestore();
+ const adminDb=env.authenticatedContext('admin',{role:'ADMIN'}).firestore();
+ const expertDb=env.authenticatedContext('expert',{role:'EXPERT'}).firestore();
+ const moderatorDb=env.authenticatedContext('moderator',{role:'MODERATOR'}).firestore();
+ await db.doc('auditLogs/permission-check').set({action:'TEST'});
+ await assertSucceeds(getDoc(doc(auditorDb,'auditLogs','permission-check')));
+ await assertSucceeds(getDoc(doc(adminDb,'auditLogs','permission-check')));
+ await assertFails(getDoc(doc(expertDb,'auditLogs','permission-check')));
+ await assertFails(getDoc(doc(moderatorDb,'auditLogs','permission-check')));
+});
+test('researchers can read only approved research-ready or released media',async()=>{
+ const ownerStorage=env.authenticatedContext('contributor').storage();
+ const researcherStorage=env.authenticatedContext('researcher',{role:'RESEARCHER'}).storage();
+ await uploadBytes(storageRef(ownerStorage,'speech/contributor/raw-research-clip'),new Uint8Array([7,8,9]),{contentType:'audio/mp4'});
+ await db.doc('speech/raw-research-clip').set({ownerUid:'contributor',consentGranted:true,status:'SUBMITTED',dataStage:'RAW'});
+ await assertFails(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await db.doc('speech/raw-research-clip').update({status:'APPROVED',dataStage:'RESEARCH_READY'});
+ await assertSucceeds(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await db.doc('speech/raw-research-clip').update({dataStage:'QUALITY_CHECKED'});
+ await assertFails(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await db.doc('speech/raw-research-clip').update({dataStage:'RELEASED'});
+ await assertSucceeds(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+});
+test('role promotion rejects targets with a pending password change in Auth claims',async()=>{
+ await auth.createUser({uid:'claim-pending-target',email:'claim-pending-target@test.invalid',emailVerified:true});
+ await db.doc('users/claim-pending-target').set({role:'CONTRIBUTOR',mustChangePassword:false});
+ await auth.setCustomUserClaims('claim-pending-target',{role:'CONTRIBUTOR',mustChangePassword:true});
+ await assert.rejects(call('setUserRole','super',{targetUid:'claim-pending-target',role:'VALIDATOR',reason:'Auth password state boundary'}),{code:'failed-precondition'});
+ assert.equal((await db.doc('users/claim-pending-target').get()).data().role,'CONTRIBUTOR');
 });
