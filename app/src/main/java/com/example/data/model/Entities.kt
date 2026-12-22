@@ -42,10 +42,10 @@ object RbacPolicy {
         UserRole.VISITOR to setOf(Permission.READ_PUBLIC_DATASET),
         UserRole.CONTRIBUTOR to setOf(Permission.READ_PUBLIC_DATASET, Permission.CREATE_CONTRIBUTION, Permission.EDIT_OWN_DRAFT, Permission.SUBMIT_FOR_REVIEW),
         UserRole.VALIDATOR to setOf(Permission.READ_PUBLIC_DATASET, Permission.CREATE_CONTRIBUTION, Permission.EDIT_OWN_DRAFT, Permission.SUBMIT_FOR_REVIEW, Permission.VALIDATE_COMMUNITY),
-        UserRole.EXPERT to setOf(Permission.READ_PUBLIC_DATASET, Permission.VALIDATE_COMMUNITY, Permission.EXPERT_VERIFY, Permission.EXPORT_RESEARCH_DATA, Permission.VIEW_AUDIT_LOGS),
-        UserRole.RESEARCHER to setOf(Permission.READ_PUBLIC_DATASET, Permission.EXPORT_RESEARCH_DATA, Permission.GENERATE_API_KEYS),
-        UserRole.MODERATOR to setOf(Permission.READ_PUBLIC_DATASET, Permission.MANAGE_MODERATION),
-        UserRole.DATA_STEWARD to setOf(Permission.READ_PUBLIC_DATASET, Permission.VALIDATE_COMMUNITY, Permission.MANAGE_METADATA, Permission.MANAGE_DATA_STEWARDSHIP, Permission.EXPERT_VERIFY, Permission.EXPORT_RESEARCH_DATA, Permission.VIEW_AUDIT_LOGS),
+        UserRole.EXPERT to setOf(Permission.READ_PUBLIC_DATASET, Permission.CREATE_CONTRIBUTION, Permission.EDIT_OWN_DRAFT, Permission.SUBMIT_FOR_REVIEW, Permission.VALIDATE_COMMUNITY, Permission.EXPERT_VERIFY),
+        UserRole.RESEARCHER to setOf(Permission.READ_PUBLIC_DATASET, Permission.CREATE_CONTRIBUTION, Permission.EDIT_OWN_DRAFT, Permission.SUBMIT_FOR_REVIEW, Permission.EXPORT_RESEARCH_DATA, Permission.GENERATE_API_KEYS),
+        UserRole.MODERATOR to setOf(Permission.READ_PUBLIC_DATASET, Permission.CREATE_CONTRIBUTION, Permission.EDIT_OWN_DRAFT, Permission.SUBMIT_FOR_REVIEW, Permission.MANAGE_MODERATION),
+        UserRole.DATA_STEWARD to setOf(Permission.READ_PUBLIC_DATASET, Permission.MANAGE_METADATA, Permission.MANAGE_DATA_STEWARDSHIP),
         UserRole.AUDITOR to setOf(Permission.READ_PUBLIC_DATASET, Permission.VIEW_AUDIT_LOGS),
         UserRole.ADMIN to Permission.values().toSet() - Permission.MANAGE_SYSTEM,
         UserRole.SUPER_ADMIN to Permission.values().toSet()
@@ -55,7 +55,8 @@ object RbacPolicy {
     fun can(role: UserRole, permission: Permission): Boolean = permission in permissionsFor(role)
 
     fun canAssignRole(actor: UserRole, target: UserRole): Boolean = when (actor) {
-        UserRole.SUPER_ADMIN, UserRole.ADMIN -> target != UserRole.SUPER_ADMIN
+        UserRole.SUPER_ADMIN -> target != UserRole.SUPER_ADMIN && target != UserRole.VISITOR
+        UserRole.ADMIN -> target != UserRole.ADMIN && target != UserRole.SUPER_ADMIN && target != UserRole.VISITOR
         else -> false
     }
 

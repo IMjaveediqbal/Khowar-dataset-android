@@ -4,15 +4,28 @@ service firebase.storage {
     function owns(uid) { return request.auth != null && request.auth.uid == uid; }
     function reviewerProfile(profile) {
       // A provisioned account holds no role until its temporary password is replaced.
-      return profile.role in ['VALIDATOR','EXPERT','RESEARCHER','DATA_STEWARD','ADMIN','SUPER_ADMIN'] && profile.get('mustChangePassword', false) != true;
+      return profile.get('role', '') in ['VALIDATOR','EXPERT','DATA_STEWARD','ADMIN','SUPER_ADMIN'] && request.auth.token.get('role', profile.get('role', '')) == profile.get('role', '') && profile.get('mustChangePassword', false) != true && request.auth.token.get('mustChangePassword', false) != true;
     }
     function reviewer() {
       return request.auth != null && reviewerProfile(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
     }
+    function researcher() {
+      let profile = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+      return request.auth != null
+        && profile.get('role', '') == 'RESEARCHER'
+        && request.auth.token.get('role', profile.get('role', '')) == profile.get('role', '')
+        && profile.get('mustChangePassword', false) != true
+        && request.auth.token.get('mustChangePassword', false) != true;
+    }
     match /{collection}/{uid}/{id} {
       function datasetExists() { return firestore.exists(/databases/(default)/documents/$(collection)/$(id)); }
       function active() { return datasetExists() && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true; }
-      allow read: if collection in ['speech','images'] && (owns(uid) || (reviewer() && active()));
+      function researchReady() {
+        return active()
+          && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.status == 'APPROVED'
+          && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.dataStage in ['RESEARCH_READY','RELEASED'];
+      }
+      allow read: if collection in ['speech','images'] && (owns(uid) || (reviewer() && active()) || (researcher() && researchReady()));
       // Upload retry allowed only before metadata exists; reviewed media is immutable.
       allow create, update: if owns(uid) && !datasetExists() && (
         (collection == 'speech' && request.resource.size > 0 && request.resource.size < 100 * 1024 * 1024 && request.resource.contentType == 'audio/mp4') ||
