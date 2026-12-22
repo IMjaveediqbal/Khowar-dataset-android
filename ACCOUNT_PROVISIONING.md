@@ -55,3 +55,64 @@ Contributor progression (for example Level 0, Level 1, Level 2) is separate from
 - The canonical backend is the target authority for identity, roles, permissions, and audit. Firebase Functions/custom claims remain transitional until the migration gates pass.
 - The separate Admin Panel web application owns administrator-facing user search, promotion, demotion, audit, and dataset-governance interfaces.
 - The Admin Panel calls shared trusted backend functions; it does not write roles, custom claims, audit records, or protected dataset state directly.
+
+## Initial Super Admin bootstrap
+
+The first SUPER_ADMIN is established only by a trusted operator using the Firebase Admin SDK.
+There is intentionally no callable endpoint, public registration option, Android screen, or
+ordinary Admin Panel action that can grant SUPER_ADMIN.
+
+1. Register the intended person through the normal public flow and verify their email.
+2. Confirm the account is enabled and its existing `users/{uid}` profile has role
+   `CONTRIBUTOR`.
+3. From a trusted operator environment with Application Default Credentials and narrowly
+   scoped Firebase Admin permissions, run a reviewed one-time script equivalent to:
+
+```ts
+const account = await auth.getUser(uid);
+const profileRef = db.collection("users").doc(uid);
+const profile = await profileRef.get();
+
+if (account.disabled || !account.emailVerified || !profile.exists ||
+    profile.data()?.role !== "CONTRIBUTOR") {
+  throw new Error("Bootstrap target is not an eligible verified contributor.");
+}
+
+// Auth is updated first. Until the profile update completes, the role mismatch
+// causes Firestore and Storage rules to deny privileged access.
+await auth.setCustomUserClaims(uid, {
+  ...(account.customClaims ?? {}),
+  role: "SUPER_ADMIN"
+});
+
+await db.runTransaction(async tx => {
+  const current = await tx.get(profileRef);
+  if (current.data()?.role !== "CONTRIBUTOR") {
+    throw new Error("Target role changed; stop and reconcile manually.");
+  }
+  const now = Date.now();
+  tx.set(profileRef, {
+    role: "SUPER_ADMIN",
+    roleUpdatedBy: "BOOTSTRAP",
+    roleUpdatedAt: now
+  }, { merge: true });
+  tx.set(db.collection("auditLogs").doc(), {
+    action: "INITIAL_SUPER_ADMIN_BOOTSTRAP",
+    actorUid: "BOOTSTRAP",
+    targetUid: uid,
+    previousRole: "CONTRIBUTOR",
+    newRole: "SUPER_ADMIN",
+    reason: "Controlled one-time bootstrap using a verified existing KDA account.",
+    createdAt: now
+  });
+});
+```
+
+4. Record the operation in the restricted operations log and have the target sign out and
+   sign in again to refresh the ID token.
+
+Auth custom claims and Firestore cannot participate in one cross-service transaction. The
+temporary mismatch is deliberately fail-closed by the rules. If the Firestore transaction
+fails after the claim update, do not grant access through a client or weaken the rules.
+Reconcile both trusted records through an authorized operator, record the repair in the audit
+log, and only then allow sign-in. Never commit service-account keys or credentials.
