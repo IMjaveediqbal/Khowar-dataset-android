@@ -186,6 +186,20 @@ object Strings {
         "consent_title" to "Contributor Consent & License Agreement",
         "consent_body" to "I confirm that I hold the rights or native linguistic knowledge to submit this data. I consent to its publication under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) for research, education, and language technology.",
         "consent_checkbox" to "I understand and agree to the open dataset license terms."
+
+        "stat_stories" to "Folklore & Stories",
+        "stat_knowledge" to "Cultural Knowledge",
+        "stats_dialect_title" to "Dialectal Diversity Distribution",
+        "stats_dialect_subtitle" to "Percentage representation across Khowar dialectal varieties",
+        "stats_no_dialects" to "No dialect records verified yet.",
+        "stats_dialect_entries" to "{count} entries ({percent}%)",
+        "stats_pipeline_title" to "Validation & Quality Pipeline Status",
+        "stats_validated" to "Human-Validated & Published:",
+        "stats_pending_review" to "Pending Peer-Review in Queue:",
+        "stats_items" to "{count} items",
+        "stats_empty_title" to "Database is Currently Fresh",
+        "stats_empty_subtitle" to "As contributors submit and validators verify entries, real graphs and metrics will update live.",
+        "stats_add_first" to "Add First Contribution"
     )
 
     private val khw = mapOf(
@@ -367,6 +381,20 @@ object Strings {
         "consent_title" to "رضامندی اور لائسنس معاہدہ",
         "consent_body" to "آوا تصدیق کوروم کہ ہیا مواد مہ ذاتی یا ثقافتی علم شئے اور آوا کھوار تحفظو بچے ہیا مواد مفت اوپن لائسنسو تحت شائع کوریکو اجازت دوم۔",
         "consent_checkbox" to "آوا اوپن لائسنسو شرطین سورا متفق شوم۔"
+
+        "stat_stories" to "قصہ او کہانیاں",
+        "stat_knowledge" to "ثقافتی معلومات",
+        "stats_dialect_title" to "لہجوں کی تنوع کی تقسیم",
+        "stats_dialect_subtitle" to "کھوار کے مختلف لہجوں میں ریکارڈز کی فیصدی نمائندگی",
+        "stats_no_dialects" to "ابھی تک کسی لہجے کا تصدیق شدہ ریکارڈ موجود نہیں۔",
+        "stats_dialect_entries" to "{count} اندراجات ({percent}%)",
+        "stats_pipeline_title" to "تصدیق اور معیار کے مراحل",
+        "stats_validated" to "انسانی تصدیق کے بعد شائع شدہ:",
+        "stats_pending_review" to "قطار میں ہم مرتبہ جائزے کے منتظر:",
+        "stats_items" to "{count} آئٹمز",
+        "stats_empty_title" to "ڈیٹابیس ابھی ابتدائی مرحلے میں ہے",
+        "stats_empty_subtitle" to "معاونین کے مواد جمع کرنے اور تصدیق کے بعد حقیقی گراف اور اعداد و شمار یہاں ظاہر ہوں گے۔",
+        "stats_add_first" to "پہلا حصہ شامل کریں"
     )
 
     private val ur = mapOf(
@@ -548,6 +576,20 @@ object Strings {
         "consent_title" to "معاون کی رضامندی اور لائسنس کا معاہدہ",
         "consent_body" to "میں تصدیق کرتا/کرتی ہوں کہ یہ مواد درست ہے اور میں اسے کھوار زبان کے تحفظ اور تحقیقی استعمال کے لیے CC BY-SA 4.0 کے تحت شائع کرنے کی اجازت دیتا/دیتی ہوں۔",
         "consent_checkbox" to "میں شرائط و ضوابط سے اتفاق کرتا ہوں۔"
+
+        "stat_stories" to "قصہ او کہانیاں",
+        "stat_knowledge" to "ثقافتی معلومات",
+        "stats_dialect_title" to "کھوار لہجانو تنوعو تقسیم",
+        "stats_dialect_subtitle" to "کھوارو مختلف لہجانو ریکارڈو فیصدی نمائندگی",
+        "stats_no_dialects" to "ہنیسو تان لہجو تصدیق شدہ ریکارڈ نو شئے۔",
+        "stats_dialect_entries" to "{count} ریکارڈ ({percent}%)",
+        "stats_pipeline_title" to "تصدیق او معیارو مرحلہ",
+        "stats_validated" to "انسانی تصدیق بعد شائع شدہ:",
+        "stats_pending_review" to "قطار میں جائزہ انتظار کوری شئے:",
+        "stats_items" to "{count} مواد",
+        "stats_empty_title" to "ڈیٹابیس ہنیسو ابتدائی مرحلہ شئے",
+        "stats_empty_subtitle" to "معاونین مواد داخل کورن او تصدیق بوون بعد حقیقی گراف او اعداد و شمار ہیا ظاہر بونی۔",
+        "stats_add_first" to "پہلا مواد شامل کوریت"
     )
 
     fun get(key: String, language: AppLanguage): String {
