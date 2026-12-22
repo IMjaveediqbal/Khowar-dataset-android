@@ -76,16 +76,16 @@ fun StatsScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     StatMetricBox(
                         label = Strings.get("stat_total_words", lang),
-                        value = stats.totalWords.toString(),
+                        number = stats.totalWords.toString(),
                         icon = Icons.Default.MenuBook,
-                        accent = TealAccent,
+                        color = TealAccent,
                         modifier = Modifier.weight(1f)
                     )
                     StatMetricBox(
                         label = Strings.get("stat_total_sentences", lang),
-                        value = stats.totalSentences.toString(),
+                        number = stats.totalSentences.toString(),
                         icon = Icons.Default.FormatQuote,
-                        accent = EmeraldGreen,
+                        color = EmeraldGreen,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -93,16 +93,16 @@ fun StatsScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     StatMetricBox(
                         label = Strings.get("stat_speech_hours", lang),
-                        value = String.format("%.2f hrs", stats.totalSpeechHours),
+                        number = String.format("%.2f hrs", stats.totalSpeechHours),
                         icon = Icons.Default.Mic,
-                        accent = AmberAccent,
+                        color = AmberAccent,
                         modifier = Modifier.weight(1f)
                     )
                     StatMetricBox(
                         label = Strings.get("stat_contributors", lang),
-                        value = stats.totalContributors.toString(),
+                        number = stats.totalContributors.toString(),
                         icon = Icons.Default.Groups,
-                        accent = Color(0xFFC77DFF),
+                        color = Color(0xFFC77DFF),
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -110,16 +110,16 @@ fun StatsScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     StatMetricBox(
                         label = "Folklore & Stories",
-                        value = stats.totalStories.toString(),
+                        number = stats.totalStories.toString(),
                         icon = Icons.Default.AutoStories,
-                        accent = TealAccent,
+                        color = TealAccent,
                         modifier = Modifier.weight(1f)
                     )
                     StatMetricBox(
                         label = "Cultural Knowledge",
-                        value = stats.totalKnowledge.toString(),
+                        number = stats.totalKnowledge.toString(),
                         icon = Icons.Default.Psychology,
-                        accent = AmberAccent,
+                        color = AmberAccent,
                         modifier = Modifier.weight(1f)
                     )
                 }
