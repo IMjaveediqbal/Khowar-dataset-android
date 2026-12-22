@@ -72,7 +72,7 @@ fun HomeScreen(
                     onAction = { viewModel.navigateTo(AppScreen.PROFILE) }
                 )
             } else {
-                PersonalWelcomePanel(user = user!!, onProfile = { viewModel.navigateTo(AppScreen.PROFILE) })
+                PersonalWelcomePanel(user = user!!, lang = lang, onProfile = { viewModel.navigateTo(AppScreen.PROFILE) })
             }
         }
         if (user != null) {
@@ -164,7 +164,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun PersonalWelcomePanel(user: User, onProfile: () -> Unit) {
+private fun PersonalWelcomePanel(user: User, lang: com.example.ui.i18n.AppLanguage, onProfile: () -> Unit) {
     Surface(
         color = Color.Transparent,
         shape = RoundedCornerShape(26.dp),
@@ -181,7 +181,7 @@ private fun PersonalWelcomePanel(user: User, onProfile: () -> Unit) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(Strings.get("home_welcome_back", com.example.ui.i18n.AppLanguage.ENGLISH), color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelLarge)
+                Text(Strings.get("home_welcome_back", lang), color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelLarge)
                 Text(user.displayName.ifBlank { "Contributor" }, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(user.username.takeIf { it.isNotBlank() }?.let { "@$it" } ?: user.email, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodySmall)
             }
