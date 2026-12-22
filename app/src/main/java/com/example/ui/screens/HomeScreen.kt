@@ -187,7 +187,7 @@ private fun PersonalWelcomePanel(user: User, lang: com.example.ui.i18n.AppLangua
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(Strings.get("home_welcome_back", lang), color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelLarge)
-                Text(user.displayName.ifBlank { "Contributor" }, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(user.displayName.ifBlank { Strings.get("common_contributor", lang) }, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(user.username.takeIf { it.isNotBlank() }?.let { "@$it" } ?: user.email, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodySmall)
             }
             Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(26.dp))
@@ -419,7 +419,7 @@ fun DatasetAtAGlanceCard(
                     )
                 }
                 TextButton(onClick = onViewFullStats) {
-                    Text("Details →", fontSize = 12.sp, color = TealAccent, fontWeight = FontWeight.Bold)
+                    Text("${Strings.get("common_details", lang)} →", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
 
