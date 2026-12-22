@@ -545,7 +545,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, lang: App
                     ) {
                         Icon(
                             imageVector = if (isCurrentPlayingThis && isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
-                            contentDescription = "Play",
+                            contentDescription = Strings.get("explore_play", lang),
                             tint = TealAccent,
                             modifier = Modifier.size(28.dp)
                         )
@@ -701,7 +701,7 @@ fun RecordDetailDialog(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
+                            Icon(Icons.Default.Close, contentDescription = Strings.get("explore_close", lang))
                         }
                     }
                     Divider(modifier = Modifier.padding(vertical = 10.dp))
@@ -730,7 +730,7 @@ fun RecordDetailDialog(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Report Record (Inaccuracy/Copyright/Privacy)", fontSize = 11.sp)
+                                Text(Strings.get("explore_report_record", lang), fontSize = 11.sp)
                             }
                         }
                     }
@@ -752,7 +752,7 @@ fun RecordDetailDialog(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Report Issue", fontSize = 11.sp)
+                                Text(Strings.get("explore_report_issue", lang), fontSize = 11.sp)
                             }
                         }
                     }
@@ -808,7 +808,7 @@ fun DetailField(label: String, value: String, isPrimary: Boolean = false) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
         Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            text = value.ifEmpty { "Not specified" },
+            text = value.ifEmpty { Strings.get("report_not_specified", lang) },
             fontSize = if (isPrimary) 18.sp else 13.sp,
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface
@@ -823,6 +823,7 @@ fun ReportSubmissionDialog(
     viewModel: KhowarViewModel,
     onDismiss: () -> Unit
 ) {
+    val lang by viewModel.currentLanguage.collectAsState()
     var category by remember { mutableStateOf("INACCURATE_TRANSLATION") }
     var description by remember { mutableStateOf("") }
     val categories = listOf(
@@ -843,14 +844,14 @@ fun ReportSubmissionDialog(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "Submit Moderation Report",
+                    text = Strings.get("report_dialog_title", lang),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text("Report Category:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Strings.get("report_category", lang), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 categories.forEach { cat ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -861,7 +862,19 @@ fun ReportSubmissionDialog(
                     ) {
                         RadioButton(selected = category == cat, onClick = { category = cat })
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(cat.replace("_", " "), fontSize = 12.sp)
+                        Text(
+                            Strings.get(
+                                when (cat) {
+                                    "INACCURATE_TRANSLATION" -> "report_cat_inaccurate_translation"
+                                    "COPYRIGHT_VIOLATION" -> "report_cat_copyright_violation"
+                                    "PRIVACY_CONCERN" -> "report_cat_privacy_concern"
+                                    "OFFENSIVE_CONTENT" -> "report_cat_offensive_content"
+                                    else -> "report_cat_duplicate_entry"
+                                },
+                                lang
+                            ),
+                            fontSize = 12.sp
+                        )
                     }
                 }
 
@@ -870,8 +883,8 @@ fun ReportSubmissionDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Details & Explanation") },
-                    placeholder = { Text("Describe the issue for human moderators...") },
+                    label = { Text(Strings.get("report_details_label", lang)) },
+                    placeholder = { Text(Strings.get("report_details_hint", lang)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3
                 )
@@ -883,7 +896,7 @@ fun ReportSubmissionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel")
+                        Text(Strings.get("report_cancel", lang))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -893,7 +906,7 @@ fun ReportSubmissionDialog(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = CoralAccent)
                     ) {
-                        Text("Submit Report", fontWeight = FontWeight.Bold)
+                        Text(Strings.get("report_submit", lang), fontWeight = FontWeight.Bold)
                     }
                 }
             }
