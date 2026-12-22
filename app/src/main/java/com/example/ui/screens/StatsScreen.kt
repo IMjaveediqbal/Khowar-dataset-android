@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.RecordStatus
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatMetricBox
 import com.example.ui.i18n.Strings
@@ -33,6 +34,21 @@ fun StatsScreen(
     val words by viewModel.approvedLexicon.collectAsState()
     val sentences by viewModel.approvedSentences.collectAsState()
     val speech by viewModel.approvedSpeech.collectAsState()
+    val user by viewModel.currentUser.collectAsState()
+    val uid = user?.id.orEmpty()
+    val personalLexicon by remember(uid) { viewModel.repository.getUserContributionsLexicon(uid) }.collectAsState(initial = emptyList())
+    val personalSentences by remember(uid) { viewModel.repository.getUserContributionsSentences(uid) }.collectAsState(initial = emptyList())
+    val personalSpeech by remember(uid) { viewModel.repository.getUserContributionsSpeech(uid) }.collectAsState(initial = emptyList())
+    val personalStories by remember(uid) { viewModel.repository.getUserContributionsStories(uid) }.collectAsState(initial = emptyList())
+    val personalKnowledge by remember(uid) { viewModel.repository.getUserContributionsKnowledge(uid) }.collectAsState(initial = emptyList())
+    val personalImages by remember(uid) { viewModel.repository.getUserContributionsImages(uid) }.collectAsState(initial = emptyList())
+    val personalStatuses = personalLexicon.map { it.status } + personalSentences.map { it.status } +
+        personalSpeech.map { it.status } + personalStories.map { it.status } +
+        personalKnowledge.map { it.status } + personalImages.map { it.status }
+    val personalTotal = personalStatuses.count { it != RecordStatus.ARCHIVED }
+    val personalApproved = personalStatuses.count { it == RecordStatus.APPROVED }
+    val personalReview = personalStatuses.count { it == RecordStatus.SUBMITTED || it == RecordStatus.UNDER_REVIEW }
+    val personalDrafts = personalStatuses.count { it == RecordStatus.DRAFT || it == RecordStatus.CHANGES_REQUESTED }
 
     // Real Dialect distribution calculation from Room DB
     val dialectCounts = remember(words, sentences, speech) {
@@ -70,7 +86,23 @@ fun StatsScreen(
             }
         }
 
-        // Metrics Grid
+        if (user != null) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(Strings.get("home_your_impact", lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        StatMetricBox(number = personalTotal.toString(), label = Strings.get("home_total", lang), icon = Icons.Default.Dataset, color = TealAccent, modifier = Modifier.weight(1f))
+                        StatMetricBox(number = personalApproved.toString(), label = Strings.get("home_approved", lang), icon = Icons.Default.Verified, color = EmeraldGreen, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        StatMetricBox(number = personalReview.toString(), label = Strings.get("home_in_review", lang), icon = Icons.Default.HourglassTop, color = AmberAccent, modifier = Modifier.weight(1f))
+                        StatMetricBox(number = personalDrafts.toString(), label = Strings.get("home_drafts", lang), icon = Icons.Default.EditNote, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        // Platform-wide metrics
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
