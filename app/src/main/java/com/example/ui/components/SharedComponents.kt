@@ -107,7 +107,7 @@ fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, 
         items.forEach { (screen, label, icon) ->
             val selected = currentScreen == screen
             NavigationBarItem(selected = selected, onClick = { onNavigate(screen) }, icon = {
-                BadgedBox(badge = { if (screen == AppScreen.PROFILE && reviewQueueCount > 0 && RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) Badge(containerColor = AmberAccent) { Text(reviewQueueCount.toString(), color = Navy900, fontWeight = FontWeight.Bold) } }) {
+                BadgedBox(badge = { if (screen == AppScreen.PROFILE && reviewQueueCount > 0 && RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) Badge(containerColor = MaterialTheme.colorScheme.tertiary) { Text(reviewQueueCount.toString(), color = MaterialTheme.colorScheme.onTertiary, fontWeight = FontWeight.Bold) } }) {
                     Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }, label = { Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer))
@@ -128,7 +128,7 @@ fun TrustBadgesRow(lang: AppLanguage) {
         badges.forEach { (icon, text) ->
             Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), shape = RoundedCornerShape(6.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)) {
-                    Icon(imageVector = icon, contentDescription = null, tint = TealAccent, modifier = Modifier.size(13.dp))
+                    Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(13.dp))
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(text = text, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 }
@@ -142,7 +142,7 @@ fun EmptyStateView(title: String, subtitle: String, icon: ImageVector = Icons.Ou
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(32.dp)) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))) {
-                Icon(imageVector = icon, contentDescription = null, tint = TealAccent, modifier = Modifier.size(32.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
@@ -150,7 +150,7 @@ fun EmptyStateView(title: String, subtitle: String, icon: ImageVector = Icons.Ou
             Text(text = subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (actionText != null && onAction != null) {
                 Spacer(modifier = Modifier.height(18.dp))
-                Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = TealAccent, contentColor = Navy900), shape = RoundedCornerShape(8.dp)) { Text(actionText, fontWeight = FontWeight.Bold) }
+                Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary), shape = RoundedCornerShape(8.dp)) { Text(actionText, fontWeight = FontWeight.Bold) }
             }
         }
     }
