@@ -42,7 +42,7 @@ fun HomeScreen(
     val images by remember(uid) { viewModel.repository.getUserContributionsImages(uid) }.collectAsState(initial = emptyList())
     val syncOperations by viewModel.syncOperations.collectAsState()
 
-    val total = lexicon.size + sentences.size + speech.size + stories.size + knowledge.size + images.size
+    val total = allStatuses.count { it != RecordStatus.ARCHIVED }
     val allStatuses = lexicon.map { it.status } + sentences.map { it.status } + speech.map { it.status } +
         stories.map { it.status } + knowledge.map { it.status } + images.map { it.status }
     val approved = allStatuses.count { it == RecordStatus.APPROVED }
@@ -55,7 +55,7 @@ fun HomeScreen(
         stories.forEach { add(HomeRecentItem(it.title, it.status, it.createdAt)) }
         knowledge.forEach { add(HomeRecentItem(it.title, it.status, it.createdAt)) }
         images.forEach { add(HomeRecentItem(it.title, it.status, it.createdAt)) }
-    }.sortedByDescending { it.createdAt }.take(4)
+    }.filter { it.status != RecordStatus.ARCHIVED }.sortedByDescending { it.createdAt }.take(4)
     val pendingSync = syncOperations.count { it.state in setOf("PENDING", "UPLOADING", "FAILED") }
 
     LazyColumn(
@@ -249,7 +249,16 @@ private fun RecentContributionRow(item: HomeRecentItem, lang: com.example.ui.i18
             Icon(Icons.Default.Article, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Text(item.title.ifBlank { "—" }, style = MaterialTheme.typography.bodyMedium, maxLines = 1, modifier = Modifier.weight(1f))
-            Text(item.status.name.replace('_', ' '), style = MaterialTheme.typography.labelSmall, color = statusColor)
+            val statusLabel = when (item.status) {
+                RecordStatus.APPROVED -> Strings.get("status_approved", lang)
+                RecordStatus.SUBMITTED -> Strings.get("status_submitted", lang)
+                RecordStatus.UNDER_REVIEW -> Strings.get("status_under_review", lang)
+                RecordStatus.DRAFT -> Strings.get("status_draft", lang)
+                RecordStatus.CHANGES_REQUESTED -> Strings.get("status_changes_requested", lang)
+                RecordStatus.REJECTED -> Strings.get("status_rejected", lang)
+                RecordStatus.ARCHIVED -> Strings.get("status_archived", lang)
+            }
+            Text(statusLabel, style = MaterialTheme.typography.labelSmall, color = statusColor)
         }
     }
 }
