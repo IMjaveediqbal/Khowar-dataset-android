@@ -223,7 +223,7 @@ fun WordContributionForm(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("AI Linguistic Suggestion (Draft)", fontSize = 10.sp, color = AmberAccent, fontWeight = FontWeight.Bold)
+                                Text(Strings.get("form_ai_suggestion", lang), fontSize = 10.sp, color = AmberAccent, fontWeight = FontWeight.Bold)
                             }
                             Text("Phonetic hint: /${ai.transliteration}/ • Suggested POS: ${ai.suggestedPos}", fontSize = 11.sp, color = Color.White)
                         }
@@ -234,7 +234,7 @@ fun WordContributionForm(
                                 isAiAssisted = true
                             }
                         ) {
-                            Text("Apply", color = TealAccent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(Strings.get("form_apply", lang), color = TealAccent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 }
@@ -253,12 +253,12 @@ fun WordContributionForm(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Similar records already found in database:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberAccent)
+                            Text(Strings.get("form_duplicate_warning", lang), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberAccent)
                         }
                         duplicates.forEach { dup ->
                             Text("• $dup", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface)
                         }
-                        Text("You may still submit if this represents a distinct dialectal variant or homonym.", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Strings.get("form_duplicate_note", lang), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -287,7 +287,7 @@ fun WordContributionForm(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
-            Text("2. Linguistic & Dialect Metadata", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TealAccent)
+            Text(Strings.get("form_linguistic_metadata", lang), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TealAccent)
             Spacer(modifier = Modifier.height(8.dp))
 
             // Part of Speech Selector
@@ -564,7 +564,7 @@ fun VoiceRecordingContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            if (permissionDenied) Text("Microphone permission is needed to record audio.", color=MaterialTheme.colorScheme.error)
+            if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
             Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
             Text(
                 text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
@@ -594,7 +594,7 @@ fun VoiceRecordingContributionForm(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(String.format("%.1f seconds", recordedDurationSec), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     } else {
-                        Text("Tap microphone below to record speech clip", fontSize = 12.sp, color = Color.LightGray)
+                        Text(Strings.get("form_record_hint", lang), fontSize = 12.sp, color = Color.LightGray)
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -612,7 +612,7 @@ fun VoiceRecordingContributionForm(
                                 shape = CircleShape,
                                 modifier = Modifier.size(60.dp)
                             ) {
-                                Icon(Icons.Default.Mic, contentDescription = "Record", tint = Color.White, modifier = Modifier.size(30.dp))
+                                Icon(Icons.Default.Mic, contentDescription = Strings.get("form_record", lang), tint = Color.White, modifier = Modifier.size(30.dp))
                             }
                         } else if (isRecording) {
                             Button(
@@ -623,7 +623,7 @@ fun VoiceRecordingContributionForm(
                                 shape = CircleShape,
                                 modifier = Modifier.size(60.dp)
                             ) {
-                                Icon(Icons.Default.Stop, contentDescription = "Stop", tint = Navy900, modifier = Modifier.size(30.dp))
+                                Icon(Icons.Default.Stop, contentDescription = Strings.get("form_stop", lang), tint = Navy900, modifier = Modifier.size(30.dp))
                             }
                         } else {
                             // Play & Retake Buttons
@@ -638,7 +638,7 @@ fun VoiceRecordingContributionForm(
                             ) {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
-                                    contentDescription = "Play",
+                                    contentDescription = Strings.get("form_play", lang),
                                     tint = TealAccent,
                                     modifier = Modifier.size(40.dp)
                                 )
@@ -654,7 +654,7 @@ fun VoiceRecordingContributionForm(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Retake")
+                                Text(Strings.get("form_retake", lang))
                             }
                         }
                     }
@@ -688,7 +688,7 @@ fun VoiceRecordingContributionForm(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = isNativeSpeaker, onCheckedChange = { isNativeSpeaker = it })
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Speaker is a native Khowar speaker", fontSize = 12.sp)
+                Text(Strings.get("form_native_speaker", lang), fontSize = 12.sp)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -750,7 +750,7 @@ fun StoryContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Story, Folklore & Oral Literature", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_story_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -828,7 +828,7 @@ fun KnowledgeContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Cultural Knowledge, Proverbs & Idioms", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
+            Text(Strings.get("form_cultural_knowledge", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
@@ -933,7 +933,7 @@ fun ImageContributionForm(
             Button(onClick={picker.launch("image/*")}) { Text(if(imagePath.isEmpty()) "Select image" else "Change image") }
             if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription="Selected cultural object",modifier=Modifier.fillMaxWidth().height(180.dp))
             if(imageError.isNotEmpty()) Text(imageError,color=MaterialTheme.colorScheme.error)
-            Text("Visual Artifact / Cultural Object Labeling", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_image_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
