@@ -215,3 +215,26 @@ test('managed password completion rejects unchanged temporary credentials',async
  await assert.rejects(completeManagedPasswordChange.run({auth:{uid:'password-pending',token:{}},data:{}}),{code:'failed-precondition'});
  assert.equal((await db.doc('users/password-pending').get()).data().mustChangePassword,true);
 });
+
+test('privileged claims without a matching profile fail closed',async()=>{
+ await auth.createUser({uid:'claim-only-admin',email:'claim-only-admin@test.invalid'});
+ await auth.setCustomUserClaims('claim-only-admin',{role:'ADMIN'});
+ const rbac=await call('getMyRbac','claim-only-admin',{});
+ assert.equal(rbac.role,'CONTRIBUTOR');
+ await assert.rejects(call('setUserRole','claim-only-admin',{targetUid:'reader',role:'VALIDATOR',reason:'Missing profile boundary'}),{code:'permission-denied'});
+});
+test('password-change claim blocks callable privileges even if profile flag is stale',async()=>{
+ await auth.createUser({uid:'claim-pending-admin',email:'claim-pending-admin@test.invalid'});
+ await auth.setCustomUserClaims('claim-pending-admin',{role:'ADMIN',mustChangePassword:true});
+ await db.doc('users/claim-pending-admin').set({role:'ADMIN',mustChangePassword:false});
+ await assert.rejects(call('setUserRole','claim-pending-admin',{targetUid:'reader',role:'VALIDATOR',reason:'Pending password boundary'}),{code:'failed-precondition'});
+});
+test('password-change token claim blocks Firestore and Storage reviewer access',async()=>{
+ const ownerStorage=env.authenticatedContext('contributor').storage();
+ await uploadBytes(storageRef(ownerStorage,'speech/contributor/pending-clip'),new Uint8Array([4,5,6]),{contentType:'audio/mp4'});
+ await db.doc('speech/pending-clip').set({ownerUid:'contributor',consentGranted:true});
+ const pendingDb=env.authenticatedContext('validator',{role:'VALIDATOR',mustChangePassword:true}).firestore();
+ const pendingStorage=env.authenticatedContext('validator',{role:'VALIDATOR',mustChangePassword:true}).storage();
+ await assertFails(getDoc(doc(pendingDb,'auditLogs','protected')));
+ await assertFails(getBytes(storageRef(pendingStorage,'speech/contributor/pending-clip')));
+});
