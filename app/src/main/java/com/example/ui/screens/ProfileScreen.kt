@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.repository.RbacRemoteService
 import com.example.security.RbacPolicy
 import com.example.security.RbacPermission
+import com.example.ui.i18n.Strings
 import com.example.ui.viewmodel.KhowarViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -30,6 +31,7 @@ import kotlinx.coroutines.tasks.await
 
 @Composable
 fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
+    val lang by viewModel.currentLanguage.collectAsState()
     val user by viewModel.currentUser.collectAsState()
     val operations by viewModel.syncOperations.collectAsState()
     val pendingSyncCount = operations.count { it.state == "PENDING" }
@@ -141,9 +143,9 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                 if (canValidate || canResearch) {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Specialist workspaces", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(Strings.get("profile_specialist_title", lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                "Additional tools appear here when your account is granted the required access.",
+                                Strings.get("profile_specialist_description", lang),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -151,13 +153,13 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                                 OutlinedButton(
                                     onClick = { viewModel.navigateTo(com.example.ui.viewmodel.AppScreen.VALIDATE) },
                                     modifier = Modifier.fillMaxWidth()
-                                ) { Text("Open validation workspace") }
+                                ) { Text(Strings.get("profile_open_validation", lang)) }
                             }
                             if (canResearch) {
                                 OutlinedButton(
                                     onClick = { viewModel.navigateTo(com.example.ui.viewmodel.AppScreen.RESEARCH) },
                                     modifier = Modifier.fillMaxWidth()
-                                ) { Text("Open research workspace") }
+                                ) { Text(Strings.get("profile_open_research", lang)) }
                             }
                         }
                     }
