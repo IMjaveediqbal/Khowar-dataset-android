@@ -284,6 +284,8 @@ object Strings {
         "report_submit" to "Submit Report",
         "explore_play" to "Play",
         "explore_close" to "Close",
+        "explore_record_metadata" to "Record metadata",
+        "explore_record_metadata" to "Record metadata",
         "report_not_specified" to "Not specified",
     )
 
@@ -844,6 +846,7 @@ object Strings {
         "report_submit" to "رپورٹ جمع کریں",
         "explore_play" to "چلائیں",
         "explore_close" to "بند کریں",
+        "explore_record_metadata" to "ریکارڈ کی تفصیلات",
         "report_not_specified" to "متعین نہیں",
     )
 
