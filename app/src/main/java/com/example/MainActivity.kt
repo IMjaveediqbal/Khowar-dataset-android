@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 viewModel.navigateTo(AppScreen.CONTRIBUTE)
             }
             BackHandler(enabled = currentScreen == AppScreen.SYNC_CENTER) {
-                viewModel.navigateTo(AppScreen.PROFILE)
+                viewModel.closeSyncCenter()
             }
 
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (currentLanguage.isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
