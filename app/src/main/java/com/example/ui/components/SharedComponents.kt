@@ -105,7 +105,7 @@ fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, 
             Triple(AppScreen.PROFILE, Strings.get("nav_profile", lang), Icons.Default.Person)
         )
         items.forEach { (screen, label, icon) ->
-            val selected = currentScreen == screen
+            val selected = currentScreen == screen || (screen == AppScreen.CONTRIBUTE && currentScreen == AppScreen.CONTRIBUTE_FORM)
             NavigationBarItem(selected = selected, onClick = { onNavigate(screen) }, icon = {
                 BadgedBox(badge = { if (screen == AppScreen.PROFILE && reviewQueueCount > 0 && RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) Badge(containerColor = MaterialTheme.colorScheme.tertiary) { Text(reviewQueueCount.toString(), color = MaterialTheme.colorScheme.onTertiary, fontWeight = FontWeight.Bold) } }) {
                     Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
