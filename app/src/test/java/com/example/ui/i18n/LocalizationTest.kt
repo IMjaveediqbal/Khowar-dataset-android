@@ -37,6 +37,7 @@ class LocalizationTest {
             assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
             assertNotEquals(key, Strings.get(key, AppLanguage.URDU))
             assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+            assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
         }
     }
 
