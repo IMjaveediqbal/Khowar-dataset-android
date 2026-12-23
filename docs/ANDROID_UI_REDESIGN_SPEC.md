@@ -59,6 +59,7 @@ Show distinct and accurately sourced states: local draft, queued, uploading, syn
 ## Multilingual and RTL requirements
 
 - All user-facing strings must be localizable; avoid new hardcoded UI copy.
+- Sync Center copy is translated in English and Urdu; Khowar falls back to English for these new labels until contributor-verified Khowar wording is added.
 - English LTR, Urdu RTL, and Khowar script direction must be verified with real strings.
 - Mirror directional icons/layout where appropriate, but do not mirror media controls or language-specific content incorrectly.
 - Test mixed-script labels, numbers, timestamps, email addresses, and form fields.
