@@ -97,7 +97,8 @@ class MainActivity : ComponentActivity() {
                     return
                 }
                 val allowed = when (target) {
-                    AppScreen.CONTRIBUTE, AppScreen.CONTRIBUTE_FORM -> RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)
+                    // Signed-out users may open Contribute: it shows the sign-in prompt, not the workspace.
+                    AppScreen.CONTRIBUTE, AppScreen.CONTRIBUTE_FORM -> currentUser == null || RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)
                     AppScreen.VALIDATE -> RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)
                     AppScreen.RESEARCH -> RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)
                     else -> true
@@ -133,8 +134,9 @@ class MainActivity : ComponentActivity() {
                                 when (screen) {
                                     AppScreen.HOME -> HomeScreen(viewModel = viewModel)
                                     AppScreen.EXPLORE -> ExploreScreen(viewModel = viewModel)
-                                    AppScreen.CONTRIBUTE -> if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-hub-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
-                                    AppScreen.CONTRIBUTE_FORM -> if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-form-${currentUser?.id}") { ContributeScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
+                                    // With no signed-in user, ContributeScreen renders only its localized sign-in prompt.
+                                    AppScreen.CONTRIBUTE -> if (currentUser == null) ContributeScreen(viewModel = viewModel) else if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-hub-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
+                                    AppScreen.CONTRIBUTE_FORM -> if (currentUser == null) ContributeScreen(viewModel = viewModel) else if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-form-${currentUser?.id}") { ContributeScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
                                     AppScreen.VALIDATE -> if (RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) ValidateScreen(viewModel = viewModel) else RbacDeniedScreen("Validation restricted", "A Validator, Expert, Admin or Super Admin role is required.")
                                     AppScreen.STATS -> StatsScreen(viewModel = viewModel)
                                     AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Admin or Super Admin access is required.")
