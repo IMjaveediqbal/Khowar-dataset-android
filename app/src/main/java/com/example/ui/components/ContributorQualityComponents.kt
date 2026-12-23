@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -26,9 +27,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
@@ -48,6 +51,12 @@ private val contributorActions = listOf(
     ContributorAction(ContributeTab.KNOWLEDGE, "contribute_knowledge", Icons.Default.Psychology),
     ContributorAction(ContributeTab.IMAGE, "contribute_image", Icons.Default.Image)
 )
+
+/**
+ * Two items side by side, or one per row when very large text on a narrow screen would
+ * otherwise split words mid-line (e.g. 200% font on a 320dp phone).
+ */
+private fun itemsPerRow(maxWidth: Dp, fontScale: Float): Int = if (maxWidth.value / fontScale < 200f) 1 else 2
 
 @Composable
 fun ContributorQualityHeader(
@@ -74,9 +83,18 @@ fun ContributorQualityHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                QualityMiniMetric(Strings.get("home_in_review", lang), pendingCount, Modifier.weight(1f))
-                QualityMiniMetric(Strings.get("home_approved", lang), approvedCount, Modifier.weight(1f))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (itemsPerRow(maxWidth, LocalDensity.current.fontScale) == 2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        QualityMiniMetric(Strings.get("home_in_review", lang), pendingCount, Modifier.weight(1f))
+                        QualityMiniMetric(Strings.get("home_approved", lang), approvedCount, Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        QualityMiniMetric(Strings.get("home_in_review", lang), pendingCount, Modifier.fillMaxWidth())
+                        QualityMiniMetric(Strings.get("home_approved", lang), approvedCount, Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
     }
@@ -107,21 +125,24 @@ fun ContributorActionGrid(
 ) {
     // Six fixed actions: plain rows rather than a lazy grid, so cards size to their content
     // at large font scales and scroll with the parent list instead of inside a fixed box.
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        contributorActions.chunked(2).forEach { rowActions ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                rowActions.forEach { action ->
-                    ContributorActionCard(
-                        action = action,
-                        lang = lang,
-                        onActionSelected = onActionSelected,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val perRow = itemsPerRow(maxWidth, LocalDensity.current.fontScale)
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            contributorActions.chunked(perRow).forEach { rowActions ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    rowActions.forEach { action ->
+                        ContributorActionCard(
+                            action = action,
+                            lang = lang,
+                            onActionSelected = onActionSelected,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                    if (rowActions.size < perRow) Spacer(Modifier.weight(1f))
                 }
-                if (rowActions.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
