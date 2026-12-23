@@ -2,6 +2,17 @@
 
 Android app for community contributions of Khowar words, sentences, speech, stories, cultural knowledge and images. Kotlin/Compose UI, Room local storage, and transitional Firebase Authentication/Firestore/Storage/callable Functions.
 
+## Repository
+
+This project is maintained in the canonical GitHub repository: [IMjaveediqbal/Khowar-dataset-android](https://github.com/IMjaveediqbal/Khowar-dataset-android).
+
+Clone the repository with:
+
+```bash
+git clone https://github.com/IMjaveediqbal/Khowar-dataset-android.git
+cd Khowar-dataset-android
+```
+
 ## Development
 
 1. Install JDK 21 (required for Robolectric tests targeting Android 16), Android SDK Platform 36 and Build Tools 36.0.0. Set `ANDROID_HOME` or `sdk.dir` in untracked `local.properties`.
