@@ -113,17 +113,17 @@ fun HomeScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     QuickActionCard(Strings.get("home_add_word", lang), Icons.Default.MenuBook, Modifier.weight(1f)) {
                         viewModel.setContributeTab(ContributeTab.WORD)
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE)
+                        viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
                     }
                     QuickActionCard(Strings.get("home_record_voice", lang), Icons.Default.Mic, Modifier.weight(1f)) {
                         viewModel.setContributeTab(ContributeTab.VOICE)
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE)
+                        viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     QuickActionCard(Strings.get("btn_add_sentence", lang), Icons.Default.ShortText, Modifier.weight(1f)) {
                         viewModel.setContributeTab(ContributeTab.SENTENCE)
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE)
+                        viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
                     }
                     QuickActionCard(Strings.get("home_all_types", lang), Icons.Default.AddCircleOutline, Modifier.weight(1f)) {
                         viewModel.navigateTo(AppScreen.CONTRIBUTE)
