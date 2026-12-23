@@ -7,11 +7,10 @@ import android.net.NetworkCapabilities
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -89,14 +87,17 @@ private fun syncStateLabel(state: String, lang: com.example.ui.i18n.AppLanguage)
     return if (translated == key) state else translated
 }
 
-private fun collectionLabel(collection: String): String = when (collection.lowercase(Locale.ROOT)) {
-    "lexicon" -> "Words"
-    "sentences" -> "Sentences"
-    "speech" -> "Voice recordings"
-    "stories" -> "Stories"
-    "knowledge" -> "Cultural knowledge"
-    "images" -> "Images"
-    else -> collection.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+private fun collectionLabel(collection: String, lang: com.example.ui.i18n.AppLanguage): String {
+    val key = when (collection.lowercase(Locale.ROOT)) {
+        "lexicon" -> "sync_collection_words"
+        "sentences" -> "sync_collection_sentences"
+        "speech" -> "sync_collection_voice"
+        "stories" -> "sync_collection_stories"
+        "knowledge" -> "sync_collection_knowledge"
+        "images" -> "sync_collection_images"
+        else -> return collection.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+    }
+    return Strings.get(key, lang)
 }
 
 @Composable
@@ -168,7 +169,7 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                             SyncMetric(Strings.get("sync_count_synced", lang), synced, Modifier.weight(1f), MaterialTheme.colorScheme.primary)
-                            SyncMetric("Total operations", operations.size, Modifier.weight(1f))
+                            SyncMetric(Strings.get("sync_total_operations", lang), operations.size, Modifier.weight(1f))
                         }
                         HorizontalDivider()
                         Text(
@@ -188,7 +189,7 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
-                        Spacer(Modifier.height(0.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(Strings.get("sync_retry_failed", lang))
                     }
                     if (!online && pending + failed > 0) {
@@ -208,7 +209,7 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                 }
             } else {
                 item {
-                    Text("Upload history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(Strings.get("sync_upload_history", lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 items(operations.sortedByDescending { it.updatedAt }, key = { it.key }) { operation ->
                     SyncOperationCard(operation = operation, lang = lang, dateFormat = dateTime)
@@ -246,7 +247,7 @@ private fun SyncOperationCard(
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(collectionLabel(operation.collection) + " · " + syncStateLabel(state, lang), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = statusColor)
+            Text(collectionLabel(operation.collection, lang) + " · " + syncStateLabel(state, lang), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = statusColor)
             Text(Strings.get("sync_operation_record", lang).replace("{id}", operation.recordId.take(12)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(Strings.get("sync_operation_updated", lang).replace("{time}", dateFormat.format(Date(operation.updatedAt))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (operation.error.isNotBlank()) {
