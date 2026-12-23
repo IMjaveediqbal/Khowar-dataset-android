@@ -28,6 +28,21 @@ class SyncFailurePolicyTest {
     }
 
     @Test
+    fun appCheckOrTokenFailureIsRetried() {
+        // enforceAppCheck and expired ID tokens both surface as UNAUTHENTICATED.
+        assertFalse(SyncFailurePolicy.isPermanent("UNAUTHENTICATED"))
+        assertFalse(SyncFailurePolicy.isPermanent("UNAVAILABLE"))
+        assertFalse(SyncFailurePolicy.isPermanent("DEADLINE_EXCEEDED"))
+    }
+
+    @Test
+    fun serverRejectionsNeedUserAction() {
+        assertTrue(SyncFailurePolicy.isPermanent("INVALID_ARGUMENT"))
+        assertTrue(SyncFailurePolicy.isPermanent("PERMISSION_DENIED"))
+        assertTrue(SyncFailurePolicy.isPermanent("FAILED_PRECONDITION"))
+    }
+
+    @Test
     fun ioFailureRetriesUntilAttemptLimit() {
         val result = SyncFailurePolicy.classify(IOException("Connection timed out"))
         assertFalse(result.permanent)
