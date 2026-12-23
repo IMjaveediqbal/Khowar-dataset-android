@@ -56,7 +56,7 @@ fun ContributeScreen(
             Spacer(Modifier.height(14.dp))
             Text(Strings.get("contribute_signin_required", lang), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { viewModel.navigateTo(AppScreen.PROFILE) }) { Text(Strings.get("contribute_signin", lang)) }
+            Button(onClick = { viewModel.openAuth() }) { Text(Strings.get("contribute_signin", lang)) }
         }
         return
     }

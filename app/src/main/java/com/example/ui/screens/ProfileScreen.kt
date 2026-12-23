@@ -21,6 +21,7 @@ import com.example.data.repository.RbacRemoteService
 import com.example.security.RbacPolicy
 import com.example.security.RbacPermission
 import com.example.ui.i18n.Strings
+import com.example.ui.viewmodel.AuthMode
 import com.example.ui.viewmodel.KhowarViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
@@ -38,16 +39,14 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     val uploadingSyncCount = operations.count { it.state == "UPLOADING" }
     val failedSyncCount = operations.count { it.state == "FAILED" }
     val syncedCount = operations.count { it.state == "SYNCED" }
-    var email by rememberSaveable(user?.id) { mutableStateOf(user?.email.orEmpty()) }
     var name by rememberSaveable(user?.id) { mutableStateOf(user?.displayName.orEmpty()) }
     var username by rememberSaveable(user?.id) { mutableStateOf(user?.username.orEmpty()) }
     var region by rememberSaveable(user?.id) { mutableStateOf(user?.region.orEmpty()) }
     var bio by rememberSaveable(user?.id) { mutableStateOf(user?.bio.orEmpty()) }
-    var password by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var create by rememberSaveable { mutableStateOf(false) }
     var confirmWithdrawal by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     var mustChangePassword by remember(user?.id) { mutableStateOf(false) }
     var passwordChangeBusy by remember { mutableStateOf(false) }
     var passwordChangeError by remember { mutableStateOf<String?>(null) }
@@ -92,25 +91,18 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
         if (user == null) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Person, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (create) Strings.get("profile_create", lang) else Strings.get("profile_signin", lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(Strings.get("profile_signin", lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
-                        Text(if (create) Strings.get("profile_role_note", lang) else Strings.get("profile_signin_note", lang), style = MaterialTheme.typography.bodySmall)
+                        Text(Strings.get("profile_signin_note", lang), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { viewModel.openAuth(AuthMode.SIGN_IN) }, modifier = Modifier.fillMaxWidth()) { Text(Strings.get("contribute_signin", lang)) }
+                        OutlinedButton(onClick = { viewModel.openAuth(AuthMode.SIGN_UP) }, modifier = Modifier.fillMaxWidth()) { Text(Strings.get("profile_create_account", lang)) }
                     }
                 }
             }
-            item { OutlinedTextField(email, { email = it }, label = { Text(Strings.get("common_email", lang)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(password, { password = it }, label = { Text(Strings.get("common_password", lang)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()) }
-            if (create) item { OutlinedTextField(name, { name = it.take(100) }, label = { Text(Strings.get("profile_display_name", lang)) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-            item {
-                Button(onClick = { viewModel.authenticate(email.trim(), password, create, name.trim()); password = "" }, enabled = email.trim().isNotEmpty() && password.isNotEmpty() && (!create || (password.length >= 8 && name.trim().length >= 2)), modifier = Modifier.fillMaxWidth()) {
-                    Text(if (create) Strings.get("profile_create_account", lang) else Strings.get("profile_signin", lang))
-                }
-            }
-            item { TextButton(onClick = { create = !create }, modifier = Modifier.fillMaxWidth()) { Text(if (create) Strings.get("profile_already_signin", lang) else Strings.get("profile_new_account", lang)) } }
         } else {
             val initials = user!!.displayName.trim().split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "K" }
             val profileNeedsCompletion = user!!.username.isBlank() || user!!.region.isBlank() || user!!.displayName.isBlank()
@@ -236,8 +228,25 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                 }
             }
             item { OutlinedButton(onClick = { confirmWithdrawal = true }, modifier = Modifier.fillMaxWidth()) { Text(Strings.get("profile_withdraw", lang)) } }
-            item { TextButton(onClick = { viewModel.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(Strings.get("common_signout", lang)) } }
+            item { TextButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth()) { Text(Strings.get("common_signout", lang)) } }
         }
+    }
+
+    if (confirmSignOut) {
+        // The states DatasetSyncWorker still uploads (CloudDao.pending); these stay on the device.
+        val waitingUploads = operations.count { it.state in setOf("PENDING", "QUEUED", "UPLOADING", "FAILED") }
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text(Strings.get("signout_title", lang)) },
+            text = {
+                Text(
+                    if (waitingUploads > 0) Strings.get("signout_pending", lang).replace("{count}", waitingUploads.toString())
+                    else Strings.get("signout_message", lang)
+                )
+            },
+            confirmButton = { TextButton(onClick = { confirmSignOut = false; viewModel.signOut() }) { Text(Strings.get("common_signout", lang)) } },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(Strings.get("common_cancel", lang)) } }
+        )
     }
 
     if (confirmWithdrawal) {

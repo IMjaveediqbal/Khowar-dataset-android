@@ -74,7 +74,7 @@ fun HomeScreen(
                     title = Strings.get("home_guest_title", lang),
                     subtitle = Strings.get("home_guest_subtitle", lang),
                     action = Strings.get("home_sign_in", lang),
-                    onAction = { viewModel.navigateTo(AppScreen.PROFILE) }
+                    onAction = { viewModel.openAuth() }
                 )
             } else {
                 PersonalWelcomePanel(user = user!!, lang = lang, onProfile = { viewModel.navigateTo(AppScreen.PROFILE) })

@@ -113,15 +113,20 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = currentScreen == AppScreen.SYNC_CENTER) {
                 viewModel.closeSyncCenter()
             }
+            BackHandler(enabled = currentScreen == AppScreen.AUTH) {
+                viewModel.closeAuth()
+            }
+            // The sign-in page is full screen: no header, bottom navigation or Community button.
+            val showChrome = currentScreen != AppScreen.AUTH
 
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (currentLanguage.isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 KhowarDatasetTheme(darkTheme = isDark) {
                     Box(Modifier.fillMaxSize()) {
                         Scaffold(
-                            topBar = { AppHeader(viewModel = viewModel) },
-                            bottomBar = { AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
+                            topBar = { if (showChrome) AppHeader(viewModel = viewModel) },
+                            bottomBar = { if (showChrome) AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
                             floatingActionButton = {
-                                ExtendedFloatingActionButton(
+                                if (showChrome) ExtendedFloatingActionButton(
                                     onClick = {
                                         if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar("Change your temporary password before using Community.") }
                                         else CommunityUiState.show()
@@ -146,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                     AppScreen.DOCS -> DocsScreen(viewModel = viewModel)
                                     AppScreen.PROFILE -> ProfileScreen(viewModel = viewModel)
                                     AppScreen.SYNC_CENTER -> SyncCenterScreen(viewModel = viewModel)
+                                    AppScreen.AUTH -> AuthScreen(viewModel = viewModel)
                                 }
                             }
                         }
