@@ -103,7 +103,7 @@ fun HomeScreen(
                     title = Strings.get("home_sync_title", lang),
                     pendingLabel = Strings.get("home_sync_pending", lang),
                     syncedLabel = Strings.get("home_all_synced", lang),
-                    onClick = { viewModel.navigateTo(AppScreen.SYNC_CENTER) }
+                    onClick = { viewModel.openSyncCenter(AppScreen.HOME) }
                 )
             }
         }
