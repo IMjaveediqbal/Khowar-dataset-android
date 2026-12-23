@@ -227,7 +227,18 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         repository.setCurrentUser(user)
         DatasetSyncWorker.syncNow(getApplication())
     }
+    private var syncCenterReturnScreen: AppScreen = AppScreen.PROFILE
+
     fun retrySync() { DatasetSyncWorker.syncNow(getApplication()) }
+
+    fun openSyncCenter(from: AppScreen) {
+        syncCenterReturnScreen = from
+        _currentScreen.value = AppScreen.SYNC_CENTER
+    }
+
+    fun closeSyncCenter() {
+        _currentScreen.value = syncCenterReturnScreen
+    }
 
     fun navigateTo(screen: AppScreen) {
         _currentScreen.value = screen
