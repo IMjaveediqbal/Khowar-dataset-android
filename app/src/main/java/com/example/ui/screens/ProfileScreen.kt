@@ -221,6 +221,7 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                         )
                         Text(Strings.get("sync_synced_count", lang).replace("{count}", syncedCount.toString()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(Strings.get("sync_retention", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = { viewModel.navigateTo(com.example.ui.viewmodel.AppScreen.SYNC_CENTER) }, modifier = Modifier.fillMaxWidth()) { Text(Strings.get("sync_center_open", lang)) }
                         TextButton(onClick = { viewModel.retrySync() }) { Text(Strings.get("sync_retry", lang)) }
                     }
                 }
