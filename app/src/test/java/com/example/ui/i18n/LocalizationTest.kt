@@ -31,6 +31,16 @@ class LocalizationTest {
     }
 
     @Test
+    fun syncCenterStringsAreAvailableAndKhowarUsesEnglishFallback() {
+        val keys = listOf("sync_center_title", "sync_network_offline", "sync_retry_failed", "sync_state_synced", "sync_collection_voice")
+        keys.forEach { key ->
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
+            assertNotEquals(key, Strings.get(key, AppLanguage.URDU))
+            assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+        }
+    }
+
+    @Test
     fun missingKeysFallBackToEnglishThenKey() {
         assertEquals("Add a word", Strings.get("home_add_word", AppLanguage.ENGLISH))
         assertEquals("no_such_key", Strings.get("no_such_key", AppLanguage.KHOWAR))
