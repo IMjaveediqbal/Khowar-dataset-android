@@ -28,6 +28,7 @@ enum class AppScreen {
     HOME,
     EXPLORE,
     CONTRIBUTE,
+    CONTRIBUTE_FORM,
     VALIDATE,
     STATS,
     RESEARCH,
