@@ -41,7 +41,7 @@ Base: `main` (kept untouched)
 - Explore: searchable public dataset with filters and detail views.
 - Contribute: contributor overview hub with personal pending/approved metrics and six existing contribution entry points. Selecting an entry opens a dedicated contribution-form route; system Back returns to the hub, while the five-item bottom navigation continues to highlight Contribute. All form routes remain guarded by trusted `CONTRIBUTE_DATA` permission.
 - Statistics: personal metrics first, dataset-wide context second.
-- Account: identity, optional professional profile, language, theme, accessibility, security, storage, sync, and sign-out.
+- Account: identity, optional professional profile, language, theme, accessibility, security, storage, and sign-out. A dedicated Sync Center is reachable from Account and shows live connectivity, owner-scoped outbox states, retry availability, operation history, and local-file safety guidance.
 
 ## Sync Center
 
@@ -91,6 +91,7 @@ Use centralized Material 3 color schemes and semantic tokens rather than screen-
 - [ ] Contributor cannot self-select or self-grant privileged roles.
 - [ ] Offline drafts, audio files, retries, and conflict handling remain safe.
 - [ ] Loading, empty, error, offline, and permission-denied states are designed.
+- [ ] Sync Center displays only the signed-in user's outbox, distinguishes queued/uploading/failed/conflict/synced states, and never deletes the local source file.
 - [ ] Screenshots captured for visual review before merge.
 
 ## Implementation order
@@ -98,7 +99,7 @@ Use centralized Material 3 color schemes and semantic tokens rather than screen-
 1. Inventory current Compose navigation, theme usage, string coverage, DAO ownership/status queries, and sync state transitions.
 2. Introduce reusable design tokens/components without changing behavior.
 3. Redesign Home and account entry points.
-4. Build the Account hub and detailed Sync Center.
+4. Build the Account hub and detailed Sync Center (implemented on the feature branch; device verification remains pending).
 5. Refactor contribution entry points while preserving all existing forms and recording behavior.
 6. Redesign Explore and Statistics.
 7. Refine authorized workspaces and validate accessibility, RTL, and regression tests.
