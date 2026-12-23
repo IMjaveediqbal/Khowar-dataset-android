@@ -39,7 +39,7 @@ Base: `main` (kept untouched)
 
 - Home: personal dashboard and next actions.
 - Explore: searchable public dataset with filters and detail views.
-- Contribute: guided entry points for all existing contribution types; drafts and submission status.
+- Contribute: contributor overview hub with personal pending/approved metrics and six existing contribution entry points. Selecting an entry opens a dedicated contribution-form route; system Back returns to the hub, while the five-item bottom navigation continues to highlight Contribute. All form routes remain guarded by trusted `CONTRIBUTE_DATA` permission.
 - Statistics: personal metrics first, dataset-wide context second.
 - Account: identity, optional professional profile, language, theme, accessibility, security, storage, sync, and sign-out.
 
