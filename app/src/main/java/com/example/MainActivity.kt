@@ -110,6 +110,9 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = currentScreen == AppScreen.CONTRIBUTE_FORM) {
                 viewModel.navigateTo(AppScreen.CONTRIBUTE)
             }
+            BackHandler(enabled = currentScreen == AppScreen.SYNC_CENTER) {
+                viewModel.navigateTo(AppScreen.PROFILE)
+            }
 
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (currentLanguage.isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 KhowarDatasetTheme(darkTheme = isDark) {
@@ -142,6 +145,7 @@ class MainActivity : ComponentActivity() {
                                     AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Admin or Super Admin access is required.")
                                     AppScreen.DOCS -> DocsScreen(viewModel = viewModel)
                                     AppScreen.PROFILE -> ProfileScreen(viewModel = viewModel)
+                                    AppScreen.SYNC_CENTER -> SyncCenterScreen(viewModel = viewModel)
                                 }
                             }
                         }
