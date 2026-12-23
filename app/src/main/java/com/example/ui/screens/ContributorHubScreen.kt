@@ -3,11 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,23 +62,8 @@ fun ContributorHubScreen(
                 onActionSelected = { tab ->
                     viewModel.setContributeTab(tab)
                     viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
-                },
-                modifier = Modifier.height(360.dp)
+                }
             )
-        }
-        item {
-            androidx.compose.material3.Surface(
-                color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                shape = androidx.compose.material3.MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                androidx.compose.material3.Text(
-                    Strings.get("contribute_subtitle", lang),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
         }
     }
 }
