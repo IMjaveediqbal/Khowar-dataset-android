@@ -65,7 +65,7 @@ fun ContributorHubScreen(
                 lang = lang,
                 onActionSelected = { tab ->
                     viewModel.setContributeTab(tab)
-                    viewModel.navigateTo(AppScreen.CONTRIBUTE)
+                    viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
                 },
                 modifier = Modifier.height(360.dp)
             )
