@@ -33,7 +33,8 @@ enum class AppScreen {
     STATS,
     RESEARCH,
     DOCS,
-    PROFILE
+    PROFILE,
+    SYNC_CENTER
 }
 
 enum class ExploreTab {
