@@ -106,6 +106,14 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
     val lang by viewModel.currentLanguage.collectAsState()
     val user by viewModel.currentUser.collectAsState()
     val operations by viewModel.syncOperations.collectAsState()
+    val uid = user?.id.orEmpty()
+    val lexicon by remember(uid) { viewModel.repository.getUserContributionsLexicon(uid) }.collectAsState(initial = emptyList())
+    val sentences by remember(uid) { viewModel.repository.getUserContributionsSentences(uid) }.collectAsState(initial = emptyList())
+    val speech by remember(uid) { viewModel.repository.getUserContributionsSpeech(uid) }.collectAsState(initial = emptyList())
+    val stories by remember(uid) { viewModel.repository.getUserContributionsStories(uid) }.collectAsState(initial = emptyList())
+    val knowledge by remember(uid) { viewModel.repository.getUserContributionsKnowledge(uid) }.collectAsState(initial = emptyList())
+    val images by remember(uid) { viewModel.repository.getUserContributionsImages(uid) }.collectAsState(initial = emptyList())
+    val localDrafts = (lexicon.map { it.status } + sentences.map { it.status } + speech.map { it.status } + stories.map { it.status } + knowledge.map { it.status } + images.map { it.status }).count { it == com.example.data.model.RecordStatus.DRAFT }
     val online = rememberInternetAvailable()
     val pending = operations.count { it.state == "PENDING" || it.state == "QUEUED" }
     val uploading = operations.count { it.state == "UPLOADING" }
@@ -170,7 +178,11 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                             SyncMetric(Strings.get("sync_count_synced", lang), synced, Modifier.weight(1f), MaterialTheme.colorScheme.primary)
+                            SyncMetric(Strings.get("sync_count_local_drafts", lang), localDrafts, Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                             SyncMetric(Strings.get("sync_total_operations", lang), operations.size, Modifier.weight(1f))
+                            Spacer(Modifier.weight(1f))
                         }
                         HorizontalDivider()
                         Text(
@@ -197,6 +209,7 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                         Text(Strings.get("sync_offline_retry_hint", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(Strings.get("sync_local_safety", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(Strings.get("sync_drafts_note", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (operations.isEmpty()) {
