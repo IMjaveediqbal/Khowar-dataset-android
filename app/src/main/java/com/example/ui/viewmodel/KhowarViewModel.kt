@@ -293,7 +293,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         val uid = account.uid
         val remote = FirebaseFirestore.getInstance().collection("users").document(uid).get().await()
         if (firebaseAuth?.currentUser?.uid != uid) return
-        _contributorConsentAccepted.value = remote.getString("contributorConsentVersion") == "1.0"
+        _contributorConsentAccepted.value = remote.getString("contributorConsentVersion") == "1.1"
         val cached = database.userDao().getById(uid)
         val user = (cached ?: User(
             id = uid,
@@ -346,7 +346,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(errorHandler) {
             val account = firebaseAuth?.currentUser ?: throw IllegalStateException("Sign in to accept contributor consent.")
             FirebaseFunctions.getInstance().getHttpsCallable("acceptContributorConsent")
-                .call(mapOf("consentVersion" to "1.0")).await()
+                .call(mapOf("consentVersion" to "1.1")).await()
             if (firebaseAuth?.currentUser?.uid == account.uid) {
                 _contributorConsentAccepted.value = true
                 _statusMessage.value = com.example.ui.i18n.Strings.get("contribute_consent_accepted", _currentLanguage.value)
