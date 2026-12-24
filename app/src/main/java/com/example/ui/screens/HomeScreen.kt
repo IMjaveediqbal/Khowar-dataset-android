@@ -74,7 +74,11 @@ fun HomeScreen(
                     onAction = { viewModel.openAuth() }
                 )
             } else {
-                PersonalWelcomePanel(user = user!!, lang = lang, onProfile = { viewModel.navigateTo(AppScreen.PROFILE) })
+                PersonalWelcomePanel(
+                    user = user!!,
+                    lang = lang,
+                    onAddRecord = { viewModel.navigateTo(AppScreen.CONTRIBUTE) }
+                )
             }
         }
         if (user != null) {
@@ -102,30 +106,6 @@ fun HomeScreen(
                     syncedLabel = Strings.get("home_all_synced", lang),
                     onClick = { viewModel.openSyncCenter(AppScreen.HOME) }
                 )
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(Strings.get("home_quick_actions", lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    QuickActionCard(Strings.get("home_add_word", lang), Icons.Default.MenuBook, Modifier.weight(1f)) {
-                        viewModel.setContributeTab(ContributeTab.WORD)
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
-                    }
-                    QuickActionCard(Strings.get("home_record_voice", lang), Icons.Default.Mic, Modifier.weight(1f)) {
-                        viewModel.setContributeTab(ContributeTab.VOICE)
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    QuickActionCard(Strings.get("btn_add_sentence", lang), Icons.Default.ShortText, Modifier.weight(1f)) {
-                        viewModel.setContributeTab(ContributeTab.SENTENCE)
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE_FORM)
-                    }
-                    QuickActionCard(Strings.get("home_all_types", lang), Icons.Default.AddCircleOutline, Modifier.weight(1f)) {
-                        viewModel.navigateTo(AppScreen.CONTRIBUTE)
-                    }
-                }
             }
         }
         if (user != null) {
@@ -166,28 +146,53 @@ fun HomeScreen(
 }
 
 @Composable
-private fun PersonalWelcomePanel(user: User, lang: com.example.ui.i18n.AppLanguage, onProfile: () -> Unit) {
-    Surface(
-        color = Color.Transparent,
-        shape = RoundedCornerShape(26.dp),
+private fun PersonalWelcomePanel(
+    user: User,
+    lang: com.example.ui.i18n.AppLanguage,
+    onAddRecord: () -> Unit
+) {
+    Column(
         modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Navy900, Navy700, TealAccent.copy(alpha = 0.88f))))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.background(Brush.linearGradient(listOf(Navy900, Navy700, TealAccent.copy(alpha = 0.88f))))
-                .clickable(onClick = onProfile).padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Text(user.displayName.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase().ifBlank { "K" },
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    user.displayName.trim().split(Regex("\\s+")).take(2)
+                        .mapNotNull { it.firstOrNull()?.toString() }.joinToString("").uppercase().ifBlank { "K" },
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1
+                )
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(Strings.get("home_welcome_back", lang), color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelLarge)
-                Text(user.displayName.ifBlank { Strings.get("common_contributor", lang) }, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(user.username.takeIf { it.isNotBlank() }?.let { "@$it" } ?: user.email, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    user.displayName.ifBlank { Strings.get("common_contributor", lang) },
+                    color = Color.White, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Text(
+                    user.username.takeIf { it.isNotBlank() }?.let { "@$it" } ?: user.email,
+                    color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
             }
-            Icon(Icons.Default.AccountCircle, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(26.dp))
+        }
+        Button(
+            onClick = onAddRecord,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = TealAccent, contentColor = Navy900),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(Strings.get("home_add_record", lang), fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -212,15 +217,6 @@ private fun PersonalMetricCard(label: String, value: String, icon: androidx.comp
     }
 }
 
-@Composable
-private fun QuickActionCard(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(modifier = modifier.clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
 
 @Composable
 private fun SyncSummaryCard(pending: Int, title: String, pendingLabel: String, syncedLabel: String, onClick: () -> Unit) {
