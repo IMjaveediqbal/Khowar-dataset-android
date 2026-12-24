@@ -163,3 +163,11 @@ A task is complete only when all applicable items are satisfied:
 ---
 
 **Working rule:** protect data first, prove correctness with tests, then expand functionality.
+
+## 9. Outbox failure lifecycle
+
+- Record an attempt count, last-attempt timestamp and machine-readable error code for every upload operation.
+- Retry transient failures using WorkManager exponential backoff, with an eight-attempt ceiling.
+- Stop automatic retries for invalid local data and authorization failures; surface these as `NEEDS_USER_ACTION` in the profile sync panel.
+- Keep the original Room record, payload and media available while an operation needs user action. A retry must be scoped to the authenticated owner UID and must reset the attempt counter only after an explicit user action.
+- Test permanent failures, transient failures, retry exhaustion and recovery after correction. Do not describe retry behavior as complete until migration and worker lifecycle tests are in CI.

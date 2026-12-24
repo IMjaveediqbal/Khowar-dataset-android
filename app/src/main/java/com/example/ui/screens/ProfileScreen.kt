@@ -200,6 +200,10 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text("${operation.collection} · ${operation.state}", style = MaterialTheme.typography.labelMedium)
                         if (operation.error.isNotBlank()) Text(operation.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        if (operation.state == "NEEDS_USER_ACTION") {
+                            Text("Automatic retries are paused. Correct the issue, then retry this contribution.", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { viewModel.retrySyncOperation(operation.key) }) { Text("Retry after fixing") }
+                        }
                     }
                 }
             }

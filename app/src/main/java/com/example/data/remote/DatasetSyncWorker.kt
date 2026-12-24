@@ -30,12 +30,15 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
         val uid = auth.currentUser?.uid ?: return Result.success()
         val db = AppDatabase.getDatabase(applicationContext, CoroutineScope(SupervisorJob() + Dispatchers.IO))
         val functions = FirebaseFunctions.getInstance()
-        var failed = false
+        var retryNeeded = false
         try {
+            db.cloudDao().finalizeExhausted(uid)
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
                 try {
-                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = ""))
+                    val attempt = operation.attemptCount + 1
+                    val attemptedAt = System.currentTimeMillis()
+                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = "", errorCode = "", attemptCount = attempt, lastAttemptAt = attemptedAt, updatedAt = attemptedAt))
                     val data = JSONObject(operation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
@@ -61,9 +64,18 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                         }
                     }
                     functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
-                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
+                    db.cloudDao().put(operation.copy(state = "SYNCED", error = "", errorCode = "", attemptCount = attempt, lastAttemptAt = attemptedAt, updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) {
+                    val classification = SyncFailurePolicy.classify(e)
+                    val attempt = operation.attemptCount + 1
+                    val shouldRetry = SyncFailurePolicy.shouldRetry(classification, attempt)
+                    val needsUserAction = !shouldRetry
+                    val code = if (!classification.permanent && !shouldRetry) "RETRY_EXHAUSTED" else classification.code
+                    val now = System.currentTimeMillis()
+                    db.cloudDao().put(operation.copy(state = if (needsUserAction) "NEEDS_USER_ACTION" else "FAILED", error = e.message ?: "Upload failed", errorCode = code, attemptCount = attempt, lastAttemptAt = now, updatedAt = now))
+                    if (shouldRetry) retryNeeded = true
+                }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null
@@ -82,7 +94,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             if (auth.currentUser?.uid == uid) syncGovernance(db, functions, uid)
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { return Result.retry() }
-        return if (failed) Result.retry() else Result.success()
+        return if (retryNeeded) Result.retry() else Result.success()
     }
     private suspend fun syncGovernance(db: AppDatabase, functions: FirebaseFunctions, uid: String) {
         val rbac = functions.getHttpsCallable("getMyRbac").call().await().data as Map<*, *>
