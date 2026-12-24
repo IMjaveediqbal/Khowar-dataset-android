@@ -116,28 +116,6 @@ fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, 
 }
 
 @Composable
-fun TrustBadgesRow(lang: AppLanguage) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        val badges = listOf(
-            Pair(Icons.Default.LockOpen, Strings.get("badge_open", lang)),
-            Pair(Icons.Default.Groups, Strings.get("badge_community", lang)),
-            Pair(Icons.Default.Verified, Strings.get("badge_validated", lang)),
-            Pair(Icons.Default.Shield, Strings.get("badge_privacy", lang)),
-            Pair(Icons.Default.Copyright, Strings.get("badge_license", lang))
-        )
-        badges.forEach { (icon, text) ->
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), shape = RoundedCornerShape(6.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)) {
-                    Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(13.dp))
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text(text = text, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun EmptyStateView(title: String, subtitle: String, icon: ImageVector = Icons.Outlined.Inbox, actionText: String? = null, onAction: (() -> Unit)? = null) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(32.dp)) {
@@ -178,29 +156,6 @@ fun StatusBadge(status: RecordStatus, lang: AppLanguage = AppLanguage.ENGLISH) {
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
         )
-    }
-}
-
-@Composable
-fun AppFooter(lang: AppLanguage, onNavigate: (AppScreen) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().background(Navy900).padding(24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Icon(Icons.Default.Terrain, contentDescription = null, tint = TealAccent, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("KHOWAR DATASET PLATFORM", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.sp)
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text("Preserving Khowar. Powering AI. Building the Future.", color = Color.LightGray, fontSize = 11.sp, textAlign = TextAlign.Center)
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Documentation", color = TealAccent, fontSize = 12.sp, modifier = Modifier.clickable { onNavigate(AppScreen.DOCS) })
-            Text("•", color = Color.Gray)
-            Text("API Reference", color = TealAccent, fontSize = 12.sp, modifier = Modifier.clickable { onNavigate(AppScreen.RESEARCH) })
-            Text("•", color = Color.Gray)
-            Text("CC BY-SA 4.0", color = EmeraldGreen, fontSize = 12.sp)
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text("An open linguistic data infrastructure for researchers, native speakers, and language developers.", color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.Center)
     }
 }
 
