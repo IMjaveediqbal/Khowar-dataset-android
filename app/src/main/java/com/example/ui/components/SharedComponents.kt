@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.RecordStatus
+import com.example.community.CommunityUiState
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
 import com.example.security.RbacPermission
@@ -30,77 +31,74 @@ import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.KhowarViewModel
 
 @Composable
-fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
+fun AppHeader(
+    viewModel: KhowarViewModel,
+    onCommunityClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val lang by viewModel.currentLanguage.collectAsState()
     val isDark by viewModel.isDarkTheme.collectAsState()
-    var showLangMenu by remember { mutableStateOf(false) }
-    var showProfileMenu by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp, modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { viewModel.navigateTo(AppScreen.HOME) }) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Navy800).border(1.dp, TealAccent, RoundedCornerShape(10.dp))) {
-                        Icon(Icons.Default.Terrain, contentDescription = null, tint = TealAccent, modifier = Modifier.size(24.dp))
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("KHOWAR", fontWeight = FontWeight.Black, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, letterSpacing = 1.sp)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("DATASET", fontWeight = FontWeight.Black, fontSize = 16.sp, color = TealAccent, letterSpacing = 1.sp)
-                        }
-                        Text(Strings.get("tagline", lang), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f).clickable { viewModel.navigateTo(AppScreen.HOME) }
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                        .background(Navy800).border(1.dp, TealAccent, RoundedCornerShape(10.dp))
+                ) {
+                    Icon(Icons.Default.Terrain, contentDescription = null, tint = TealAccent, modifier = Modifier.size(23.dp))
                 }
+                Spacer(modifier = Modifier.width(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box {
-                        FilledTonalButton(onClick = { showLangMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp), shape = RoundedCornerShape(8.dp), modifier = Modifier.height(34.dp)) {
-                            Icon(Icons.Default.Language, contentDescription = Strings.get("header_change_language", lang), modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(lang.nativeName, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                        DropdownMenu(expanded = showLangMenu, onDismissRequest = { showLangMenu = false }) {
-                            AppLanguage.values().forEach { language ->
-                                DropdownMenuItem(text = { Text("${language.nativeName} (${language.displayName})") }, onClick = {
-                                    viewModel.setLanguage(language)
-                                    showLangMenu = false
-                                })
+                    Text("KHOWAR", fontWeight = FontWeight.Black, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, letterSpacing = 0.7.sp)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("DATASET", fontWeight = FontWeight.Black, fontSize = 16.sp, color = TealAccent, letterSpacing = 0.7.sp)
+                }
+            }
+            Box {
+                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Default.Menu, contentDescription = Strings.get("header_open_menu", lang), tint = MaterialTheme.colorScheme.onSurface)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("header_language", lang)) },
+                        leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
+                        trailingIcon = { Text(lang.nativeName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) },
+                        onClick = { showMenu = false }
+                    )
+                    AppLanguage.values().forEach { language ->
+                        DropdownMenuItem(
+                            text = { Text("    " + language.nativeName + " (" + language.displayName + ")") },
+                            onClick = { viewModel.setLanguage(language); showMenu = false },
+                            trailingIcon = {
+                                if (language == lang) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(onClick = { viewModel.toggleDarkTheme() }, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = Strings.get(if (isDark) "header_light_theme" else "header_dark_theme", lang),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Box {
-                        IconButton(
-                            onClick = { showProfileMenu = true },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.AccountCircle,
-                                contentDescription = Strings.get("nav_profile", lang),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                        DropdownMenu(expanded = showProfileMenu, onDismissRequest = { showProfileMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(Strings.get("profile_menu_profile", lang)) },
-                                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                                onClick = { showProfileMenu = false; viewModel.navigateTo(AppScreen.PROFILE) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(Strings.get("profile_menu_about", lang)) },
-                                leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                onClick = { showProfileMenu = false; viewModel.openAbout() }
-                            )
-                        }
-                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(Strings.get(if (isDark) "header_light_theme" else "header_dark_theme", lang)) },
+                        leadingIcon = { Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = null) },
+                        onClick = { viewModel.toggleDarkTheme(); showMenu = false }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("nav_community", lang)) },
+                        leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                        onClick = { showMenu = false; onCommunityClick() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("profile_menu_about", lang)) },
+                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                        onClick = { showMenu = false; viewModel.openAbout() }
+                    )
                 }
             }
         }
