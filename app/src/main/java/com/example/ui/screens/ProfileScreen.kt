@@ -35,7 +35,7 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     val lang by viewModel.currentLanguage.collectAsState()
     val user by viewModel.currentUser.collectAsState()
     val operations by viewModel.syncOperations.collectAsState()
-    val pendingSyncCount = operations.count { it.state == "PENDING" }
+    val pendingSyncCount = operations.count { it.state == "PENDING" || it.state == "QUEUED" }
     val uploadingSyncCount = operations.count { it.state == "UPLOADING" }
     val failedSyncCount = operations.count { it.state == "FAILED" }
     val syncedCount = operations.count { it.state == "SYNCED" }
