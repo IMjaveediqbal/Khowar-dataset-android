@@ -177,6 +177,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     private val authListener = FirebaseAuth.AuthStateListener { auth ->
         viewModelScope.launch(errorHandler) {
             val account = auth.currentUser
+            _contributorConsentAccepted.value = false
             repository.setCurrentUser(null)
             if (account == null || account.isAnonymous) repository.setCurrentUser(null)
             else {
