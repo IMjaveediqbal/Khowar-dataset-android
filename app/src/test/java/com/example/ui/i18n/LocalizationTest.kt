@@ -54,7 +54,8 @@ class LocalizationTest {
     @Test
     fun appChromeTextIsTranslated() {
         listOf("nav_community", "community_password_first", "header_change_language", "header_dark_theme",
-            "header_light_theme", "explore_ai_assisted", "explore_parallel_sentence").forEach { key ->
+            "header_light_theme", "header_open_menu", "header_language", "home_add_record",
+            "explore_ai_assisted", "explore_parallel_sentence").forEach { key ->
             assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
             assertNotEquals(key, Strings.get(key, AppLanguage.URDU))
             assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
