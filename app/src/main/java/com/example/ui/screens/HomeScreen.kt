@@ -173,7 +173,7 @@ private fun PersonalWelcomePanel(
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(Strings.get("home_add_record", lang), fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(Strings.get("home_add_record", lang), fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
