@@ -17,7 +17,16 @@ before(async()=>{
 after(async()=>{await env?.cleanup();await require('firebase-admin/app').deleteApp(require('firebase-admin/app').getApp());});
 const call=(name,uid,data)=>api[name].run({auth:{uid,token:{}},data});
 const word={khowarWord:'کھوار',normalizedKhowarWord:'کھوار',englishMeaning:'Khowar',urduMeaning:'',transliteration:'',partOfSpeech:'NOUN',dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
+test('first submission is blocked until contributor consent is accepted',async()=>{
+ const data={collection:'lexicon',recordId:'consent-required',record:word,consent:true,consentVersion:'1.0'};
+ await assert.rejects(call('submitDataset','reader',data),{code:'failed-precondition'});
+ await call('acceptContributorConsent','reader',{consentVersion:'1.1'});
+ await call('submitDataset','reader',data);
+ assert.equal((await db.doc('users/reader').get()).data().contributorConsentVersion,'1.1');
+});
 test('submission retries are idempotent and cannot choose lifecycle or owner',async()=>{
+ await call('acceptContributorConsent','contributor',{consentVersion:'1.1'});
+ await call('acceptContributorConsent','validator',{consentVersion:'1.1'});
  const data={collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
  await call('submitDataset','contributor',data);await call('submitDataset','contributor',data);
  const row=(await db.doc('lexicon/word-one').get()).data();assert.equal(row.ownerUid,'contributor');assert.equal(row.dataStage,'RAW');
@@ -25,6 +34,7 @@ test('submission retries are idempotent and cannot choose lifecycle or owner',as
  assert.equal((await db.doc('lexicon/validator-word').get()).data().ownerUid,'validator');
 });
 test('self review fails and a reviewer decision is stored with audit',async()=>{
+ await call('acceptContributorConsent','validator',{consentVersion:'1.1'});
  const data={collection:'lexicon',recordId:'self',record:word,consent:true,consentVersion:'1.0'};
  await call('submitDataset','validator',data);
  await assert.rejects(call('reviewSubmission','validator',{collection:'lexicon',recordId:'self',decision:'APPROVED',comments:'checked',confidenceScore:4}));
