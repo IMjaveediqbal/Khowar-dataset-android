@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.RecordStatus
-import com.example.community.CommunityUiState
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
 import com.example.security.RbacPermission
@@ -68,19 +67,17 @@ fun AppHeader(
                     Icon(Icons.Default.Menu, contentDescription = Strings.get("header_open_menu", lang), tint = MaterialTheme.colorScheme.onSurface)
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(Strings.get("header_language", lang)) },
-                        leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
-                        trailingIcon = { Text(lang.nativeName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) },
-                        onClick = { showMenu = false }
+                    Text(
+                        Strings.get("header_language", lang),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                     AppLanguage.values().forEach { language ->
                         DropdownMenuItem(
-                            text = { Text("    " + language.nativeName + " (" + language.displayName + ")") },
-                            onClick = { viewModel.setLanguage(language); showMenu = false },
-                            trailingIcon = {
-                                if (language == lang) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            }
+                            text = { Text(language.nativeName + " (" + language.displayName + ")") },
+                            leadingIcon = { if (language == lang) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            onClick = { viewModel.setLanguage(language); showMenu = false }
                         )
                     }
                     HorizontalDivider()
