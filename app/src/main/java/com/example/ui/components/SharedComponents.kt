@@ -34,6 +34,7 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     val lang by viewModel.currentLanguage.collectAsState()
     val isDark by viewModel.isDarkTheme.collectAsState()
     var showLangMenu by remember { mutableStateOf(false) }
+    var showProfileMenu by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp, modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -75,16 +76,30 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(
-                        onClick = { viewModel.navigateTo(AppScreen.PROFILE) },
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.AccountCircle,
-                            contentDescription = Strings.get("nav_profile", lang),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
+                    Box {
+                        IconButton(
+                            onClick = { showProfileMenu = true },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AccountCircle,
+                                contentDescription = Strings.get("nav_profile", lang),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        DropdownMenu(expanded = showProfileMenu, onDismissRequest = { showProfileMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(Strings.get("profile_menu_profile", lang)) },
+                                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                                onClick = { showProfileMenu = false; viewModel.navigateTo(AppScreen.PROFILE) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(Strings.get("profile_menu_about", lang)) },
+                                leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                onClick = { showProfileMenu = false; viewModel.openAbout() }
+                            )
+                        }
                     }
                 }
             }
