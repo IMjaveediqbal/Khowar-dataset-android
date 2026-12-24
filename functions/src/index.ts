@@ -190,7 +190,7 @@ export const acceptContributorConsent = onCall(options, async request => {
   const uid = await memberUid(request);
   await requireRole(uid, contributors);
   const version = String(request.data?.consentVersion ?? "");
-  if (version !== "1.0") throw new HttpsError("invalid-argument", "Unsupported consent version.");
+  if (version !== "1.1") throw new HttpsError("invalid-argument", "Unsupported contributor consent version.");
   const now = Date.now();
   await db.runTransaction(async tx => {
     const profileRef = db.collection("users").doc(uid);
@@ -231,7 +231,7 @@ export const submitDataset = onCall(options, async request => {
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const owner = await tx.get(db.collection("users").doc(uid));
-    if (owner.data()?.contributorConsentVersion !== "1.0") throw new HttpsError("failed-precondition", "Contributor consent must be accepted before the first submission.");
+    if (owner.data()?.contributorConsentVersion !== "1.1") throw new HttpsError("failed-precondition", "Contributor consent must be accepted before the first submission.");
     if (Number(owner.data()?.withdrawBefore ?? 0) >= Number(input.createdAt ?? Date.now())) throw new HttpsError("failed-precondition", "Consent for this queued record was withdrawn.");
     if (snap.exists) {
       if (snap.data()?.ownerUid !== uid || snap.data()?.fingerprint !== fingerprint) throw new HttpsError('already-exists', 'Record ID already used.');
