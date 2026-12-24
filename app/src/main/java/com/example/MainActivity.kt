@@ -25,6 +25,7 @@ import com.example.ui.components.AppHeader
 import com.example.ui.components.AppNavigationBar
 import com.example.ui.screens.*
 import com.example.ui.theme.KhowarDatasetTheme
+import com.example.ui.i18n.Strings
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.KhowarViewModel
 import com.google.firebase.firestore.FirebaseFirestore
@@ -128,11 +129,11 @@ class MainActivity : ComponentActivity() {
                             floatingActionButton = {
                                 if (showChrome) ExtendedFloatingActionButton(
                                     onClick = {
-                                        if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar("Change your temporary password before using Community.") }
+                                        if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar(Strings.get("community_password_first", currentLanguage)) }
                                         else CommunityUiState.show()
                                     },
                                     icon = { Icon(Icons.Default.Groups, contentDescription = null) },
-                                    text = { Text("Community") }
+                                    text = { Text(Strings.get("nav_community", currentLanguage)) }
                                 )
                             },
                             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

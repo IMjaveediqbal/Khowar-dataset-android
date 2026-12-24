@@ -42,6 +42,27 @@ class LocalizationTest {
     }
 
     @Test
+    fun everyOutboxStateHasATranslatedLabel() {
+        // States written to cloud_outbox; without a label the raw state name was shown.
+        listOf("pending", "queued", "uploading", "failed", "synced", "withdrawn").forEach { state ->
+            val key = "sync_state_$state"
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
+            assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
+        }
+    }
+
+    @Test
+    fun appChromeTextIsTranslated() {
+        listOf("nav_community", "community_password_first", "header_change_language", "header_dark_theme",
+            "header_light_theme", "explore_ai_assisted", "explore_parallel_sentence").forEach { key ->
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
+            assertNotEquals(key, Strings.get(key, AppLanguage.URDU))
+            assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
+            assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+        }
+    }
+
+    @Test
     fun missingKeysFallBackToEnglishThenKey() {
         assertEquals("Add a word", Strings.get("home_add_word", AppLanguage.ENGLISH))
         assertEquals("no_such_key", Strings.get("no_such_key", AppLanguage.KHOWAR))

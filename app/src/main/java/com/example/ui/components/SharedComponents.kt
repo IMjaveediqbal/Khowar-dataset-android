@@ -39,7 +39,7 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { viewModel.navigateTo(AppScreen.HOME) }) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Navy800).border(1.dp, TealAccent, RoundedCornerShape(10.dp))) {
-                        Icon(Icons.Default.Terrain, contentDescription = "Khowar Peaks", tint = TealAccent, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Default.Terrain, contentDescription = null, tint = TealAccent, modifier = Modifier.size(24.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -54,7 +54,7 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         FilledTonalButton(onClick = { showLangMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp), shape = RoundedCornerShape(8.dp), modifier = Modifier.height(34.dp)) {
-                            Icon(Icons.Default.Language, contentDescription = "Language", modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Language, contentDescription = Strings.get("header_change_language", lang), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(lang.nativeName, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -71,7 +71,7 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                     IconButton(onClick = { viewModel.toggleDarkTheme() }, modifier = Modifier.size(36.dp)) {
                         Icon(
                             if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = "Toggle theme",
+                            contentDescription = Strings.get(if (isDark) "header_light_theme" else "header_dark_theme", lang),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

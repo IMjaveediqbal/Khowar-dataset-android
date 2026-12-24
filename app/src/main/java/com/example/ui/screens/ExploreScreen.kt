@@ -403,7 +403,7 @@ fun LexiconItemCard(entry: LexiconEntry, lang: AppLanguage = AppLanguage.ENGLISH
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        text = "Dialect: ${entry.dialectId}",
+                        text = "${Strings.get("detail_dialect", lang)}: ${entry.dialectId}",
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -416,7 +416,7 @@ fun LexiconItemCard(entry: LexiconEntry, lang: AppLanguage = AppLanguage.ENGLISH
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "AI-Assisted Suggestion",
+                            text = Strings.get("explore_ai_assisted", lang),
                             fontSize = 9.sp,
                             color = AmberAccent,
                             fontWeight = FontWeight.Bold,
@@ -444,7 +444,7 @@ fun SentenceItemCard(entry: SentenceEntry, lang: AppLanguage = AppLanguage.ENGLI
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("PARALLEL SENTENCE", fontSize = 9.sp, color = EmeraldGreen, fontWeight = FontWeight.Bold)
+                Text(Strings.get("explore_parallel_sentence", lang).uppercase(), fontSize = 9.sp, color = EmeraldGreen, fontWeight = FontWeight.Bold)
                 StatusBadge(status = entry.status, lang = lang)
             }
 

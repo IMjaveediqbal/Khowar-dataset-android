@@ -372,7 +372,15 @@ object Strings {
         "auth_error_generic" to "Something went wrong. Please try again.",
         "signout_title" to "Sign out?",
         "signout_message" to "You can sign back in at any time.",
-        "signout_pending" to "{count} contributions are waiting to upload. They stay safely on this device and upload when you sign in again."
+        "signout_pending" to "{count} contributions are waiting to upload. They stay safely on this device and upload when you sign in again.",
+        "nav_community" to "Community",
+        "community_password_first" to "Change your temporary password before using Community.",
+        "header_change_language" to "Change language",
+        "header_dark_theme" to "Switch to dark theme",
+        "header_light_theme" to "Switch to light theme",
+        "explore_ai_assisted" to "AI-assisted suggestion",
+        "explore_parallel_sentence" to "Parallel sentence",
+        "sync_state_withdrawn" to "Withdrawn"
     )
 
     private val khw = mapOf(
@@ -1078,7 +1086,15 @@ object Strings {
         "auth_error_generic" to "کچھ غلط ہو گیا۔ براہِ کرم دوبارہ کوشش کریں۔",
         "signout_title" to "سائن آؤٹ کریں؟",
         "signout_message" to "آپ کسی بھی وقت دوبارہ سائن اِن کر سکتے ہیں۔",
-        "signout_pending" to "{count} خدمات اپ لوڈ ہونے کی منتظر ہیں۔ یہ اس آلے پر محفوظ رہیں گی اور دوبارہ سائن اِن کرنے پر اپ لوڈ ہو جائیں گی۔"
+        "signout_pending" to "{count} خدمات اپ لوڈ ہونے کی منتظر ہیں۔ یہ اس آلے پر محفوظ رہیں گی اور دوبارہ سائن اِن کرنے پر اپ لوڈ ہو جائیں گی۔",
+        "nav_community" to "کمیونٹی",
+        "community_password_first" to "کمیونٹی استعمال کرنے سے پہلے اپنا عارضی پاس ورڈ تبدیل کریں۔",
+        "header_change_language" to "زبان تبدیل کریں",
+        "header_dark_theme" to "ڈارک تھیم پر جائیں",
+        "header_light_theme" to "لائٹ تھیم پر جائیں",
+        "explore_ai_assisted" to "اے آئی کی مدد سے تجویز",
+        "explore_parallel_sentence" to "متوازی جملہ",
+        "sync_state_withdrawn" to "واپس لے لیا گیا"
     )
 
     fun get(key: String, language: AppLanguage): String {
