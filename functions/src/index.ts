@@ -186,6 +186,23 @@ export const setUserRole = onCall(options, async request => {
   await auth.setCustomUserClaims(target.uid, { ...(target.customClaims ?? {}), role: next });
   return { ok: true, role: next };
 });
+export const acceptContributorConsent = onCall(options, async request => {
+  const uid = await memberUid(request);
+  await requireRole(uid, contributors);
+  const version = String(request.data?.consentVersion ?? "");
+  if (version !== "1.0") throw new HttpsError("invalid-argument", "Unsupported consent version.");
+  const now = Date.now();
+  await db.runTransaction(async tx => {
+    const profileRef = db.collection("users").doc(uid);
+    const profile = await tx.get(profileRef);
+    if (!profile.exists) throw new HttpsError("failed-precondition", "Contributor profile is required.");
+    tx.set(profileRef, { contributorConsentVersion: version, contributorConsentAcceptedAt: now }, { merge: true });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "CONTRIBUTOR_CONSENT_ACCEPTED", actorUid: uid, version, createdAt: now
+    });
+  });
+  return { ok: true, version };
+});
 export const submitDataset = onCall(options, async request => {
   const uid = await memberUid(request);
   await requireRole(uid, contributors);
@@ -214,6 +231,7 @@ export const submitDataset = onCall(options, async request => {
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const owner = await tx.get(db.collection("users").doc(uid));
+    if (owner.data()?.contributorConsentVersion !== "1.0") throw new HttpsError("failed-precondition", "Contributor consent must be accepted before the first submission.");
     if (Number(owner.data()?.withdrawBefore ?? 0) >= Number(input.createdAt ?? Date.now())) throw new HttpsError("failed-precondition", "Consent for this queued record was withdrawn.");
     if (snap.exists) {
       if (snap.data()?.ownerUid !== uid || snap.data()?.fingerprint !== fingerprint) throw new HttpsError('already-exists', 'Record ID already used.');
