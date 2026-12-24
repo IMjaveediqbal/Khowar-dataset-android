@@ -61,42 +61,36 @@ fun ContributeScreen(
         }
         return
     }
-    if (!consentAccepted) {
-        var agreed by rememberSaveable(currentUser?.id) { mutableStateOf(false) }
-        Column(
-            modifier = modifier.fillMaxSize().padding(20.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
+    var agreed by rememberSaveable(currentUser?.id) { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxSize()) {
+        if (!consentAccepted) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text(Strings.get("contribute_consent_title", lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(Strings.get("contribute_consent_title", lang), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
-                    Text(Strings.get("contribute_consent_notice", lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { viewModel.openAbout("CONSENT") }, contentPadding = PaddingValues(0.dp)) {
-                        Text(Strings.get("contribute_consent_read_more", lang))
-                    }
+                    Text(Strings.get("contribute_consent_notice", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { viewModel.openAbout("CONSENT") }, contentPadding = PaddingValues(0.dp)) {
+                            Text(Strings.get("contribute_consent_read_more", lang))
+                        }
+                        Spacer(Modifier.weight(1f))
                         Checkbox(checked = agreed, onCheckedChange = { agreed = it })
-                        Text(Strings.get("contribute_consent_agree", lang), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { viewModel.acceptContributorConsent() }, enabled = agreed) {
+                            Text(Strings.get("contribute_consent_continue", lang))
+                        }
                     }
-                    Button(
-                        onClick = { viewModel.acceptContributorConsent() },
-                        enabled = agreed,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(Strings.get("contribute_consent_continue", lang)) }
                 }
             }
         }
-    } else {
-    Column(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.weight(1f)) {
         // Tab Row (Word, Sentence, Voice, Story, Knowledge, Image)
         Column(modifier = Modifier.fillMaxWidth()) {
             Surface(color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
