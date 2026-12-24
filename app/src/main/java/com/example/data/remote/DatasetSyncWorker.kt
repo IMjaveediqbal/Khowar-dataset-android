@@ -35,7 +35,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
             for (operation in db.cloudDao().pending(uid)) {
                 if (auth.currentUser?.uid != uid) return Result.success()
                 try {
-                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = ""))
+                    db.cloudDao().put(operation.copy(state = "UPLOADING", error = "", updatedAt = System.currentTimeMillis()))
                     val data = JSONObject(operation.payload)
                     val input = data.keys().asSequence().associateWith { key -> data.get(key).takeUnless { it == JSONObject.NULL } }.toMutableMap()
                     input.putIfAbsent("dialectId", "Other")
@@ -63,7 +63,7 @@ class DatasetSyncWorker(context: Context, params: WorkerParameters): CoroutineWo
                     functions.getHttpsCallable("submitDataset").call(mapOf("collection" to operation.collection, "recordId" to operation.recordId, "record" to input, "consent" to true, "consentVersion" to "1.0")).await()
                     db.cloudDao().put(operation.copy(state = "SYNCED", error = "", updatedAt = System.currentTimeMillis()))
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed")) }
+                catch (e: Exception) { failed = true; db.cloudDao().put(operation.copy(state = "FAILED", error = e.message ?: "Upload failed", updatedAt = System.currentTimeMillis())) }
             }
             for (collection in DatasetCodec.collections) {
                 var cursor: String? = null

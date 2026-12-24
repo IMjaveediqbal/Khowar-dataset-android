@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,7 @@ import com.example.data.KhowarNormalizer
 import com.example.data.model.*
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatusBadge
+import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.AppScreen
@@ -113,48 +115,69 @@ fun ExploreScreen(
 
     val filteredImages = images.filter { image -> searchQuery.isBlank() || image.khowarLabel.contains(searchQuery) || (latinQuery.isNotEmpty() && image.englishLabel.lowercase().contains(latinQuery)) }
     val totalRecords = filteredWords.size + filteredSentences.size + filteredSpeech.size + filteredStories.size + filteredKnowledge.size + filteredImages.size
+    val visibleRecords = when (currentTab) {
+        ExploreTab.ALL -> totalRecords
+        ExploreTab.WORDS -> filteredWords.size
+        ExploreTab.SENTENCES -> filteredSentences.size
+        ExploreTab.SPEECH -> filteredSpeech.size
+        ExploreTab.STORIES -> filteredStories.size
+        ExploreTab.KNOWLEDGE -> filteredKnowledge.size
+        ExploreTab.IMAGES -> filteredImages.size
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Search & Filters Header
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        // Premium discovery header
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(listOf(Navy900, Navy700, TealAccent.copy(alpha = 0.72f))),
+                        RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)
+                    )
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(18.dp)) {
+                        Icon(Icons.Outlined.Explore, contentDescription = null, tint = Color.White, modifier = Modifier.padding(10.dp).size(24.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Strings.get("explore_title", lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(Strings.get("explore_subtitle", lang), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.82f))
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.setSearchQuery(it) },
-                    placeholder = { Text("Search Khowar, Transliteration, English, Urdu...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = TealAccent) },
+                    placeholder = { Text(Strings.get("explore_search_hint", lang)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = Strings.get("common_cancel", lang))
                             }
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = TealAccent,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Dialect Filter Chips
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     item {
                         FilterChip(
                             selected = selectedDialect == "All",
                             onClick = { viewModel.setDialectFilter("All") },
-                            label = { Text("All Dialects") }
+                            label = { Text(Strings.get("explore_all_dialects", lang)) }
                         )
                     }
                     items(dialects) { dialect ->
@@ -165,44 +188,49 @@ fun ExploreScreen(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Sub-tabs (All, Words, Sentences, Speech, Stories, Knowledge)
-                ScrollableTabRow(
-                    selectedTabIndex = currentTab.ordinal,
-                    edgePadding = 0.dp,
-                    containerColor = Color.Transparent,
-                    contentColor = TealAccent
-                ) {
-                    ExploreTab.values().forEach { tab ->
-                        Tab(
-                            selected = currentTab == tab,
-                            onClick = { viewModel.setExploreTab(tab) },
-                            text = {
-                                val count = when (tab) {
-                                    ExploreTab.ALL -> totalRecords
-                                    ExploreTab.WORDS -> filteredWords.size
-                                    ExploreTab.SENTENCES -> filteredSentences.size
-                                    ExploreTab.SPEECH -> filteredSpeech.size
-                                    ExploreTab.STORIES -> filteredStories.size
-                                    ExploreTab.KNOWLEDGE -> filteredKnowledge.size
-                                    ExploreTab.IMAGES -> filteredImages.size
-                                }
-                                Text("${tab.name} ($count)", fontSize = 12.sp, fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        )
+            }
+            ScrollableTabRow(
+                selectedTabIndex = currentTab.ordinal,
+                edgePadding = 12.dp,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) {
+                ExploreTab.values().forEach { tab ->
+                    val label = when (tab) {
+                        ExploreTab.ALL -> Strings.get("explore_tab_all", lang)
+                        ExploreTab.WORDS -> Strings.get("explore_tab_words", lang)
+                        ExploreTab.SENTENCES -> Strings.get("explore_tab_sentences", lang)
+                        ExploreTab.SPEECH -> Strings.get("explore_tab_speech", lang)
+                        ExploreTab.STORIES -> Strings.get("explore_tab_stories", lang)
+                        ExploreTab.KNOWLEDGE -> Strings.get("explore_tab_knowledge", lang)
+                        ExploreTab.IMAGES -> Strings.get("explore_tab_images", lang)
                     }
+                    val count = when (tab) {
+                        ExploreTab.ALL -> totalRecords
+                        ExploreTab.WORDS -> filteredWords.size
+                        ExploreTab.SENTENCES -> filteredSentences.size
+                        ExploreTab.SPEECH -> filteredSpeech.size
+                        ExploreTab.STORIES -> filteredStories.size
+                        ExploreTab.KNOWLEDGE -> filteredKnowledge.size
+                        ExploreTab.IMAGES -> filteredImages.size
+                    }
+                    Tab(
+                        selected = currentTab == tab,
+                        onClick = { viewModel.setExploreTab(tab) },
+                        text = {
+                            Text("$label ($count)", fontSize = 12.sp, fontWeight = if (currentTab == tab) FontWeight.Bold else FontWeight.Medium)
+                        }
+                    )
                 }
             }
         }
 
         // List Content
-        TextButton(onClick={viewModel.loadMoreRecords()}) { Text("Load more matching records") }
-        if (totalRecords == 0) {
+        TextButton(onClick = { viewModel.loadMoreRecords() }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(Strings.get("explore_load_more", lang)) }
+        if (visibleRecords == 0) {
             EmptyStateView(
                 title = Strings.get("empty_no_verified", lang),
-                subtitle = "Be the first to contribute and grow the verified Khowar linguistic repository.",
+                subtitle = Strings.get("explore_empty_subtitle", lang),
                 icon = Icons.Outlined.SearchOff,
                 actionText = Strings.get("btn_contribute", lang),
                 onAction = { viewModel.navigateTo(AppScreen.CONTRIBUTE) }
@@ -223,6 +251,7 @@ fun ExploreScreen(
                     items(filteredWords) { word ->
                         LexiconItemCard(
                             entry = word,
+                            lang = lang,
                             onClick = { selectedRecordDetails = word }
                         )
                     }
@@ -233,6 +262,7 @@ fun ExploreScreen(
                     items(filteredSentences) { sentence ->
                         SentenceItemCard(
                             entry = sentence,
+                            lang = lang,
                             onClick = { selectedRecordDetails = sentence }
                         )
                     }
@@ -244,6 +274,7 @@ fun ExploreScreen(
                         SpeechItemCard(
                             entry = sp,
                             viewModel = viewModel,
+                            lang = lang,
                             onClick = { selectedRecordDetails = sp }
                         )
                     }
@@ -254,6 +285,7 @@ fun ExploreScreen(
                     items(filteredStories) { story ->
                         StoryItemCard(
                             entry = story,
+                            lang = lang,
                             onClick = { selectedRecordDetails = story }
                         )
                     }
@@ -264,6 +296,7 @@ fun ExploreScreen(
                     items(filteredKnowledge) { k ->
                         KnowledgeItemCard(
                             entry = k,
+                            lang = lang,
                             onClick = { selectedRecordDetails = k }
                         )
                     }
@@ -276,6 +309,7 @@ fun ExploreScreen(
     selectedRecordDetails?.let { record ->
         RecordDetailDialog(
             record = record,
+            lang = lang,
             onDismiss = { selectedRecordDetails = null },
             onReport = { type, id ->
                 reportDialogRecord = Pair(type, id)
@@ -296,12 +330,12 @@ fun ExploreScreen(
 }
 
 @Composable
-fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
+fun LexiconItemCard(entry: LexiconEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -321,11 +355,11 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
                     Text(
                         text = "/${entry.transliteration}/",
                         fontSize = 13.sp,
-                        color = TealAccent,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -352,7 +386,7 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = Navy800,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
@@ -369,7 +403,7 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        text = "Dialect: ${entry.dialectId}",
+                        text = "${Strings.get("detail_dialect", lang)}: ${entry.dialectId}",
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -382,7 +416,7 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "AI-Assisted Suggestion",
+                            text = Strings.get("explore_ai_assisted", lang),
                             fontSize = 9.sp,
                             color = AmberAccent,
                             fontWeight = FontWeight.Bold,
@@ -396,12 +430,12 @@ fun LexiconItemCard(entry: LexiconEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun SentenceItemCard(entry: SentenceEntry, onClick: () -> Unit) {
+fun SentenceItemCard(entry: SentenceEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -410,8 +444,8 @@ fun SentenceItemCard(entry: SentenceEntry, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("PARALLEL SENTENCE", fontSize = 9.sp, color = EmeraldGreen, fontWeight = FontWeight.Bold)
-                StatusBadge(status = entry.status)
+                Text(Strings.get("explore_parallel_sentence", lang).uppercase(), fontSize = 9.sp, color = EmeraldGreen, fontWeight = FontWeight.Bold)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -449,15 +483,15 @@ fun SentenceItemCard(entry: SentenceEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: () -> Unit) {
+fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     val isPlaying by viewModel.audioPlayer.isPlaying.collectAsState()
     var isCurrentPlayingThis by remember { mutableStateOf(false) }
 
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -476,7 +510,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: 
                         color = AmberAccent
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -498,7 +532,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: 
 
             // Audio Player Bar
             Surface(
-                color = Navy800,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -521,7 +555,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: 
                     ) {
                         Icon(
                             imageVector = if (isCurrentPlayingThis && isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
-                            contentDescription = "Play",
+                            contentDescription = Strings.get("explore_play", lang),
                             tint = TealAccent,
                             modifier = Modifier.size(28.dp)
                         )
@@ -532,7 +566,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: 
                     Text(
                         text = String.format("%.1fs • %s • %s", entry.durationSeconds, entry.format, entry.speakerAgeGroup),
                         fontSize = 11.sp,
-                        color = Color.LightGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -542,12 +576,12 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, onClick: 
 }
 
 @Composable
-fun StoryItemCard(entry: StoryEntry, onClick: () -> Unit) {
+fun StoryItemCard(entry: StoryEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -568,7 +602,7 @@ fun StoryItemCard(entry: StoryEntry, onClick: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -593,12 +627,12 @@ fun StoryItemCard(entry: StoryEntry, onClick: () -> Unit) {
 }
 
 @Composable
-fun KnowledgeItemCard(entry: KnowledgeEntry, onClick: () -> Unit) {
+fun KnowledgeItemCard(entry: KnowledgeEntry, lang: AppLanguage = AppLanguage.ENGLISH, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -619,7 +653,7 @@ fun KnowledgeItemCard(entry: KnowledgeEntry, onClick: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
-                StatusBadge(status = entry.status)
+                StatusBadge(status = entry.status, lang = lang)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -652,6 +686,7 @@ fun KnowledgeItemCard(entry: KnowledgeEntry, onClick: () -> Unit) {
 @Composable
 fun RecordDetailDialog(
     record: Any,
+    lang: com.example.ui.i18n.AppLanguage,
     onDismiss: () -> Unit,
     onReport: (String, String) -> Unit
 ) {
@@ -671,13 +706,13 @@ fun RecordDetailDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Record Metadata",
+                            text = Strings.get("explore_record_metadata", lang),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
+                            Icon(Icons.Default.Close, contentDescription = Strings.get("explore_close", lang))
                         }
                     }
                     Divider(modifier = Modifier.padding(vertical = 10.dp))
@@ -686,17 +721,17 @@ fun RecordDetailDialog(
                 when (record) {
                     is LexiconEntry -> {
                         item {
-                            DetailField("Khowar Word", record.khowarWord, isPrimary = true)
-                            DetailField("Transliteration", "/${record.transliteration}/")
-                            DetailField("English Meaning", record.englishMeaning)
-                            DetailField("Urdu Meaning", record.urduMeaning)
-                            DetailField("Part of Speech", record.partOfSpeech.name)
-                            DetailField("Dialect", record.dialectId)
-                            DetailField("Region", record.regionId)
-                            DetailField("Source / Provenance", record.source)
-                            DetailField("License", record.licenseId)
-                            DetailField("Status", record.status.name)
-                            DetailField("Citation Key", "KhowarDataset:${record.id.take(8)}")
+                            DetailField(Strings.get("detail_khowar_word", lang), record.khowarWord, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_transliteration", lang), "/${record.transliteration}/", lang = lang)
+                            DetailField(Strings.get("detail_english_meaning", lang), record.englishMeaning, lang = lang)
+                            DetailField(Strings.get("detail_urdu_meaning", lang), record.urduMeaning, lang = lang)
+                            DetailField(Strings.get("detail_part_of_speech", lang), record.partOfSpeech.name, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
+                            DetailField(Strings.get("detail_region", lang), record.regionId, lang = lang)
+                            DetailField(Strings.get("detail_source", lang), record.source, lang = lang)
+                            DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
+                            DetailField(Strings.get("detail_status", lang), record.status.name, lang = lang)
+                            DetailField(Strings.get("detail_citation_key", lang), "KhowarDataset:${record.id.take(8)}", lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -706,19 +741,19 @@ fun RecordDetailDialog(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Report Record (Inaccuracy/Copyright/Privacy)", fontSize = 11.sp)
+                                Text(Strings.get("explore_report_record", lang), fontSize = 11.sp)
                             }
                         }
                     }
                     is SentenceEntry -> {
                         item {
-                            DetailField("Khowar Text", record.khowarText, isPrimary = true)
-                            DetailField("Transliteration", record.transliteration)
-                            DetailField("English Translation", record.englishTranslation)
-                            DetailField("Urdu Translation", record.urduTranslation)
-                            DetailField("Dialect", record.dialectId)
-                            DetailField("Context", record.context)
-                            DetailField("License", record.licenseId)
+                            DetailField(Strings.get("detail_khowar_text", lang), record.khowarText, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_transliteration", lang), record.transliteration, lang = lang)
+                            DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
+                            DetailField(Strings.get("detail_urdu_translation", lang), record.urduTranslation, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
+                            DetailField(Strings.get("detail_context", lang), record.context, lang = lang)
+                            DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -728,19 +763,19 @@ fun RecordDetailDialog(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Report Issue", fontSize = 11.sp)
+                                Text(Strings.get("explore_report_issue", lang), fontSize = 11.sp)
                             }
                         }
                     }
                     is SpeechRecording -> {
                         item {
-                            DetailField("Speaker ID", record.speakerPublicId)
-                            DetailField("Age Group / Gender", "${record.speakerAgeGroup} • ${record.speakerGender}")
-                            DetailField("Duration", String.format("%.2f seconds", record.durationSeconds))
-                            DetailField("Transcript", record.transcriptKhowar, isPrimary = true)
-                            DetailField("English Translation", record.englishTranslation)
-                            DetailField("Dialect", record.dialectId)
-                            DetailField("License", record.licenseId)
+                            DetailField(Strings.get("detail_speaker_id", lang), record.speakerPublicId, lang = lang)
+                            DetailField(Strings.get("detail_age_gender", lang), "${record.speakerAgeGroup} • ${record.speakerGender}", lang = lang)
+                            DetailField(Strings.get("detail_duration", lang), String.format("%.2f %s", record.durationSeconds, Strings.get("detail_seconds", lang)))
+                            DetailField(Strings.get("detail_transcript", lang), record.transcriptKhowar, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
+                            DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
                             OutlinedButton(
@@ -750,27 +785,27 @@ fun RecordDetailDialog(
                             ) {
                                 Icon(Icons.Default.Flag, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Report Issue", fontSize = 11.sp)
+                                Text(Strings.get("explore_report_issue", lang), fontSize = 11.sp)
                             }
                         }
                     }
                     is StoryEntry -> {
                         item {
-                            DetailField("Title", record.title, isPrimary = true)
-                            DetailField("Category", record.category.name)
-                            DetailField("Khowar Text", record.khowarText)
-                            DetailField("English Translation", record.englishTranslation)
-                            DetailField("Author / Speaker", record.authorOrSpeaker)
-                            DetailField("Dialect", record.dialectId)
+                            DetailField(Strings.get("detail_title", lang), record.title, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_category", lang), record.category.name, lang = lang)
+                            DetailField(Strings.get("detail_khowar_text", lang), record.khowarText, lang = lang)
+                            DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
+                            DetailField(Strings.get("detail_author_speaker", lang), record.authorOrSpeaker, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
                         }
                     }
                     is KnowledgeEntry -> {
                         item {
-                            DetailField("Title", record.title, isPrimary = true)
-                            DetailField("Category", record.type.name)
-                            DetailField("Khowar Content", record.khowarContent)
-                            DetailField("Explanation", record.explanation)
-                            DetailField("Dialect", record.dialectId)
+                            DetailField(Strings.get("detail_title", lang), record.title, lang = lang, isPrimary = true)
+                            DetailField(Strings.get("detail_category", lang), record.type.name, lang = lang)
+                            DetailField(Strings.get("detail_khowar_content", lang), record.khowarContent, lang = lang)
+                            DetailField(Strings.get("detail_explanation", lang), record.explanation, lang = lang)
+                            DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
                         }
                     }
                 }
@@ -780,11 +815,11 @@ fun RecordDetailDialog(
 }
 
 @Composable
-fun DetailField(label: String, value: String, isPrimary: Boolean = false) {
+fun DetailField(label: String, value: String, lang: AppLanguage = AppLanguage.ENGLISH, isPrimary: Boolean = false) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
         Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            text = value.ifEmpty { "Not specified" },
+            text = value.ifEmpty { Strings.get("report_not_specified", lang) },
             fontSize = if (isPrimary) 18.sp else 13.sp,
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface
@@ -799,6 +834,7 @@ fun ReportSubmissionDialog(
     viewModel: KhowarViewModel,
     onDismiss: () -> Unit
 ) {
+    val lang by viewModel.currentLanguage.collectAsState()
     var category by remember { mutableStateOf("INACCURATE_TRANSLATION") }
     var description by remember { mutableStateOf("") }
     val categories = listOf(
@@ -819,14 +855,14 @@ fun ReportSubmissionDialog(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "Submit Moderation Report",
+                    text = Strings.get("report_dialog_title", lang),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text("Report Category:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Strings.get("report_category", lang), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 categories.forEach { cat ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -837,7 +873,19 @@ fun ReportSubmissionDialog(
                     ) {
                         RadioButton(selected = category == cat, onClick = { category = cat })
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(cat.replace("_", " "), fontSize = 12.sp)
+                        Text(
+                            Strings.get(
+                                when (cat) {
+                                    "INACCURATE_TRANSLATION" -> "report_cat_inaccurate_translation"
+                                    "COPYRIGHT_VIOLATION" -> "report_cat_copyright_violation"
+                                    "PRIVACY_CONCERN" -> "report_cat_privacy_concern"
+                                    "OFFENSIVE_CONTENT" -> "report_cat_offensive_content"
+                                    else -> "report_cat_duplicate_entry"
+                                },
+                                lang
+                            ),
+                            fontSize = 12.sp
+                        )
                     }
                 }
 
@@ -846,8 +894,8 @@ fun ReportSubmissionDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Details & Explanation") },
-                    placeholder = { Text("Describe the issue for human moderators...") },
+                    label = { Text(Strings.get("report_details_label", lang)) },
+                    placeholder = { Text(Strings.get("report_details_hint", lang)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3
                 )
@@ -859,7 +907,7 @@ fun ReportSubmissionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel")
+                        Text(Strings.get("report_cancel", lang))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -869,7 +917,7 @@ fun ReportSubmissionDialog(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = CoralAccent)
                     ) {
-                        Text("Submit Report", fontWeight = FontWeight.Bold)
+                        Text(Strings.get("report_submit", lang), fontWeight = FontWeight.Bold)
                     }
                 }
             }

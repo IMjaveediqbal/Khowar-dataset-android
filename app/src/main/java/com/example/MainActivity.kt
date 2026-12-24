@@ -2,6 +2,7 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
@@ -24,6 +25,7 @@ import com.example.ui.components.AppHeader
 import com.example.ui.components.AppNavigationBar
 import com.example.ui.screens.*
 import com.example.ui.theme.KhowarDatasetTheme
+import com.example.ui.i18n.Strings
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.KhowarViewModel
 import com.google.firebase.firestore.FirebaseFirestore
@@ -96,7 +98,8 @@ class MainActivity : ComponentActivity() {
                     return
                 }
                 val allowed = when (target) {
-                    AppScreen.CONTRIBUTE -> RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)
+                    // Signed-out users may open Contribute: it shows the sign-in prompt, not the workspace.
+                    AppScreen.CONTRIBUTE, AppScreen.CONTRIBUTE_FORM -> currentUser == null || RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)
                     AppScreen.VALIDATE -> RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)
                     AppScreen.RESEARCH -> RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)
                     else -> true
@@ -105,20 +108,32 @@ class MainActivity : ComponentActivity() {
                 else coroutineScope.launch { snackbarHostState.showSnackbar("Your role does not have access to this workspace.") }
             }
 
+            BackHandler(enabled = currentScreen == AppScreen.CONTRIBUTE_FORM) {
+                viewModel.navigateTo(AppScreen.CONTRIBUTE)
+            }
+            BackHandler(enabled = currentScreen == AppScreen.SYNC_CENTER) {
+                viewModel.closeSyncCenter()
+            }
+            BackHandler(enabled = currentScreen == AppScreen.AUTH) {
+                viewModel.closeAuth()
+            }
+            // The sign-in page is full screen: no header, bottom navigation or Community button.
+            val showChrome = currentScreen != AppScreen.AUTH
+
             CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if (currentLanguage.isRtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 KhowarDatasetTheme(darkTheme = isDark) {
                     Box(Modifier.fillMaxSize()) {
                         Scaffold(
-                            topBar = { AppHeader(viewModel = viewModel) },
-                            bottomBar = { AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
+                            topBar = { if (showChrome) AppHeader(viewModel = viewModel) },
+                            bottomBar = { if (showChrome) AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
                             floatingActionButton = {
-                                ExtendedFloatingActionButton(
+                                if (showChrome) ExtendedFloatingActionButton(
                                     onClick = {
-                                        if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar("Change your temporary password before using Community.") }
+                                        if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar(Strings.get("community_password_first", currentLanguage)) }
                                         else CommunityUiState.show()
                                     },
                                     icon = { Icon(Icons.Default.Groups, contentDescription = null) },
-                                    text = { Text("Community") }
+                                    text = { Text(Strings.get("nav_community", currentLanguage)) }
                                 )
                             },
                             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -128,12 +143,16 @@ class MainActivity : ComponentActivity() {
                                 when (screen) {
                                     AppScreen.HOME -> HomeScreen(viewModel = viewModel)
                                     AppScreen.EXPLORE -> ExploreScreen(viewModel = viewModel)
-                                    AppScreen.CONTRIBUTE -> if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
+                                    // With no signed-in user, ContributeScreen renders only its localized sign-in prompt.
+                                    AppScreen.CONTRIBUTE -> if (currentUser == null) ContributeScreen(viewModel = viewModel) else if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-hub-${currentUser?.id}") { ContributorHubScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
+                                    AppScreen.CONTRIBUTE_FORM -> if (currentUser == null) ContributeScreen(viewModel = viewModel) else if (RbacPolicy.can(role, RbacPermission.CONTRIBUTE_DATA)) formState.SaveableStateProvider("contribute-form-${currentUser?.id}") { ContributeScreen(viewModel = viewModel) } else RbacDeniedScreen("Contribution restricted", "Your account does not currently have contribution permission.")
                                     AppScreen.VALIDATE -> if (RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) ValidateScreen(viewModel = viewModel) else RbacDeniedScreen("Validation restricted", "A Validator, Expert, Admin or Super Admin role is required.")
                                     AppScreen.STATS -> StatsScreen(viewModel = viewModel)
                                     AppScreen.RESEARCH -> if (RbacPolicy.can(role, RbacPermission.ACCESS_RESEARCH_HUB)) ResearcherScreen(viewModel = viewModel) else RbacDeniedScreen("Research workspace restricted", "Researcher, Admin or Super Admin access is required.")
                                     AppScreen.DOCS -> DocsScreen(viewModel = viewModel)
                                     AppScreen.PROFILE -> ProfileScreen(viewModel = viewModel)
+                                    AppScreen.SYNC_CENTER -> SyncCenterScreen(viewModel = viewModel)
+                                    AppScreen.AUTH -> AuthScreen(viewModel = viewModel)
                                 }
                             }
                         }

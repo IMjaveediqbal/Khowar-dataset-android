@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.RecordStatus
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.Strings
+import com.example.security.RbacPermission
+import com.example.security.RbacPolicy
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.KhowarViewModel
@@ -37,7 +39,7 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { viewModel.navigateTo(AppScreen.HOME) }) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Navy800).border(1.dp, TealAccent, RoundedCornerShape(10.dp))) {
-                        Icon(Icons.Default.Terrain, contentDescription = "Khowar Peaks", tint = TealAccent, modifier = Modifier.size(24.dp))
+                        Icon(Icons.Default.Terrain, contentDescription = null, tint = TealAccent, modifier = Modifier.size(24.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
@@ -52,7 +54,7 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         FilledTonalButton(onClick = { showLangMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp), shape = RoundedCornerShape(8.dp), modifier = Modifier.height(34.dp)) {
-                            Icon(Icons.Default.Language, contentDescription = "Language", modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Language, contentDescription = Strings.get("header_change_language", lang), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(lang.nativeName, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -66,8 +68,23 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                         }
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(onClick = { viewModel.toggleDarkTheme() }, modifier = Modifier.size(34.dp)) {
-                        Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = "Toggle Theme", tint = MaterialTheme.colorScheme.onSurface)
+                    IconButton(onClick = { viewModel.toggleDarkTheme() }, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = Strings.get(if (isDark) "header_light_theme" else "header_dark_theme", lang),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = { viewModel.navigateTo(AppScreen.PROFILE) },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.AccountCircle,
+                            contentDescription = Strings.get("nav_profile", lang),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                 }
             }
@@ -78,50 +95,22 @@ fun AppHeader(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
 @Composable
 fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, lang: AppLanguage, reviewQueueCount: Int, role: com.example.data.model.UserRole?) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
-        val items = buildList {
-            add(Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home))
-            add(Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search))
-            if (com.example.security.RbacPolicy.can(role, com.example.security.RbacPermission.CONTRIBUTE_DATA)) {
-                add(Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline))
-            }
-            if (com.example.security.RbacPolicy.can(role, com.example.security.RbacPermission.VALIDATE_COMMUNITY)) {
-                add(Triple(AppScreen.VALIDATE, Strings.get("nav_validate", lang), Icons.Default.VerifiedUser))
-            }
-            add(Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart))
-            if (com.example.security.RbacPolicy.can(role, com.example.security.RbacPermission.ACCESS_RESEARCH_HUB)) {
-                add(Triple(AppScreen.RESEARCH, Strings.get("nav_research", lang), Icons.Default.Code))
-            }
-            add(Triple(AppScreen.PROFILE, "Profile", Icons.Default.Person))
-        }
-        items.forEach { (screen, label, icon) ->
-            val selected = currentScreen == screen
-            NavigationBarItem(selected = selected, onClick = { onNavigate(screen) }, icon = {
-                BadgedBox(badge = { if (screen == AppScreen.VALIDATE && reviewQueueCount > 0) Badge(containerColor = AmberAccent) { Text(reviewQueueCount.toString(), color = Navy900, fontWeight = FontWeight.Bold) } }) {
-                    Icon(icon, contentDescription = label, tint = if (selected) TealAccent else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }, label = { Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(indicatorColor = Navy700.copy(alpha = 0.4f)))
-        }
-    }
-}
-
-@Composable
-fun TrustBadgesRow(lang: AppLanguage) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        val badges = listOf(
-            Pair(Icons.Default.LockOpen, Strings.get("badge_open", lang)),
-            Pair(Icons.Default.Groups, Strings.get("badge_community", lang)),
-            Pair(Icons.Default.Verified, Strings.get("badge_validated", lang)),
-            Pair(Icons.Default.Shield, Strings.get("badge_privacy", lang)),
-            Pair(Icons.Default.Copyright, Strings.get("badge_license", lang))
+        // Keep primary navigation predictable. Privileged workspaces remain reachable
+        // from authorized contextual entry points and are still guarded by MainActivity.
+        val items = listOf(
+            Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home),
+            Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search),
+            Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline),
+            Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
+            Triple(AppScreen.PROFILE, Strings.get("nav_profile", lang), Icons.Default.Person)
         )
-        badges.forEach { (icon, text) ->
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), shape = RoundedCornerShape(6.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)) {
-                    Icon(imageVector = icon, contentDescription = null, tint = TealAccent, modifier = Modifier.size(13.dp))
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text(text = text, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        items.forEach { (screen, label, icon) ->
+            val selected = currentScreen == screen || (screen == AppScreen.CONTRIBUTE && currentScreen == AppScreen.CONTRIBUTE_FORM)
+            NavigationBarItem(selected = selected, onClick = { onNavigate(screen) }, icon = {
+                BadgedBox(badge = { if (screen == AppScreen.PROFILE && reviewQueueCount > 0 && RbacPolicy.can(role, RbacPermission.VALIDATE_COMMUNITY)) Badge(containerColor = MaterialTheme.colorScheme.tertiary) { Text(reviewQueueCount.toString(), color = MaterialTheme.colorScheme.onTertiary, fontWeight = FontWeight.Bold) } }) {
+                    Icon(icon, contentDescription = label, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
+            }, label = { Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1) }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer))
         }
     }
 }
@@ -131,7 +120,7 @@ fun EmptyStateView(title: String, subtitle: String, icon: ImageVector = Icons.Ou
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)), modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(32.dp)) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))) {
-                Icon(imageVector = icon, contentDescription = null, tint = TealAccent, modifier = Modifier.size(32.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(text = title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
@@ -139,48 +128,34 @@ fun EmptyStateView(title: String, subtitle: String, icon: ImageVector = Icons.Ou
             Text(text = subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (actionText != null && onAction != null) {
                 Spacer(modifier = Modifier.height(18.dp))
-                Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = TealAccent, contentColor = Navy900), shape = RoundedCornerShape(8.dp)) { Text(actionText, fontWeight = FontWeight.Bold) }
+                Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary), shape = RoundedCornerShape(8.dp)) { Text(actionText, fontWeight = FontWeight.Bold) }
             }
         }
     }
 }
 
 @Composable
-fun StatusBadge(status: RecordStatus) {
-    val (bgColor, textColor, label) = when (status) {
-        RecordStatus.APPROVED -> Triple(EmeraldGreen.copy(alpha = 0.2f), EmeraldGreen, "HUMAN VALIDATED")
-        RecordStatus.SUBMITTED -> Triple(AmberAccent.copy(alpha = 0.2f), AmberAccent, "UNDER REVIEW")
-        RecordStatus.UNDER_REVIEW -> Triple(TealAccent.copy(alpha = 0.2f), TealAccent, "IN REVIEW")
-        RecordStatus.REJECTED -> Triple(CoralAccent.copy(alpha = 0.2f), CoralAccent, "REJECTED")
-        RecordStatus.CHANGES_REQUESTED -> Triple(Color(0xFF9D4EDD).copy(alpha = 0.2f), Color(0xFFC77DFF), "CHANGES REQUESTED")
-        RecordStatus.DRAFT -> Triple(Color.Gray.copy(alpha = 0.2f), Color.LightGray, "DRAFT")
-        RecordStatus.ARCHIVED -> Triple(Color.DarkGray.copy(alpha = 0.3f), Color.Gray, "ARCHIVED / WITHDRAWN")
+fun StatusBadge(status: RecordStatus, lang: AppLanguage = AppLanguage.ENGLISH) {
+    // Use theme-owned foreground/background pairs so every status remains legible
+    // in both light and dark mode without screen-specific accent colors.
+    val colors = MaterialTheme.colorScheme
+    val (bgColor, textColor, labelKey) = when (status) {
+        RecordStatus.APPROVED -> Triple(colors.secondaryContainer, colors.onSecondaryContainer, "status_approved")
+        RecordStatus.SUBMITTED -> Triple(colors.tertiaryContainer, colors.onTertiaryContainer, "status_submitted")
+        RecordStatus.UNDER_REVIEW -> Triple(colors.primaryContainer, colors.onPrimaryContainer, "status_under_review")
+        RecordStatus.REJECTED -> Triple(colors.errorContainer, colors.onErrorContainer, "status_rejected")
+        RecordStatus.CHANGES_REQUESTED -> Triple(colors.surfaceVariant, colors.onSurfaceVariant, "status_changes_requested")
+        RecordStatus.DRAFT -> Triple(colors.surfaceVariant, colors.onSurfaceVariant, "status_draft")
+        RecordStatus.ARCHIVED -> Triple(colors.surfaceVariant, colors.onSurfaceVariant, "status_archived")
     }
-    Surface(color = bgColor, shape = RoundedCornerShape(4.dp), modifier = Modifier.padding(2.dp)) {
-        Text(text = label, color = textColor, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-    }
-}
-
-@Composable
-fun AppFooter(lang: AppLanguage, onNavigate: (AppScreen) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().background(Navy900).padding(24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Icon(Icons.Default.Terrain, contentDescription = null, tint = TealAccent, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("KHOWAR DATASET PLATFORM", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.sp)
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text("Preserving Khowar. Powering AI. Building the Future.", color = Color.LightGray, fontSize = 11.sp, textAlign = TextAlign.Center)
-        Spacer(modifier = Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Documentation", color = TealAccent, fontSize = 12.sp, modifier = Modifier.clickable { onNavigate(AppScreen.DOCS) })
-            Text("•", color = Color.Gray)
-            Text("API Reference", color = TealAccent, fontSize = 12.sp, modifier = Modifier.clickable { onNavigate(AppScreen.RESEARCH) })
-            Text("•", color = Color.Gray)
-            Text("CC BY-SA 4.0", color = EmeraldGreen, fontSize = 12.sp)
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text("An open linguistic data infrastructure for researchers, native speakers, and language developers.", color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.Center)
+    Surface(color = bgColor, shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(2.dp)) {
+        Text(
+            text = Strings.get(labelKey, lang),
+            color = textColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+        )
     }
 }
 

@@ -28,12 +28,20 @@ enum class AppScreen {
     HOME,
     EXPLORE,
     CONTRIBUTE,
+    CONTRIBUTE_FORM,
     VALIDATE,
     STATS,
     RESEARCH,
     DOCS,
-    PROFILE
+    PROFILE,
+    SYNC_CENTER,
+    AUTH
 }
+
+enum class AuthMode { SIGN_IN, SIGN_UP }
+
+/** A message for the sign-in page; [key] is a localization key. */
+data class AuthMessage(val key: String, val isError: Boolean)
 
 enum class ExploreTab {
     ALL,
@@ -68,6 +76,15 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     // Navigation & App Settings
     private val _currentScreen = MutableStateFlow(AppScreen.HOME)
     val currentScreen: StateFlow<AppScreen> = _currentScreen.asStateFlow()
+
+    // Sign-in page
+    private val _authMode = MutableStateFlow(AuthMode.SIGN_IN)
+    val authMode: StateFlow<AuthMode> = _authMode.asStateFlow()
+    private val _authBusy = MutableStateFlow(false)
+    val authBusy: StateFlow<Boolean> = _authBusy.asStateFlow()
+    private val _authMessage = MutableStateFlow<AuthMessage?>(null)
+    val authMessage: StateFlow<AuthMessage?> = _authMessage.asStateFlow()
+    private var authReturnScreen = AppScreen.HOME
 
     private val _currentLanguage = MutableStateFlow(AppLanguage.entries.firstOrNull { it.code == application.getSharedPreferences("settings", 0).getString("language", "en") } ?: AppLanguage.ENGLISH)
     val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
@@ -167,17 +184,80 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     }
     init { firebaseAuth?.addAuthStateListener(authListener) }
 
+    /** Opens the sign-in page; after success the user returns to the screen they came from. */
+    fun openAuth(mode: AuthMode = AuthMode.SIGN_IN) {
+        val current = _currentScreen.value
+        if (current != AppScreen.AUTH) authReturnScreen = current
+        _authMode.value = mode
+        _authMessage.value = null
+        _currentScreen.value = AppScreen.AUTH
+    }
+
+    fun setAuthMode(mode: AuthMode) {
+        _authMode.value = mode
+        _authMessage.value = null
+    }
+
+    fun closeAuth() {
+        _authMessage.value = null
+        if (_currentScreen.value == AppScreen.AUTH) _currentScreen.value = authReturnScreen
+    }
+
     fun authenticate(email: String, password: String, create: Boolean, name: String) {
-        viewModelScope.launch(errorHandler) {
-            val auth = firebaseAuth ?: error("Firebase is not configured. Add google-services.json first.")
-            require(email.isNotBlank() && if (create) password.length >= 8 else password.isNotEmpty()) { "Enter your email and password. New passwords need at least 8 characters." }
-            if (create) {
-                if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
-                else auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
-            } else auth.signInWithEmailAndPassword(email.trim(), password).await()
-            refreshTrustedRole()
-            _statusMessage.value = "Signed in successfully."
+        if (_authBusy.value) return
+        viewModelScope.launch {
+            _authBusy.value = true
+            _authMessage.value = null
+            try {
+                val auth = firebaseAuth
+                if (auth == null) {
+                    _authMessage.value = AuthMessage("auth_error_not_configured", isError = true)
+                    return@launch
+                }
+                require(email.isNotBlank() && if (create) password.length >= 8 else password.isNotEmpty()) { "Enter your email and password. New passwords need at least 8 characters." }
+                if (create) {
+                    if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
+                    else auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                    repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
+                    // Role changes require a verified email (setUserRole), so send the link now.
+                    // A failure here must not undo a successful sign-up.
+                    runCatching { auth.currentUser?.sendEmailVerification()?.await() }
+                } else auth.signInWithEmailAndPassword(email.trim(), password).await()
+                refreshTrustedRole()
+                _statusMessage.value = com.example.ui.i18n.Strings.get(if (create) "auth_account_created" else "auth_signed_in", _currentLanguage.value)
+                closeAuth()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _authMessage.value = AuthMessage(AuthErrorMapper.messageKey(e), isError = true)
+            } finally {
+                _authBusy.value = false
+            }
+        }
+    }
+
+    fun sendPasswordReset(email: String) {
+        if (_authBusy.value) return
+        viewModelScope.launch {
+            _authBusy.value = true
+            _authMessage.value = null
+            try {
+                val auth = firebaseAuth
+                if (auth == null) {
+                    _authMessage.value = AuthMessage("auth_error_not_configured", isError = true)
+                    return@launch
+                }
+                auth.sendPasswordResetEmail(email.trim()).await()
+                _authMessage.value = AuthMessage("auth_reset_sent", isError = false)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Never reveal whether an account exists for the address.
+                _authMessage.value = if (e is com.google.firebase.auth.FirebaseAuthInvalidUserException) AuthMessage("auth_reset_sent", isError = false)
+                else AuthMessage(AuthErrorMapper.messageKey(e), isError = true)
+            } finally {
+                _authBusy.value = false
+            }
         }
     }
 
@@ -225,7 +305,18 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         repository.setCurrentUser(user)
         DatasetSyncWorker.syncNow(getApplication())
     }
+    private var syncCenterReturnScreen: AppScreen = AppScreen.PROFILE
+
     fun retrySync() { DatasetSyncWorker.syncNow(getApplication()) }
+
+    fun openSyncCenter(from: AppScreen) {
+        syncCenterReturnScreen = from
+        _currentScreen.value = AppScreen.SYNC_CENTER
+    }
+
+    fun closeSyncCenter() {
+        _currentScreen.value = syncCenterReturnScreen
+    }
 
     fun navigateTo(screen: AppScreen) {
         _currentScreen.value = screen
