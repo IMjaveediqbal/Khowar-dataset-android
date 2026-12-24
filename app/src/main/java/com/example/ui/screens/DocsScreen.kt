@@ -31,7 +31,7 @@ fun DocsScreen(
 ) {
     val lang by viewModel.currentLanguage.collectAsState()
     val clipboardManager = LocalClipboardManager.current
-    var activeDocSection by remember { mutableStateOf("MISSION") }
+    val activeDocSection by viewModel.aboutTab.collectAsState()
 
     val bibtexCitation = """
 @misc{khowar_dataset_2026,
@@ -56,17 +56,18 @@ fun DocsScreen(
         item {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { viewModel.closeAbout() }) { Icon(Icons.Default.ArrowBack, contentDescription = Strings.get("common_back", lang)) }
                     Icon(Icons.Default.MenuBook, contentDescription = null, tint = TealAccent, modifier = Modifier.size(24.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Documentation & Governance",
+                        text = Strings.get("about_title", lang),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = "Linguistic guidelines, validation protocols, ethical consent rules, and research citations",
+                    text = Strings.get("about_subtitle", lang),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -80,14 +81,14 @@ fun DocsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 listOf(
-                    Pair("MISSION", "Platform Overview"),
-                    Pair("GUIDELINES", "Linguistic Guide"),
-                    Pair("ETHICS", "Consent & Privacy"),
-                    Pair("CITATION", "Academic Citation")
+                    Pair("MISSION", Strings.get("about_tab_mission", lang)),
+                    Pair("GUIDELINES", Strings.get("about_tab_guidelines", lang)),
+                    Pair("CONSENT", Strings.get("about_tab_consent", lang)),
+                    Pair("CITATION", Strings.get("about_tab_citation", lang))
                 ).forEach { (id, label) ->
                     FilterChip(
                         selected = activeDocSection == id,
-                        onClick = { activeDocSection = id },
+                        onClick = { viewModel.setAboutTab(id) },
                         label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                     )
                 }
@@ -133,7 +134,7 @@ Peer-Validation Rules:
                     )
                 }
             }
-            "ETHICS" -> {
+            "CONSENT" -> {
                 item {
                     DocContentCard(
                         title = "Ethical Standards & Right to Withdraw Consent",
