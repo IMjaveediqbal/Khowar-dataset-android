@@ -196,6 +196,7 @@ export const acceptContributorConsent = onCall(options, async request => {
     const profileRef = db.collection("users").doc(uid);
     const profile = await tx.get(profileRef);
     if (!profile.exists) throw new HttpsError("failed-precondition", "Contributor profile is required.");
+    if (profile.data()?.contributorConsentVersion === version) return;
     tx.set(profileRef, { contributorConsentVersion: version, contributorConsentAcceptedAt: now }, { merge: true });
     tx.set(db.collection("auditLogs").doc(), {
       action: "CONTRIBUTOR_CONSENT_ACCEPTED", actorUid: uid, version, createdAt: now
