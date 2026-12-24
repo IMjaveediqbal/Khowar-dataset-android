@@ -341,6 +341,12 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
 
     fun closeAbout() { _currentScreen.value = aboutReturnScreen }
 
+    private fun ensureContributorConsent(): Boolean {
+        if (_contributorConsentAccepted.value) return true
+        _statusMessage.value = com.example.ui.i18n.Strings.get("contribute_consent_required", _currentLanguage.value)
+        return false
+    }
+
     fun acceptContributorConsent() {
         if (_contributorConsentAccepted.value) return
         viewModelScope.launch(errorHandler) {
@@ -413,6 +419,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit = {}
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitImage(title, description, khowarLabel, englishLabel, culturalContext, localUri, photographerOrSource, regionId, licenseId)
             res.onSuccess {
                 DatasetSyncWorker.syncNow(getApplication())
@@ -465,6 +472,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitWord(
                 khowarWord, transliteration, englishMeaning, urduMeaning, partOfSpeech,
                 grammaticalCategory, definition, pronunciation, exampleKhowar, exampleEnglish,
@@ -496,6 +504,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitSentence(
                 khowarText, transliteration, englishTranslation, urduTranslation,
                 context, dialectId, regionId, source, licenseId
@@ -527,6 +536,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitSpeech(
                 speakerAgeGroup, speakerGender, isNativeSpeaker, audioFilePath,
                 durationSeconds, transcriptKhowar, transliteration, englishTranslation,
@@ -557,6 +567,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitStory(
                 title, khowarText, transliteration, englishTranslation, urduTranslation,
                 category, authorOrSpeaker, dialectId, regionId, source, licenseId
@@ -586,6 +597,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitKnowledge(
                 type, title, khowarContent, transliteration, englishContent,
                 urduContent, explanation, source, dialectId, regionId, licenseId
