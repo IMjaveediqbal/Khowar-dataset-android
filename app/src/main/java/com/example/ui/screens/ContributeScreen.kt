@@ -77,16 +77,18 @@ fun ContributeScreen(
                         Text(Strings.get("contribute_consent_title", lang), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
                     Text(Strings.get("contribute_consent_notice", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { viewModel.openAbout("CONSENT") }, contentPadding = PaddingValues(0.dp)) {
-                            Text(Strings.get("contribute_consent_read_more", lang))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Checkbox(checked = agreed, onCheckedChange = { agreed = it })
-                        Button(onClick = { viewModel.acceptContributorConsent() }, enabled = agreed) {
-                            Text(Strings.get("contribute_consent_continue", lang))
-                        }
+                    TextButton(onClick = { viewModel.openAbout("CONSENT") }, contentPadding = PaddingValues(0.dp)) {
+                        Text(Strings.get("contribute_consent_read_more", lang))
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = agreed, onCheckedChange = { agreed = it })
+                        Text(Strings.get("contribute_consent_agree", lang), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(
+                        onClick = { viewModel.acceptContributorConsent() },
+                        enabled = agreed,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(Strings.get("contribute_consent_continue", lang)) }
                 }
             }
         }
