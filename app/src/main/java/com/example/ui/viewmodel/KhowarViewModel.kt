@@ -355,6 +355,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
                 .call(mapOf("consentVersion" to "1.1")).await()
             if (firebaseAuth?.currentUser?.uid == account.uid) {
                 _contributorConsentAccepted.value = true
+                DatasetSyncWorker.syncNow(getApplication())
                 _statusMessage.value = com.example.ui.i18n.Strings.get("contribute_consent_accepted", _currentLanguage.value)
             }
         }
