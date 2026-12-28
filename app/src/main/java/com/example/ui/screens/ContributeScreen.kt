@@ -567,7 +567,7 @@ fun VoiceRecordingContributionForm(
             if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
             Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Text(
-                text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
+                text = Strings.get("form_voice_subtitle", lang),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

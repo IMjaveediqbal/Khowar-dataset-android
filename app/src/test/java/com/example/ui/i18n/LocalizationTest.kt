@@ -2,6 +2,7 @@ package com.example.ui.i18n
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalizationTest {
@@ -59,6 +60,22 @@ class LocalizationTest {
             assertNotEquals(key, Strings.get(key, AppLanguage.URDU))
             assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
             assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+        }
+    }
+
+    @Test
+    fun validationScreenTextIsTranslated() {
+        listOf("validate_subtitle", "validate_pending_count", "validate_empty_subtitle", "validate_audio_clip",
+            "validate_submitted_by", "validate_review", "validate_dialog_title", "validate_confidence",
+            "validate_notes_label", "validate_notes_hint", "validate_own_submission", "validate_approve", "common_close",
+            "form_voice_subtitle").forEach { key ->
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
+            assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
+            assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+        }
+        // Placeholders must survive translation, or the count/name would silently disappear.
+        mapOf("validate_pending_count" to "{count}", "validate_audio_clip" to "{seconds}", "validate_submitted_by" to "{name}").forEach { (key, placeholder) ->
+            AppLanguage.values().forEach { lang -> assertTrue("$key/$lang", Strings.get(key, lang).contains(placeholder)) }
         }
     }
 
