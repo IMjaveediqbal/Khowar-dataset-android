@@ -569,7 +569,19 @@ fun VoiceRecordingContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+            if (permissionDenied) {
+                Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+                // After "Don't allow" twice Android stops asking, so tapping Record alone can never recover.
+                val settingsContext = LocalContext.current
+                TextButton(onClick = {
+                    settingsContext.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", settingsContext.packageName, null)
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text(Strings.get("form_open_app_settings", lang)) }
+            }
             Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Text(
                 text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
