@@ -58,7 +58,7 @@ fun HomeScreen(
         knowledge.forEach { add(HomeRecentItem(it.title, it.status, it.createdAt)) }
         images.forEach { add(HomeRecentItem(it.title, it.status, it.createdAt)) }
     }.filter { it.status != RecordStatus.ARCHIVED }.sortedByDescending { it.createdAt }.take(4)
-    val pendingSync = syncOperations.count { it.state in setOf("PENDING", "UPLOADING", "FAILED") }
+    val pendingSync = syncOperations.count { it.state in setOf("PENDING", "QUEUED", "UPLOADING", "FAILED") }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
