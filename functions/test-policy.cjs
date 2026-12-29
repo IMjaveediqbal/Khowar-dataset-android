@@ -1,14 +1,24 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,canAdvance,validatePayload}=require('./lib/policy');
+const {canChangeRole,contributors,canAdvance,validatePayload}=require('./lib/policy');
 test('administrators can appoint admins but never assign or modify super admins',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
- assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','ADMIN'),true);
+ assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','ADMIN'),false);
  assert.equal(canChangeRole('ADMIN','ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','EXPERT'),true);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','SUPER_ADMIN'),false);
+ assert.equal(canChangeRole('SUPER_ADMIN','CONTRIBUTOR','ADMIN'),true);
  assert.equal(canChangeRole('SUPER_ADMIN','CONTRIBUTOR','SUPER_ADMIN'),false);
  assert.equal(canChangeRole('CONTRIBUTOR','CONTRIBUTOR','ADMIN'),false);
+});
+test('all roles in the permission matrix may contribute',()=>{
+ for(const role of ['CONTRIBUTOR','VALIDATOR','EXPERT','RESEARCHER','MODERATOR','ADMIN','SUPER_ADMIN']) assert.equal(contributors.includes(role),true);
+ for(const role of ['VISITOR','DATA_STEWARD','AUDITOR']) assert.equal(contributors.includes(role),false);
+});
+test('expert verification and research readiness have separate authorities',()=>{
+ assert.equal(canAdvance('DATA_STEWARD','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),false);
+ assert.equal(canAdvance('DATA_STEWARD','EXPERT_VERIFIED','RESEARCH_READY'),true);
+ assert.equal(canAdvance('RESEARCHER','EXPERT_VERIFIED','RESEARCH_READY'),false);
 });
 test('expert verification requires expert authority and consecutive stage',()=>{
  assert.equal(canAdvance('VALIDATOR','COMMUNITY_VERIFIED','EXPERT_VERIFIED'),false);

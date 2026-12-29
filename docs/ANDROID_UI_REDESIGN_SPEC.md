@@ -1,0 +1,106 @@
+# KDA Android UI Redesign — Implementation Specification
+
+Status: Approved design direction; implementation in progress.
+Branch: `feature/android-premium-ui`
+Base: `main` (kept untouched)
+
+## Product decisions
+
+- Product scope: native KDA Android application only. The public website and separate web Admin Panel are out of scope.
+- Visual direction: premium language-technology product.
+- Themes: complete light and dark themes.
+- Home: personal-first contributor dashboard.
+- Languages: English, Urdu, and Khowar, including correct RTL layout for Urdu and Arabic-script Khowar.
+- Synchronization: detailed Sync Center.
+- Identity: personal contributor profile with optional professional details; use initials/illustrated avatars in this release, not profile-photo uploads.
+- Navigation: five primary destinations — Home, Explore, Contribute, Statistics, Account. Authorized workspaces remain accessible contextually and must be permission-gated.
+
+## UX principles
+
+1. Personal work is the first thing a signed-in contributor sees.
+2. Never display fabricated metrics, upload progress, sync status, or role labels.
+3. Preserve offline-first behavior and make local data safety visible.
+4. Keep contribution workflows focused; reveal advanced fields progressively.
+5. Use consistent typography, spacing, iconography, component shapes, and accessible contrast.
+6. Support small phones, large phones, font scaling, keyboard insets, and RTL mirroring.
+7. Keep authentication and authorization decisions in trusted existing layers; UI visibility is not a security boundary.
+
+## Home dashboard
+
+1. Header with KDA identity, notification affordance, and obvious account/avatar access.
+2. Personalized greeting derived from the authenticated profile, with safe fallback when absent.
+3. Personal contribution summary: submitted, accepted, pending review, and drafts. Values must be owner-scoped and based on explicit status mapping.
+4. Clear contribution shortcuts for the supported content types.
+5. Recent personal activity with meaningful empty/loading/error states.
+6. Compact sync summary linking to the Sync Center.
+7. Authorized workspace shortcuts only when backend permissions allow them.
+
+## Primary destinations
+
+- Home: personal dashboard and next actions.
+- Explore: searchable public dataset with filters and detail views.
+- Contribute: contributor overview hub with personal pending/approved metrics and six existing contribution entry points. Selecting an entry opens a dedicated contribution-form route; system Back returns to the hub, while the five-item bottom navigation continues to highlight Contribute. All form routes remain guarded by trusted `CONTRIBUTE_DATA` permission.
+- Statistics: personal metrics first, dataset-wide context second.
+- Account: identity, optional professional profile, language, theme, accessibility, security, storage, and sign-out. A dedicated Sync Center is reachable from Account and shows live connectivity, owner-scoped outbox states, retry availability, operation history, and local-file safety guidance.
+
+## Sync Center
+
+Show distinct and accurately sourced states: local draft, queued, uploading, synced, failed, and conflict/needs-attention. Include record identity, timestamps, error explanation where safe, retry/recovery actions supported by the repository, and clear offline state. Never offer a destructive action that can remove the only local copy. A server acknowledgement alone is not sufficient evidence to delete local audio; retain existing verified-sync and local-confirmation safeguards.
+
+## Account and identity
+
+- One shared sign-in identity.
+- No public role selector.
+- Role and permissions come from the trusted backend.
+- Initials/illustrated avatar; photo upload is deferred.
+- Optional biography/expertise fields must not be required for basic contribution.
+- Sign-out and account-security actions remain explicit and accessible.
+
+## Multilingual and RTL requirements
+
+- All user-facing strings must be localizable; avoid new hardcoded UI copy.
+- Sync Center copy is translated in English and Urdu; Khowar falls back to English for these new labels until contributor-verified Khowar wording is added.
+- English LTR, Urdu RTL, and Khowar script direction must be verified with real strings.
+- Mirror directional icons/layout where appropriate, but do not mirror media controls or language-specific content incorrectly.
+- Test mixed-script labels, numbers, timestamps, email addresses, and form fields.
+- Preserve submitted source text exactly; UI language changes must not transform contribution content.
+
+## Visual system
+
+Use centralized Material 3 color schemes and semantic tokens rather than screen-specific hardcoded colors. Initial brand direction: deep navy, teal accent, clean light surfaces, restrained borders/elevation. Define consistent spacing, shapes, typography, interaction states, focus states, and disabled/loading/error states. Both themes must be designed intentionally, not generated by simple inversion.
+
+## Architecture and non-regression constraints
+
+- Preserve existing Jetpack Compose, MVVM, repositories, Room database, Firebase Auth, trusted RBAC, workers, and recording pipeline.
+- UI must consume state from existing domain/data layers; do not duplicate business logic in composables.
+- Personal counts and recent activity must be filtered by the authenticated contributor ID.
+- Review queues and privileged destinations must remain server-authorized.
+- Do not change backend schemas or security rules as part of visual-only work unless a separately reviewed requirement proves it necessary.
+- Do not delete local audio or drafts as a side effect of UI changes.
+- Keep main unchanged; work only on `feature/android-premium-ui` until reviewed.
+
+## Acceptance checklist
+
+- [ ] Build succeeds.
+- [ ] Existing unit/integration tests pass.
+- [ ] Home metrics are owner-scoped and status definitions are documented.
+- [ ] No fabricated placeholder values in production UI.
+- [ ] Light and dark themes verified.
+- [ ] English, Urdu, Khowar and RTL layouts verified.
+- [ ] Small-screen and large-font layouts verified.
+- [ ] Navigation destinations are not duplicated or overcrowded.
+- [ ] Contributor cannot self-select or self-grant privileged roles.
+- [ ] Offline drafts, audio files, retries, and conflict handling remain safe.
+- [ ] Loading, empty, error, offline, and permission-denied states are designed.
+- [ ] Sync Center displays only the signed-in user's outbox, distinguishes queued/uploading/failed/conflict/synced states, and never deletes the local source file.
+- [ ] Screenshots captured for visual review before merge.
+
+## Implementation order
+
+1. Inventory current Compose navigation, theme usage, string coverage, DAO ownership/status queries, and sync state transitions.
+2. Introduce reusable design tokens/components without changing behavior.
+3. Redesign Home and account entry points.
+4. Build the Account hub and detailed Sync Center (implemented on the feature branch; device verification remains pending).
+5. Refactor contribution entry points while preserving all existing forms and recording behavior.
+6. Redesign Explore and Statistics.
+7. Refine authorized workspaces and validate accessibility, RTL, and regression tests.

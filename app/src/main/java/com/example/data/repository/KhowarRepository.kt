@@ -242,7 +242,7 @@ class KhowarRepository(private val database: AppDatabase) {
         urduTranslation: String, category: StoryCategory, authorOrSpeaker: String, dialectId: String, regionId: String,
         source: String, licenseId: String): Result<String> = withContext(Dispatchers.IO) {
         val user = _currentUser.value ?: return@withContext Result.failure(Exception("Please sign in first."))
-        require(title.isNotBlank() && khowarText.isNotBlank() && khowarText.length <= 100_000) { "Title and story text are required." }
+        SubmissionValidator.validateStory(title, khowarText, englishTranslation, urduTranslation, source).getOrThrow()
         val entry = StoryEntry(title = title.trim(), khowarText = khowarText.trim(), transliteration = transliteration.trim(),
             englishTranslation = englishTranslation.trim(), urduTranslation = urduTranslation.trim(), category = category,
             authorOrSpeaker = authorOrSpeaker.trim(), dialectId = dialectId, regionId = regionId, source = source.trim(),
@@ -260,7 +260,7 @@ class KhowarRepository(private val database: AppDatabase) {
         englishContent: String, urduContent: String, explanation: String, source: String, dialectId: String,
         regionId: String, licenseId: String): Result<String> = withContext(Dispatchers.IO) {
         val user = _currentUser.value ?: return@withContext Result.failure(Exception("Please sign in first."))
-        require(title.isNotBlank() && khowarContent.isNotBlank() && khowarContent.length <= 100_000) { "Title and Khowar content are required." }
+        SubmissionValidator.validateKnowledge(title, khowarContent, englishContent, urduContent, explanation, source).getOrThrow()
         val entry = KnowledgeEntry(type = type, title = title.trim(), khowarContent = khowarContent.trim(), transliteration = transliteration.trim(),
             englishContent = englishContent.trim(), urduContent = urduContent.trim(), explanation = explanation.trim(),
             source = source.trim(), dialectId = dialectId, regionId = regionId, contributorId = user.id,
@@ -277,8 +277,8 @@ class KhowarRepository(private val database: AppDatabase) {
     suspend fun submitImage(title: String, description: String, khowarLabel: String, englishLabel: String, culturalContext: String,
         localUri: String, photographerOrSource: String, regionId: String, licenseId: String): Result<String> = withContext(Dispatchers.IO) {
         val user = _currentUser.value ?: return@withContext Result.failure(Exception("Please sign in first."))
+        SubmissionValidator.validateImage(title, khowarLabel, englishLabel, description, culturalContext, localUri, photographerOrSource).getOrThrow()
         require(java.io.File(localUri).isFile) { "Select a real image first." }
-        if (localUri.isBlank()) return@withContext Result.failure(Exception("Image URI cannot be empty."))
         val entry = ImageEntry(title = title.trim(), description = description.trim(), khowarLabel = khowarLabel.trim(),
             englishLabel = englishLabel.trim(), culturalContext = culturalContext.trim(), localUri = localUri,
             photographerOrSource = photographerOrSource.trim(), regionId = regionId, contributorId = user.id,
