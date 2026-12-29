@@ -28,14 +28,20 @@ enum class AppScreen {
     HOME,
     EXPLORE,
     CONTRIBUTE,
+    CONTRIBUTE_FORM,
     VALIDATE,
     STATS,
     RESEARCH,
-    ADMIN,
-    ADMIN_LOGIN,
     DOCS,
-    PROFILE
+    PROFILE,
+    SYNC_CENTER,
+    AUTH
 }
+
+enum class AuthMode { SIGN_IN, SIGN_UP }
+
+/** A message for the sign-in page; [key] is a localization key. */
+data class AuthMessage(val key: String, val isError: Boolean)
 
 enum class ExploreTab {
     ALL,
@@ -70,6 +76,15 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     // Navigation & App Settings
     private val _currentScreen = MutableStateFlow(AppScreen.HOME)
     val currentScreen: StateFlow<AppScreen> = _currentScreen.asStateFlow()
+
+    // Sign-in page
+    private val _authMode = MutableStateFlow(AuthMode.SIGN_IN)
+    val authMode: StateFlow<AuthMode> = _authMode.asStateFlow()
+    private val _authBusy = MutableStateFlow(false)
+    val authBusy: StateFlow<Boolean> = _authBusy.asStateFlow()
+    private val _authMessage = MutableStateFlow<AuthMessage?>(null)
+    val authMessage: StateFlow<AuthMessage?> = _authMessage.asStateFlow()
+    private var authReturnScreen = AppScreen.HOME
 
     private val _currentLanguage = MutableStateFlow(AppLanguage.entries.firstOrNull { it.code == application.getSharedPreferences("settings", 0).getString("language", "en") } ?: AppLanguage.ENGLISH)
     val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
@@ -126,10 +141,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     // Metadata
     val allDialects = repository.allDialects.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val allRegions = repository.allRegions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val datasetVersions = repository.datasetVersions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allAuditLogs = repository.allAuditLogs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allUsers = repository.allUsers.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val pendingModerationReports = repository.pendingModerationReports.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Contribution Screen State
     private val _contributeTab = MutableStateFlow(ContributeTab.WORD)
@@ -173,42 +184,83 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     }
     init { firebaseAuth?.addAuthStateListener(authListener) }
 
-    fun authenticate(email: String, password: String, create: Boolean, name: String) {
-        viewModelScope.launch(errorHandler) {
-            val auth = firebaseAuth ?: error("Firebase is not configured. Add google-services.json first.")
-            require(email.isNotBlank() && if (create) password.length >= 8 else password.isNotEmpty()) { "Enter your email and password. New passwords need at least 8 characters." }
-            if (create) {
-                if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
-                else auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
-            } else auth.signInWithEmailAndPassword(email.trim(), password).await()
-            refreshTrustedRole()
-            _statusMessage.value = "Signed in successfully."
-        }
+    /** Opens the sign-in page; after success the user returns to the screen they came from. */
+    fun openAuth(mode: AuthMode = AuthMode.SIGN_IN) {
+        val current = _currentScreen.value
+        if (current != AppScreen.AUTH) authReturnScreen = current
+        _authMode.value = mode
+        _authMessage.value = null
+        _currentScreen.value = AppScreen.AUTH
     }
 
-    fun authenticateAdmin(email: String, password: String, onFinished: () -> Unit = {}) {
-        viewModelScope.launch(errorHandler) {
+    fun setAuthMode(mode: AuthMode) {
+        _authMode.value = mode
+        _authMessage.value = null
+    }
+
+    fun closeAuth() {
+        _authMessage.value = null
+        if (_currentScreen.value == AppScreen.AUTH) _currentScreen.value = authReturnScreen
+    }
+
+    fun authenticate(email: String, password: String, create: Boolean, name: String) {
+        if (_authBusy.value) return
+        viewModelScope.launch {
+            _authBusy.value = true
+            _authMessage.value = null
             try {
-                val auth = firebaseAuth ?: error("Firebase is not configured. Add google-services.json first.")
-                require(email.isNotBlank() && password.isNotEmpty()) { "Enter the administrator email and password." }
-                val account = auth.signInWithEmailAndPassword(email.trim().lowercase(), password).await().user
-                    ?: error("Administrator sign-in failed.")
-                val (uid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
-                val role = runCatching { UserRole.valueOf(roleName) }.getOrDefault(UserRole.CONTRIBUTOR)
-                if (uid != account.uid || role !in setOf(UserRole.ADMIN, UserRole.SUPER_ADMIN)) {
-                    auth.signOut()
-                    repository.setCurrentUser(null)
-                    error("This link is only for administrator accounts.")
+                val auth = firebaseAuth
+                if (auth == null) {
+                    _authMessage.value = AuthMessage("auth_error_not_configured", isError = true)
+                    return@launch
                 }
-                loadTrustedUser(account, role)
-                _currentScreen.value = AppScreen.ADMIN
-                _statusMessage.value = "Administrator signed in successfully."
+                require(email.isNotBlank() && if (create) password.length >= 8 else password.isNotEmpty()) { "Enter your email and password. New passwords need at least 8 characters." }
+                if (create) {
+                    if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
+                    else auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                    repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
+                    // Role changes require a verified email (setUserRole), so send the link now.
+                    // A failure here must not undo a successful sign-up.
+                    runCatching { auth.currentUser?.sendEmailVerification()?.await() }
+                } else auth.signInWithEmailAndPassword(email.trim(), password).await()
+                refreshTrustedRole()
+                _statusMessage.value = com.example.ui.i18n.Strings.get(if (create) "auth_account_created" else "auth_signed_in", _currentLanguage.value)
+                closeAuth()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _authMessage.value = AuthMessage(AuthErrorMapper.messageKey(e), isError = true)
             } finally {
-                onFinished()
+                _authBusy.value = false
             }
         }
     }
+
+    fun sendPasswordReset(email: String) {
+        if (_authBusy.value) return
+        viewModelScope.launch {
+            _authBusy.value = true
+            _authMessage.value = null
+            try {
+                val auth = firebaseAuth
+                if (auth == null) {
+                    _authMessage.value = AuthMessage("auth_error_not_configured", isError = true)
+                    return@launch
+                }
+                auth.sendPasswordResetEmail(email.trim()).await()
+                _authMessage.value = AuthMessage("auth_reset_sent", isError = false)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Never reveal whether an account exists for the address.
+                _authMessage.value = if (e is com.google.firebase.auth.FirebaseAuthInvalidUserException) AuthMessage("auth_reset_sent", isError = false)
+                else AuthMessage(AuthErrorMapper.messageKey(e), isError = true)
+            } finally {
+                _authBusy.value = false
+            }
+        }
+    }
+
     fun signOut() {
         _exportText.value = null
         _generatedApiKey.value = null
@@ -253,6 +305,8 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         repository.setCurrentUser(user)
         DatasetSyncWorker.syncNow(getApplication())
     }
+    private var syncCenterReturnScreen: AppScreen = AppScreen.PROFILE
+
     fun retrySync() { DatasetSyncWorker.syncNow(getApplication()) }
 
     fun retrySyncOperation(key: String) {
@@ -261,6 +315,15 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             val updated = database.cloudDao().retryAfterUserAction(key, uid)
             if (updated > 0) DatasetSyncWorker.syncNow(getApplication())
         }
+    }
+
+    fun openSyncCenter(from: AppScreen) {
+        syncCenterReturnScreen = from
+        _currentScreen.value = AppScreen.SYNC_CENTER
+    }
+
+    fun closeSyncCenter() {
+        _currentScreen.value = syncCenterReturnScreen
     }
 
     fun navigateTo(screen: AppScreen) {
@@ -300,62 +363,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     fun clearStatusMessage() {
         _statusMessage.value = null
     }
-
-    /**
-     * Legacy UI hook retained for compatibility. Roles cannot be changed locally anymore.
-     * The server must assign the role through Firebase custom claims.
-     */
-    fun switchUserRole(role: UserRole) {
-        _statusMessage.value = "Role switching is disabled. Roles are assigned by the server. Requested: $role"
-        refreshTrustedRole()
-    }
-
-    /** Assign a role through the trusted backend. The local Room role is only a cache. */
-    fun updateUserRole(userId: String, role: UserRole, reason: String, onResult: (Result<Unit>) -> Unit = {}) {
-        viewModelScope.launch(errorHandler) {
-            val res = if (userId.isBlank()) Result.failure(IllegalArgumentException("Target user is required."))
-                else rbacRemoteService.setUserRole(userId, role.name, reason)
-            onResult(res)
-            res.onSuccess {
-                DatasetSyncWorker.syncNow(getApplication())
-                val user = database.userDao().getById(userId)
-                if (user != null) {
-                    database.userDao().update(user.copy(role = role))
-                    if (currentUser.value?.id == userId) {
-                        repository.setCurrentUser(user.copy(role = role))
-                    }
-                }
-                _statusMessage.value = "${user?.displayName ?: "User"} is now ${role.name}. Audit entry recorded."
-                if (currentUser.value?.id == userId) refreshTrustedRole()
-            }
-        }
-    }
-
-    fun provisionAdminAccount(email: String, temporaryPassword: String, displayName: String, region: String, onResult: (Result<String>) -> Unit) {
-        viewModelScope.launch(errorHandler) {
-            val res = rbacRemoteService.provisionManagedAccount(email, temporaryPassword, displayName, region)
-            onResult(res)
-            res.onSuccess { created ->
-                DatasetSyncWorker.syncNow(getApplication())
-                _statusMessage.value = "Admin account created for $created. Share the temporary password privately."
-            }
-        }
-    }
-
-    fun resolveModerationReports(collection: String, recordId: String, notes: String, removeRecord: Boolean, onResult: (Result<Unit>) -> Unit) {
-        viewModelScope.launch(errorHandler) {
-            val res = rbacRemoteService.resolveDatasetReports(collection, recordId, notes, removeRecord)
-            onResult(res)
-            res.onSuccess {
-                _statusMessage.value = if (removeRecord) "Record removed from the dataset and its reports closed."
-                    else "Reports resolved. The record can move through review stages again."
-                repository.markReportsResolvedLocally(collection, recordId, notes.trim())
-                DatasetSyncWorker.syncNow(getApplication())
-            }
-        }
-    }
-
-    suspend fun recordPreview(collection: String, recordId: String): String? = repository.recordPreview(collection, recordId)
 
     fun submitReport(recordType: String, recordId: String, category: String, description: String) {
         viewModelScope.launch(errorHandler) {
@@ -639,17 +646,6 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearExportText() {
         _exportText.value = null
-    }
-
-    fun createDatasetRelease(version: String, name: String, desc: String, onResult: (Result<Unit>) -> Unit) {
-        viewModelScope.launch(errorHandler) {
-            val res = repository.createDatasetVersion(version.trim(), name.trim(), desc.trim())
-            onResult(res)
-            res.onSuccess {
-                _statusMessage.value = "Draft release ${version.trim()} created. It is not published."
-                DatasetSyncWorker.syncNow(getApplication())
-            }
-        }
     }
 
     fun withdrawConsent(subjectType: String, subjectId: String) {

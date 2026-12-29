@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,48 +51,55 @@ fun ContributeScreen(
     val formState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
     if (currentUser == null) {
-        Column(Modifier.padding(20.dp)) { Text("Sign in to save contributions under your account."); Button(onClick={viewModel.navigateTo(AppScreen.PROFILE)}) { Text("Sign in") } }
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
+            Spacer(Modifier.height(14.dp))
+            Text(Strings.get("contribute_signin_required", lang), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { viewModel.openAuth() }) { Text(Strings.get("contribute_signin", lang)) }
+        }
         return
     }
     Column(modifier = modifier.fillMaxSize()) {
         // Tab Row (Word, Sentence, Voice, Story, Knowledge, Image)
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(
-                    text = "Contribute Data",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "All submissions undergo human validation prior to public inclusion.",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Surface(color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.background(Brush.linearGradient(listOf(Navy900, Navy700, TealAccent.copy(alpha = 0.72f))))
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(12.dp)) {
+                            Icon(Icons.Default.AddCircle, contentDescription = null, tint = Color.White, modifier = Modifier.padding(10.dp).size(24.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(Strings.get("contribute_title", lang), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(Strings.get("contribute_subtitle", lang), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                        }
+                    }
+                }
+            }
+            Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
                 ScrollableTabRow(
                     selectedTabIndex = activeTab.ordinal,
-                    edgePadding = 0.dp,
+                    edgePadding = 12.dp,
                     containerColor = Color.Transparent,
-                    contentColor = TealAccent
+                    contentColor = MaterialTheme.colorScheme.primary
                 ) {
                     ContributeTab.values().forEach { tab ->
+                        val label = when (tab) {
+                            ContributeTab.WORD -> Strings.get("contribute_word", lang)
+                            ContributeTab.SENTENCE -> Strings.get("contribute_sentence", lang)
+                            ContributeTab.VOICE -> Strings.get("contribute_voice", lang)
+                            ContributeTab.STORY -> Strings.get("contribute_story", lang)
+                            ContributeTab.KNOWLEDGE -> Strings.get("contribute_knowledge", lang)
+                            ContributeTab.IMAGE -> Strings.get("contribute_image", lang)
+                        }
                         Tab(
                             selected = activeTab == tab,
                             onClick = { viewModel.setContributeTab(tab) },
-                            text = {
-                                Text(
-                                    text = tab.name.replace("_", " "),
-                                    fontSize = 12.sp,
-                                    fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
+                            text = { Text(label, fontSize = 12.sp, fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium) }
                         )
                     }
                 }
@@ -172,14 +180,14 @@ fun WordContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("1. Lexical Entry", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_word_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             // Khowar Word
             OutlinedTextField(
                 value = khowarWord,
                 onValueChange = { khowarWord = it },
-                label = { Text("Khowar Word (Arabic/Perso-Arabic Script) *") },
+                label = { Text(Strings.get("form_word_label", lang)) },
                 placeholder = { Text("مثال: ژور، انگار، بروش...") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
@@ -191,8 +199,8 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = transliteration,
                 onValueChange = { transliteration = it },
-                label = { Text("Latin Transliteration *") },
-                placeholder = { Text("e.g., zhor, angar, brosh") },
+                label = { Text(Strings.get("form_transliteration_label", lang)) },
+                placeholder = { Text(Strings.get("hint_word_examples", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -215,9 +223,9 @@ fun WordContributionForm(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("AI Linguistic Suggestion (Draft)", fontSize = 10.sp, color = AmberAccent, fontWeight = FontWeight.Bold)
+                                Text(Strings.get("form_ai_suggestion", lang), fontSize = 10.sp, color = AmberAccent, fontWeight = FontWeight.Bold)
                             }
-                            Text("Phonetic hint: /${ai.transliteration}/ • Suggested POS: ${ai.suggestedPos}", fontSize = 11.sp, color = Color.White)
+                            Text(Strings.get("form_ai_phonetic_hint", lang).replace("{phonetic}", "/${ai.transliteration}/").replace("{pos}", ai.suggestedPos.name), fontSize = 11.sp, color = Color.White)
                         }
                         TextButton(
                             onClick = {
@@ -226,7 +234,7 @@ fun WordContributionForm(
                                 isAiAssisted = true
                             }
                         ) {
-                            Text("Apply", color = TealAccent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text(Strings.get("form_apply", lang), color = TealAccent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                     }
                 }
@@ -245,12 +253,12 @@ fun WordContributionForm(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Similar records already found in database:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AmberAccent)
+                            Text(Strings.get("form_duplicate_warning", lang), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
                         duplicates.forEach { dup ->
                             Text("• $dup", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface)
                         }
-                        Text("You may still submit if this represents a distinct dialectal variant or homonym.", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Strings.get("form_duplicate_note", lang), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -261,8 +269,8 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = englishMeaning,
                 onValueChange = { englishMeaning = it },
-                label = { Text("English Meaning / Translation *") },
-                placeholder = { Text("e.g., daughter, fire, light...") },
+                label = { Text(Strings.get("form_english_meaning", lang)) },
+                placeholder = { Text(Strings.get("hint_english_examples", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -272,14 +280,14 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = urduMeaning,
                 onValueChange = { urduMeaning = it },
-                label = { Text("Urdu Meaning (اردو معنی)") },
+                label = { Text(Strings.get("form_urdu_meaning", lang)) },
                 placeholder = { Text("مثال: بیٹی، آگ، روشنی...") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
             Spacer(modifier = Modifier.height(14.dp))
-            Text("2. Linguistic & Dialect Metadata", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TealAccent)
+            Text(Strings.get("form_linguistic_metadata", lang), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(8.dp))
 
             // Part of Speech Selector
@@ -288,7 +296,7 @@ fun WordContributionForm(
                     value = partOfSpeech.name,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Part of Speech *") },
+                    label = { Text(Strings.get("form_part_of_speech", lang)) },
                     trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -315,7 +323,7 @@ fun WordContributionForm(
                     value = selectedDialect,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Dialect Variety *") },
+                    label = { Text(Strings.get("form_dialect", lang)) },
                     trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -340,8 +348,8 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = exampleKhowar,
                 onValueChange = { exampleKhowar = it },
-                label = { Text("Example Sentence (Khowar)") },
-                placeholder = { Text("Example in native sentence...") },
+                label = { Text(Strings.get("form_example_khowar", lang)) },
+                placeholder = { Text(Strings.get("hint_example_native", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -350,8 +358,8 @@ fun WordContributionForm(
             OutlinedTextField(
                 value = exampleEnglish,
                 onValueChange = { exampleEnglish = it },
-                label = { Text("Example Sentence (English)") },
-                placeholder = { Text("Translation of example sentence...") },
+                label = { Text(Strings.get("form_example_english", lang)) },
+                placeholder = { Text(Strings.get("hint_example_translation", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -422,14 +430,14 @@ fun SentenceContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Parallel Sentence Submission", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_sentence_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = khowarText,
                 onValueChange = { khowarText = it },
-                label = { Text("Khowar Sentence *") },
-                placeholder = { Text("ہسی کیا کوراک شئے؟ (What is he doing?)") },
+                label = { Text(Strings.get("form_sentence_label", lang)) },
+                placeholder = { Text(Strings.get("hint_sentence_khowar", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -439,8 +447,8 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = transliteration,
                 onValueChange = { transliteration = it },
-                label = { Text("Latin Transliteration") },
-                placeholder = { Text("Hesi kya korak sher?") },
+                label = { Text(Strings.get("form_latin_optional", lang)) },
+                placeholder = { Text(Strings.get("hint_sentence_latin", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -449,8 +457,8 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation *") },
-                placeholder = { Text("What is he/she doing?") },
+                label = { Text(Strings.get("form_english_translation", lang)) },
+                placeholder = { Text(Strings.get("hint_sentence_english", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -459,8 +467,8 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = urduTranslation,
                 onValueChange = { urduTranslation = it },
-                label = { Text("Urdu Translation (اردو ترجمہ)") },
-                placeholder = { Text("وہ کیا کر رہا ہے؟") },
+                label = { Text(Strings.get("form_urdu_translation", lang)) },
+                placeholder = { Text(Strings.get("hint_sentence_urdu", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -469,8 +477,8 @@ fun SentenceContributionForm(
             OutlinedTextField(
                 value = context,
                 onValueChange = { context = it },
-                label = { Text("Context / Domain") },
-                placeholder = { Text("e.g., Greetings, Farming, Weather, Hospitality...") },
+                label = { Text(Strings.get("form_context_domain", lang)) },
+                placeholder = { Text(Strings.get("hint_context_domain", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -556,8 +564,8 @@ fun VoiceRecordingContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            if (permissionDenied) Text("Microphone permission is needed to record audio.", color=MaterialTheme.colorScheme.error)
-            Text("Speech Corpus Voice Recording", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
+            if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+            Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Text(
                 text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
                 fontSize = 11.sp,
@@ -578,15 +586,15 @@ fun VoiceRecordingContributionForm(
                     modifier = Modifier.padding(20.dp)
                 ) {
                     if (isRecording) {
-                        Text("RECORDING IN PROGRESS...", color = CoralAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(Strings.get("form_recording_active", lang), color = CoralAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(String.format("%.1fs", elapsedDisplay), fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
                     } else if (recordedAudioPath != null) {
-                        Text("Audio Captured Successfully", color = EmeraldGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(Strings.get("form_recording_complete", lang), color = EmeraldGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(String.format("%.1f seconds", recordedDurationSec), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     } else {
-                        Text("Tap microphone below to record speech clip", fontSize = 12.sp, color = Color.LightGray)
+                        Text(Strings.get("form_record_hint", lang), fontSize = 12.sp, color = Color.LightGray)
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -604,7 +612,7 @@ fun VoiceRecordingContributionForm(
                                 shape = CircleShape,
                                 modifier = Modifier.size(60.dp)
                             ) {
-                                Icon(Icons.Default.Mic, contentDescription = "Record", tint = Color.White, modifier = Modifier.size(30.dp))
+                                Icon(Icons.Default.Mic, contentDescription = Strings.get("form_record", lang), tint = Color.White, modifier = Modifier.size(30.dp))
                             }
                         } else if (isRecording) {
                             Button(
@@ -615,7 +623,7 @@ fun VoiceRecordingContributionForm(
                                 shape = CircleShape,
                                 modifier = Modifier.size(60.dp)
                             ) {
-                                Icon(Icons.Default.Stop, contentDescription = "Stop", tint = Navy900, modifier = Modifier.size(30.dp))
+                                Icon(Icons.Default.Stop, contentDescription = Strings.get("form_stop", lang), tint = Navy900, modifier = Modifier.size(30.dp))
                             }
                         } else {
                             // Play & Retake Buttons
@@ -630,7 +638,7 @@ fun VoiceRecordingContributionForm(
                             ) {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Default.PauseCircleFilled else Icons.Default.PlayCircleFilled,
-                                    contentDescription = "Play",
+                                    contentDescription = Strings.get("form_play", lang),
                                     tint = TealAccent,
                                     modifier = Modifier.size(40.dp)
                                 )
@@ -646,7 +654,7 @@ fun VoiceRecordingContributionForm(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Retake")
+                                Text(Strings.get("form_retake", lang))
                             }
                         }
                     }
@@ -659,8 +667,8 @@ fun VoiceRecordingContributionForm(
             OutlinedTextField(
                 value = transcriptKhowar,
                 onValueChange = { transcriptKhowar = it },
-                label = { Text("Spoken Transcript (Khowar Script) *") },
-                placeholder = { Text("Enter exact spoken words in Khowar script...") },
+                label = { Text(Strings.get("form_transcript_label", lang)) },
+                placeholder = { Text(Strings.get("form_transcript_hint", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -670,8 +678,8 @@ fun VoiceRecordingContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation of Speech *") },
-                placeholder = { Text("English meaning of the audio...") },
+                label = { Text(Strings.get("form_speech_english", lang)) },
+                placeholder = { Text(Strings.get("form_speech_english_hint", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -680,7 +688,7 @@ fun VoiceRecordingContributionForm(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = isNativeSpeaker, onCheckedChange = { isNativeSpeaker = it })
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Speaker is a native Khowar speaker", fontSize = 12.sp)
+                Text(Strings.get("form_native_speaker", lang), fontSize = 12.sp)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -715,7 +723,7 @@ fun VoiceRecordingContributionForm(
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text("Submit Voice Recording to Validation Queue", fontWeight = FontWeight.Bold)
+                Text(Strings.get("form_submit_contribution", lang), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -742,14 +750,14 @@ fun StoryContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Story, Folklore & Oral Literature", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_story_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Story / Text Title *") },
-                placeholder = { Text("e.g., The Story of Dok Yaftali, Nan Doshi...") },
+                label = { Text(Strings.get("form_story_name", lang)) },
+                placeholder = { Text(Strings.get("hint_story_example", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -758,8 +766,8 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = khowarText,
                 onValueChange = { khowarText = it },
-                label = { Text("Khowar Text / Narrative *") },
-                placeholder = { Text("Enter the full Khowar text...") },
+                label = { Text(Strings.get("form_story_text", lang)) },
+                placeholder = { Text(Strings.get("hint_full_khowar_text", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
             )
@@ -769,8 +777,8 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = englishTranslation,
                 onValueChange = { englishTranslation = it },
-                label = { Text("English Translation *") },
-                placeholder = { Text("English translation or summary...") },
+                label = { Text(Strings.get("form_english_translation", lang)) },
+                placeholder = { Text(Strings.get("hint_translation_summary", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
@@ -820,14 +828,14 @@ fun KnowledgeContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Cultural Knowledge, Proverbs & Idioms", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AmberAccent)
+            Text(Strings.get("form_cultural_knowledge", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title / Concept Name *") },
-                placeholder = { Text("e.g., Traditional Proverb on Hospitality") },
+                label = { Text(Strings.get("form_concept_title", lang)) },
+                placeholder = { Text(Strings.get("hint_proverb_example", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -836,7 +844,7 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = khowarContent,
                 onValueChange = { khowarContent = it },
-                label = { Text("Khowar Content / Proverb / Idiom *") },
+                label = { Text(Strings.get("form_cultural_content", lang)) },
                 placeholder = { Text("مثال: مروتو سورا ڈانگ...") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
@@ -847,8 +855,8 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = explanation,
                 onValueChange = { explanation = it },
-                label = { Text("Cultural Meaning & Linguistic Context *") },
-                placeholder = { Text("Explain when and how this idiom or cultural concept is used...") },
+                label = { Text(Strings.get("form_cultural_meaning", lang)) },
+                placeholder = { Text(Strings.get("hint_cultural_explanation", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -922,17 +930,17 @@ fun ImageContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Button(onClick={picker.launch("image/*")}) { Text(if(imagePath.isEmpty()) "Select image" else "Change image") }
-            if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription="Selected cultural object",modifier=Modifier.fillMaxWidth().height(180.dp))
+            Button(onClick={picker.launch("image/*")}) { Text(if (imagePath.isEmpty()) Strings.get("form_image_select", lang) else Strings.get("form_image_change", lang)) }
+            if(imagePath.isNotEmpty()) coil.compose.AsyncImage(model=java.io.File(imagePath),contentDescription=Strings.get("content_selected_cultural_object", lang),modifier=Modifier.fillMaxWidth().height(180.dp))
             if(imageError.isNotEmpty()) Text(imageError,color=MaterialTheme.colorScheme.error)
-            Text("Visual Artifact / Cultural Object Labeling", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TealAccent)
+            Text(Strings.get("form_image_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(10.dp))
 
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Item / Artifact Name *") },
-                placeholder = { Text("e.g., Traditional Chitrali Chugha / Cap") },
+                label = { Text(Strings.get("form_item_name", lang)) },
+                placeholder = { Text(Strings.get("hint_artifact_example", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -941,7 +949,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = khowarLabel,
                 onValueChange = { khowarLabel = it },
-                label = { Text("Khowar Label *") },
+                label = { Text(Strings.get("form_khowar_label", lang)) },
                 placeholder = { Text("مثال: پکوڑ، چوغہ، رباب...") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -951,8 +959,8 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = englishLabel,
                 onValueChange = { englishLabel = it },
-                label = { Text("English Label *") },
-                placeholder = { Text("e.g., Woolen Robe, Traditional Cap, Sitar...") },
+                label = { Text(Strings.get("form_english_label", lang)) },
+                placeholder = { Text(Strings.get("hint_english_artifact", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -961,8 +969,8 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = culturalContext,
                 onValueChange = { culturalContext = it },
-                label = { Text("Cultural Context") },
-                placeholder = { Text("Usage, heritage, craftsmanship...") },
+                label = { Text(Strings.get("form_cultural_context", lang)) },
+                placeholder = { Text(Strings.get("hint_cultural_context", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 

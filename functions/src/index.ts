@@ -4,8 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
-import { roles, Role, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
-import { provisionManagedAccount } from "./provisionAccount";
+import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -25,15 +24,32 @@ async function accountOf(uid: string): Promise<{ role: Role; passwordChangePendi
   const user = await auth.getUser(uid);
   if (user.disabled) throw new HttpsError("permission-denied", "Account disabled.");
   const doc = await db.collection("users").doc(uid).get();
-  const role = doc.data()?.role ?? user.customClaims?.role ?? "CONTRIBUTOR";
-  return { role: roles.includes(role) ? role : "CONTRIBUTOR", passwordChangePending: doc.data()?.mustChangePassword === true };
+  const claim = user.customClaims?.role;
+  const profileRole = doc.data()?.role;
+  const validClaim = typeof claim === "string" && roles.includes(claim as Role);
+  const validProfile = typeof profileRole === "string" && roles.includes(profileRole as Role);
+  const passwordChangePending =
+    user.customClaims?.mustChangePassword === true || doc.data()?.mustChangePassword === true;
+  let role: Role = "CONTRIBUTOR";
+
+  // A privileged claim is never sufficient without a matching trusted profile.
+  // Legacy profile-only roles remain supported only when no claim is present.
+  if (claim !== undefined && !validClaim) {
+    console.error("Invalid RBAC role claim; denying privileged access", { uid });
+  } else if (validClaim && validProfile && claim === profileRole) {
+    role = claim as Role;
+  } else if (claim === undefined && validProfile) {
+    role = profileRole as Role;
+  } else if (claim !== undefined) {
+    console.error("RBAC role claim/profile mismatch or missing profile; denying privileged access", { uid });
+  }
+  return { role, passwordChangePending };
 }
 async function roleOf(uid: string): Promise<Role> {
   return (await accountOf(uid)).role;
 }
 /**
- * Role for authorizing an operation. A provisioned account whose temporary password
- * (known to the administrator who created it) has not yet been replaced holds no authority.
+ * Privileged accounts with a required password change have no authority until it is completed.
  */
 async function activeRoleOf(uid: string): Promise<Role> {
   const { role, passwordChangePending } = await accountOf(uid);
@@ -61,23 +77,63 @@ export const saveProfile = onCall(options, async request => {
   const account = await auth.getUser(uid);
   const displayName = String(request.data?.displayName ?? "").trim();
   const region = String(request.data?.region ?? "").trim();
-  if (displayName.length < 2 || displayName.length > 100 || region.length > 100) throw new HttpsError("invalid-argument", "Enter a name of 2–100 characters and a valid region.");
-  if (account.disabled || !account.email) throw new HttpsError("permission-denied", "Use an active email/password account.");
-  const profile = { id: uid, email: account.email, displayName, username: String(request.data?.username ?? "").slice(0,100), region, updatedAt: Date.now() };
-  return db.runTransaction(async tx => {
+  if (displayName.length < 2 || displayName.length > 100 || region.length > 100) {
+    throw new HttpsError("invalid-argument", "Enter a name of 2–100 characters and a valid region.");
+  }
+  if (account.disabled || !account.email) {
+    throw new HttpsError("permission-denied", "Use an active email/password account.");
+  }
+  const profile = {
+    id: uid,
+    email: account.email,
+    displayName,
+    username: String(request.data?.username ?? "").slice(0, 100),
+    region,
+    updatedAt: Date.now()
+  };
+  const result = await db.runTransaction(async tx => {
     const ref = db.collection("users").doc(uid);
     const existing = await tx.get(ref);
     const claimedRole = account.customClaims?.role;
     const existingRole = existing.data()?.role;
-    const managedClaim = account.customClaims?.managedAccount === true;
-    const role: Role = typeof existingRole === "string" && roles.includes(existingRole as Role)
-      ? existingRole as Role
-      : (managedClaim && typeof claimedRole === "string" && roles.includes(claimedRole as Role)
-        ? claimedRole as Role
-        : "CONTRIBUTOR");
+    const validClaim = typeof claimedRole === "string" && roles.includes(claimedRole as Role);
+    const validProfile = typeof existingRole === "string" && roles.includes(existingRole as Role);
+
+    // Never silently repair an identity/role conflict during an ordinary profile save.
+    // An administrator must reconcile the trusted claim and profile explicitly.
+    if (claimedRole !== undefined && !validClaim) {
+      throw new HttpsError("failed-precondition", "Your account role claim is invalid. Contact KDA support.");
+    }
+    if (existing.exists && existingRole !== undefined && !validProfile) {
+      throw new HttpsError("failed-precondition", "Your account role profile is invalid. Contact KDA support.");
+    }
+    if (existing.exists && validClaim && validProfile && claimedRole !== existingRole) {
+      throw new HttpsError("failed-precondition", "Your account role records do not match. Contact KDA support.");
+    }
+    if (!existing.exists && validClaim && claimedRole !== "CONTRIBUTOR") {
+      throw new HttpsError("permission-denied", "Public profile creation cannot provision privileged roles.");
+    }
+
+    const role: Role = validClaim
+      ? claimedRole as Role
+      : validProfile
+        ? existingRole as Role
+        : "CONTRIBUTOR";
     tx.set(ref, { ...profile, role }, { merge: true });
-    return { ...profile, role };
+    return { ...profile, role, isNew: !existing.exists };
   });
+  if (result.isNew) {
+    await auth.setCustomUserClaims(uid, { ...(account.customClaims ?? {}), role: "CONTRIBUTOR" });
+  }
+  return {
+    id: result.id,
+    email: result.email,
+    displayName: result.displayName,
+    username: result.username,
+    region: result.region,
+    updatedAt: result.updatedAt,
+    role: result.role
+  };
 });
 export const setUserRole = onCall(options, async request => {
   const uid = uidOf(request);
@@ -87,21 +143,52 @@ export const setUserRole = onCall(options, async request => {
   if (!roles.includes(next) || reason.length < 5 || reason.length > 1000) throw new HttpsError("invalid-argument", "Valid role and reason required.");
   const target = request.data?.targetUid ? await auth.getUser(String(request.data.targetUid)) : await auth.getUserByEmail(String(request.data?.targetEmail ?? ""));
   if (target.uid === uid) throw new HttpsError("permission-denied", "Cannot change your own role.");
-  const previous = await roleOf(target.uid);
+  if (target.disabled || !target.email || !target.emailVerified) {
+    throw new HttpsError("failed-precondition", "Role changes require an enabled account with a verified email.");
+  }
+
+  const ref = db.collection("users").doc(target.uid);
+  const profile = await ref.get();
+  if (!profile.exists) throw new HttpsError("failed-precondition", "Target must complete Contributor profile setup before role promotion.");
+  const previousValue = profile.data()?.role;
+  if (typeof previousValue !== "string" || !roles.includes(previousValue as Role)) {
+    throw new HttpsError("failed-precondition", "Target profile has an invalid role; reconcile the account before changing access.");
+  }
+  const previous = previousValue as Role;
+  const claimedRole = target.customClaims?.role;
+  if (claimedRole !== undefined &&
+      (typeof claimedRole !== "string" || !roles.includes(claimedRole as Role) || claimedRole !== previous)) {
+    throw new HttpsError("failed-precondition", "Target Auth role claim and profile do not match; reconcile the account first.");
+  }
+  if (target.customClaims?.mustChangePassword === true || profile.data()?.mustChangePassword === true) {
+    throw new HttpsError("failed-precondition", "Target must complete the required password change before role promotion.");
+  }
   if (!canChangeRole(actor, previous, next)) throw new HttpsError("permission-denied", "Cannot modify this account or assign this role.");
+
+  const now = Date.now();
   await db.runTransaction(async tx => {
-    const ref = db.collection("users").doc(target.uid);
     const snap = await tx.get(ref);
-    if (!canChangeRole(actor, (snap.data()?.role ?? previous) as Role, next)) throw new HttpsError("permission-denied", "Target role changed; refresh first.");
-    tx.set(ref, { role: next, roleUpdatedBy: uid, roleUpdatedAt: Date.now() }, { merge: true });
-    tx.set(db.collection("auditLogs").doc(), { action: "ROLE_CHANGED", actorUid: uid, targetUid: target.uid, previousRole: previous, newRole: next, reason, createdAt: Date.now() });
+    const currentRole = snap.data()?.role;
+    if (!snap.exists || currentRole !== previous) {
+      throw new HttpsError("failed-precondition", "Target profile changed; refresh and reconcile before retrying.");
+    }
+    if (!canChangeRole(actor, currentRole as Role, next)) {
+      throw new HttpsError("permission-denied", "Cannot modify this account or assign this role.");
+    }
+    tx.set(ref, { role: next, roleUpdatedBy: uid, roleUpdatedAt: now }, { merge: true });
+    tx.set(db.collection("auditLogs").doc(), {
+      action: "ROLE_CHANGED", actorUid: uid, targetUid: target.uid,
+      previousRole: previous, newRole: next, reason, createdAt: now
+    });
   });
-  await auth.setCustomUserClaims(target.uid, { ...target.customClaims, role: next });
+  // If this Auth update fails, the role mismatch intentionally blocks privileged access
+  // until an authorized operator reconciles the Auth claim and Firestore profile.
+  await auth.setCustomUserClaims(target.uid, { ...(target.customClaims ?? {}), role: next });
   return { ok: true, role: next };
 });
 export const submitDataset = onCall(options, async request => {
   const uid = await memberUid(request);
-  await requireRole(uid, ["CONTRIBUTOR", "VALIDATOR", "ADMIN", "SUPER_ADMIN"]);
+  await requireRole(uid, contributors);
   const ref = recordRef(request.data);
   const input = request.data?.record as Record<string, unknown>;
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpsError('invalid-argument', 'Record required.');
@@ -298,4 +385,3 @@ export const resolveDatasetReports = onCall(options,async request=>{
     tx.set(db.collection('auditLogs').doc(),{action:'RESOLVE_REPORTS',actorUid:uid,collection:ref.parent.id,recordId:ref.id,outcome,previousStatus:data.status??null,notes,createdAt:now});
   });return {ok:true,outcome};
 });
-export { provisionManagedAccount };

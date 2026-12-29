@@ -1,3 +1,3 @@
 export * from "./index";
-export { provisionManagedAccount, completeManagedPasswordChange } from "./provisionAccount";
+export { completeManagedPasswordChange } from "./passwordChange";
 export { saveProfileDetails } from "./profile";
