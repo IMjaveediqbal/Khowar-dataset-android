@@ -21,6 +21,7 @@ import kotlinx.coroutines.tasks.await
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 import com.example.data.remote.DatasetSyncWorker
 import com.example.data.remote.DatasetCodec
 
@@ -76,6 +77,11 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     // Navigation & App Settings
     private val _currentScreen = MutableStateFlow(AppScreen.HOME)
     val currentScreen: StateFlow<AppScreen> = _currentScreen.asStateFlow()
+    private val _aboutTab = MutableStateFlow("MISSION")
+    val aboutTab: StateFlow<String> = _aboutTab.asStateFlow()
+    private var aboutReturnScreen: AppScreen = AppScreen.HOME
+    private val _contributorConsentAccepted = MutableStateFlow(false)
+    val contributorConsentAccepted: StateFlow<Boolean> = _contributorConsentAccepted.asStateFlow()
 
     // Sign-in page
     private val _authMode = MutableStateFlow(AuthMode.SIGN_IN)
@@ -171,6 +177,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     private val authListener = FirebaseAuth.AuthStateListener { auth ->
         viewModelScope.launch(errorHandler) {
             val account = auth.currentUser
+            _contributorConsentAccepted.value = false
             repository.setCurrentUser(null)
             if (account == null || account.isAnonymous) repository.setCurrentUser(null)
             else {
@@ -262,6 +269,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun signOut() {
+        _contributorConsentAccepted.value = false
         _exportText.value = null
         _generatedApiKey.value = null
         audioPlayer.stopAudio()
@@ -285,6 +293,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         val uid = account.uid
         val remote = FirebaseFirestore.getInstance().collection("users").document(uid).get().await()
         if (firebaseAuth?.currentUser?.uid != uid) return
+        _contributorConsentAccepted.value = remote.getString("contributorConsentVersion") == "1.1"
         val cached = database.userDao().getById(uid)
         val user = (cached ?: User(
             id = uid,
@@ -320,6 +329,36 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
 
     fun navigateTo(screen: AppScreen) {
         _currentScreen.value = screen
+    }
+
+    fun openAbout(section: String = "MISSION") {
+        if (_currentScreen.value != AppScreen.DOCS) aboutReturnScreen = _currentScreen.value
+        _aboutTab.value = section
+        _currentScreen.value = AppScreen.DOCS
+    }
+
+    fun setAboutTab(section: String) { _aboutTab.value = section }
+
+    fun closeAbout() { _currentScreen.value = aboutReturnScreen }
+
+    private fun ensureContributorConsent(): Boolean {
+        if (_contributorConsentAccepted.value) return true
+        _statusMessage.value = com.example.ui.i18n.Strings.get("contribute_consent_required", _currentLanguage.value)
+        return false
+    }
+
+    fun acceptContributorConsent() {
+        if (_contributorConsentAccepted.value) return
+        viewModelScope.launch(errorHandler) {
+            val account = firebaseAuth?.currentUser ?: throw IllegalStateException("Sign in to accept contributor consent.")
+            FirebaseFunctions.getInstance().getHttpsCallable("acceptContributorConsent")
+                .call(mapOf("consentVersion" to "1.1")).await()
+            if (firebaseAuth?.currentUser?.uid == account.uid) {
+                _contributorConsentAccepted.value = true
+                DatasetSyncWorker.syncNow(getApplication())
+                _statusMessage.value = com.example.ui.i18n.Strings.get("contribute_consent_accepted", _currentLanguage.value)
+            }
+        }
     }
 
     fun setLanguage(language: AppLanguage) {
@@ -381,6 +420,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit = {}
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitImage(title, description, khowarLabel, englishLabel, culturalContext, localUri, photographerOrSource, regionId, licenseId)
             res.onSuccess {
                 DatasetSyncWorker.syncNow(getApplication())
@@ -433,6 +473,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitWord(
                 khowarWord, transliteration, englishMeaning, urduMeaning, partOfSpeech,
                 grammaticalCategory, definition, pronunciation, exampleKhowar, exampleEnglish,
@@ -464,6 +505,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitSentence(
                 khowarText, transliteration, englishTranslation, urduTranslation,
                 context, dialectId, regionId, source, licenseId
@@ -495,6 +537,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitSpeech(
                 speakerAgeGroup, speakerGender, isNativeSpeaker, audioFilePath,
                 durationSeconds, transcriptKhowar, transliteration, englishTranslation,
@@ -525,6 +568,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitStory(
                 title, khowarText, transliteration, englishTranslation, urduTranslation,
                 category, authorOrSpeaker, dialectId, regionId, source, licenseId
@@ -554,6 +598,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch(errorHandler) {
+            if (!ensureContributorConsent()) return@launch
             val res = repository.submitKnowledge(
                 type, title, khowarContent, transliteration, englishContent,
                 urduContent, explanation, source, dialectId, regionId, licenseId

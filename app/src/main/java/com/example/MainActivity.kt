@@ -124,18 +124,17 @@ class MainActivity : ComponentActivity() {
                 KhowarDatasetTheme(darkTheme = isDark) {
                     Box(Modifier.fillMaxSize()) {
                         Scaffold(
-                            topBar = { if (showChrome) AppHeader(viewModel = viewModel) },
-                            bottomBar = { if (showChrome) AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
-                            floatingActionButton = {
-                                if (showChrome) ExtendedFloatingActionButton(
-                                    onClick = {
-                                        if (managedPasswordRequired) coroutineScope.launch { snackbarHostState.showSnackbar(Strings.get("community_password_first", currentLanguage)) }
-                                        else CommunityUiState.show()
-                                    },
-                                    icon = { Icon(Icons.Default.Groups, contentDescription = null) },
-                                    text = { Text(Strings.get("nav_community", currentLanguage)) }
+                            topBar = {
+                                if (showChrome) AppHeader(
+                                    viewModel = viewModel,
+                                    onCommunityClick = {
+                                        if (managedPasswordRequired) coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(Strings.get("community_password_first", currentLanguage))
+                                        } else CommunityUiState.show()
+                                    }
                                 )
                             },
+                            bottomBar = { if (showChrome) AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
                             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                             modifier = Modifier.fillMaxSize()
                         ) { innerPadding ->
