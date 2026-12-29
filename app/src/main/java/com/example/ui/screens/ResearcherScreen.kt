@@ -191,10 +191,3 @@ private fun ResearchCard(title: String, subtitle: String, content: @Composable C
 @Composable private fun ChecklistRow(icon: String, text: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(icon, color = EmeraldGreen, fontWeight = FontWeight.Bold); Spacer(Modifier.width(8.dp)); Text(text, fontSize = 11.sp) }
 }
-
-@Composable private fun ApiRow(method: String, path: String, detail: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(method, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = EmeraldGreen, modifier = Modifier.width(36.dp))
-        Column { Text(path, fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TealAccent); Text(detail, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    }
-}
