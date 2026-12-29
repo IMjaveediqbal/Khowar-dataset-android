@@ -45,7 +45,7 @@ class LocalizationTest {
     @Test
     fun everyOutboxStateHasATranslatedLabel() {
         // States written to cloud_outbox; without a label the raw state name was shown.
-        listOf("pending", "queued", "uploading", "failed", "synced", "withdrawn").forEach { state ->
+        listOf("pending", "queued", "uploading", "failed", "synced", "withdrawn", "needs_user_action").forEach { state ->
             val key = "sync_state_$state"
             assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
             assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
@@ -69,7 +69,7 @@ class LocalizationTest {
         listOf("validate_subtitle", "validate_pending_count", "validate_empty_subtitle", "validate_audio_clip",
             "validate_submitted_by", "validate_review", "validate_dialog_title", "validate_confidence",
             "validate_notes_label", "validate_notes_hint", "validate_own_submission", "validate_approve", "common_close",
-            "form_voice_subtitle").forEach { key ->
+            "form_voice_subtitle", "sync_needs_action_note", "sync_retry_after_fix").forEach { key ->
             assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
             assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
             assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))

@@ -110,5 +110,8 @@ data class CloudOperation(
     val payload: String,
     val state: String = "PENDING",
     val error: String = "",
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val attemptCount: Int = 0,
+    val lastAttemptAt: Long = 0L,
+    val errorCode: String = ""
 )
