@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.audio.DiscardUnfinishedRecordingOnLeave
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +47,7 @@ fun ContributeScreen(
     val lang by viewModel.currentLanguage.collectAsState()
     val activeTab by viewModel.contributeTab.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
+    val consentAccepted by viewModel.contributorConsentAccepted.collectAsState()
     val dialects by viewModel.allDialects.collectAsState()
     val regions by viewModel.allRegions.collectAsState()
     val formState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -60,7 +62,38 @@ fun ContributeScreen(
         }
         return
     }
+    var agreed by rememberSaveable(currentUser?.id) { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
+        if (!consentAccepted) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(Strings.get("contribute_consent_title", lang), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Text(Strings.get("contribute_consent_notice", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { viewModel.openAbout("CONSENT") }, contentPadding = PaddingValues(0.dp)) {
+                        Text(Strings.get("contribute_consent_read_more", lang))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = agreed, onCheckedChange = { agreed = it })
+                        Text(Strings.get("contribute_consent_agree", lang), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(
+                        onClick = { viewModel.acceptContributorConsent() },
+                        enabled = agreed,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(Strings.get("contribute_consent_continue", lang)) }
+                }
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
         // Tab Row (Word, Sentence, Voice, Story, Knowledge, Image)
         Column(modifier = Modifier.fillMaxWidth()) {
             Surface(color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
@@ -135,6 +168,7 @@ fun ContributeScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -527,7 +561,8 @@ fun VoiceRecordingContributionForm(
 ) {
     val isRecording by viewModel.audioRecorder.isRecording.collectAsState()
     val isPlaying by viewModel.audioPlayer.isPlaying.collectAsState()
-    var recordedAudioPath by remember { mutableStateOf<String?>(null) }
+    // Saveable so a finished take is still attached after a rotation.
+    var recordedAudioPath by rememberSaveable { mutableStateOf<String?>(null) }
     var recordedDurationSec by rememberSaveable { mutableStateOf(0.0) }
     var elapsedDisplay by rememberSaveable { mutableStateOf(0.0) }
 
@@ -545,13 +580,16 @@ fun VoiceRecordingContributionForm(
         permissionDenied = !granted
         if (granted) recordedAudioPath = viewModel.audioRecorder.startRecording()
     }
-    DisposableEffect(Unit) { onDispose { if (viewModel.audioRecorder.isRecording.value) viewModel.audioRecorder.cancelRecording() } }
+    DiscardUnfinishedRecordingOnLeave(
+        isRecording = { viewModel.audioRecorder.isRecording.value },
+        discard = { viewModel.audioRecorder.cancelRecording() }
+    )
     // Live timer when recording
     LaunchedEffect(isRecording) {
         if (isRecording) {
-            val start = System.currentTimeMillis()
+            // Read the recorder's own clock so the timer continues after a rotation.
             while (isRecording) {
-                elapsedDisplay = (System.currentTimeMillis() - start) / 1000.0
+                elapsedDisplay = viewModel.audioRecorder.elapsedSeconds()
                 delay(100)
             }
         }
@@ -564,10 +602,22 @@ fun VoiceRecordingContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+            if (permissionDenied) {
+                Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+                // After "Don't allow" twice Android stops asking, so tapping Record alone can never recover.
+                val settingsContext = LocalContext.current
+                TextButton(onClick = {
+                    settingsContext.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", settingsContext.packageName, null)
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text(Strings.get("form_open_app_settings", lang)) }
+            }
             Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Text(
-                text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
+                text = Strings.get("form_voice_subtitle", lang),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

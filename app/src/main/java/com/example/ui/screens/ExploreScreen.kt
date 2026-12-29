@@ -504,7 +504,7 @@ fun SpeechItemCard(entry: SpeechRecording, viewModel: KhowarViewModel, lang: App
                     Icon(Icons.Default.Mic, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "SPEECH • ${entry.speakerPublicId}",
+                        text = "${Strings.get("contribute_voice", lang).uppercase()} • ${entry.speakerPublicId}",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = AmberAccent
