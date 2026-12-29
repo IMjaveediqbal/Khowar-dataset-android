@@ -37,7 +37,7 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     val operations by viewModel.syncOperations.collectAsState()
     val pendingSyncCount = operations.count { it.state == "PENDING" || it.state == "QUEUED" }
     val uploadingSyncCount = operations.count { it.state == "UPLOADING" }
-    val failedSyncCount = operations.count { it.state == "FAILED" }
+    val failedSyncCount = operations.count { it.state == "FAILED" || it.state == "NEEDS_USER_ACTION" }
     val syncedCount = operations.count { it.state == "SYNCED" }
     var name by rememberSaveable(user?.id) { mutableStateOf(user?.displayName.orEmpty()) }
     var username by rememberSaveable(user?.id) { mutableStateOf(user?.username.orEmpty()) }
@@ -225,8 +225,8 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                         Text(Strings.get("sync_operation", lang).replace("{collection}", operation.collection).replace("{state}", stateLabel), style = MaterialTheme.typography.labelMedium)
                         if (operation.error.isNotBlank()) Text(operation.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         if (operation.state == "NEEDS_USER_ACTION") {
-                            Text("Automatic retries are paused. Correct the issue, then retry this contribution.", style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { viewModel.retrySyncOperation(operation.key) }) { Text("Retry after fixing") }
+                            Text(Strings.get("sync_needs_action_note", lang), style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { viewModel.retrySyncOperation(operation.key) }) { Text(Strings.get("sync_retry_after_fix", lang)) }
                         }
                     }
                 }
@@ -237,8 +237,8 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     }
 
     if (confirmSignOut) {
-        // The states DatasetSyncWorker still uploads (CloudDao.pending); these stay on the device.
-        val waitingUploads = operations.count { it.state in setOf("PENDING", "QUEUED", "UPLOADING", "FAILED") }
+        // Every contribution not yet accepted by the server; these stay on the device.
+        val waitingUploads = operations.count { it.state in setOf("PENDING", "QUEUED", "UPLOADING", "FAILED", "NEEDS_USER_ACTION") }
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             title = { Text(Strings.get("signout_title", lang)) },

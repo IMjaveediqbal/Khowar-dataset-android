@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -117,7 +118,10 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
     val online = rememberInternetAvailable()
     val pending = operations.count { it.state == "PENDING" || it.state == "QUEUED" }
     val uploading = operations.count { it.state == "UPLOADING" }
-    val failed = operations.count { it.state == "FAILED" }
+    val needsAction = operations.count { it.state == "NEEDS_USER_ACTION" }
+    val failed = operations.count { it.state == "FAILED" } + needsAction
+    // Only these are picked up again by a sync run; NEEDS_USER_ACTION needs the per-card retry.
+    val retryable = pending + failed - needsAction
     val conflicts = operations.count { it.state == "CONFLICT" }
     val synced = operations.count { it.state == "SYNCED" }
     val lastSuccess = operations.filter { it.state == "SYNCED" }.maxOfOrNull { it.updatedAt }
@@ -198,14 +202,14 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { viewModel.retrySync() },
-                        enabled = online && (pending + failed > 0),
+                        enabled = online && retryable > 0,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(Strings.get("sync_retry_failed", lang))
                     }
-                    if (!online && pending + failed > 0) {
+                    if (!online && retryable > 0) {
                         Text(Strings.get("sync_offline_retry_hint", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(Strings.get("sync_local_safety", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -226,7 +230,7 @@ fun SyncCenterScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) 
                     Text(Strings.get("sync_upload_history", lang), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 items(operations.sortedByDescending { it.updatedAt }, key = { it.key }) { operation ->
-                    SyncOperationCard(operation = operation, lang = lang, dateFormat = dateTime)
+                    SyncOperationCard(operation = operation, lang = lang, dateFormat = dateTime, onRetryAfterFix = { viewModel.retrySyncOperation(operation.key) })
                 }
             }
         }
@@ -251,11 +255,12 @@ private fun SyncMetric(label: String, value: Int, modifier: Modifier = Modifier,
 private fun SyncOperationCard(
     operation: CloudOperation,
     lang: com.example.ui.i18n.AppLanguage,
-    dateFormat: DateFormat
+    dateFormat: DateFormat,
+    onRetryAfterFix: () -> Unit
 ) {
     val state = operation.state.uppercase(Locale.ROOT)
     val statusColor = when (state) {
-        "FAILED", "CONFLICT" -> MaterialTheme.colorScheme.error
+        "FAILED", "CONFLICT", "NEEDS_USER_ACTION" -> MaterialTheme.colorScheme.error
         "SYNCED" -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurface
     }
@@ -267,6 +272,11 @@ private fun SyncOperationCard(
             if (operation.error.isNotBlank()) {
                 HorizontalDivider()
                 Text(operation.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            if (state == "NEEDS_USER_ACTION") {
+                // Automatic retries stop here; the worker no longer picks this operation up.
+                Text(Strings.get("sync_needs_action_note", lang), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRetryAfterFix) { Text(Strings.get("sync_retry_after_fix", lang)) }
             }
         }
     }
