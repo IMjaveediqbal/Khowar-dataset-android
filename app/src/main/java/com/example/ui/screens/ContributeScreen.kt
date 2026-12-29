@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.audio.DiscardUnfinishedRecordingOnLeave
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -560,7 +561,8 @@ fun VoiceRecordingContributionForm(
 ) {
     val isRecording by viewModel.audioRecorder.isRecording.collectAsState()
     val isPlaying by viewModel.audioPlayer.isPlaying.collectAsState()
-    var recordedAudioPath by remember { mutableStateOf<String?>(null) }
+    // Saveable so a finished take is still attached after a rotation.
+    var recordedAudioPath by rememberSaveable { mutableStateOf<String?>(null) }
     var recordedDurationSec by rememberSaveable { mutableStateOf(0.0) }
     var elapsedDisplay by rememberSaveable { mutableStateOf(0.0) }
 
@@ -578,13 +580,16 @@ fun VoiceRecordingContributionForm(
         permissionDenied = !granted
         if (granted) recordedAudioPath = viewModel.audioRecorder.startRecording()
     }
-    DisposableEffect(Unit) { onDispose { if (viewModel.audioRecorder.isRecording.value) viewModel.audioRecorder.cancelRecording() } }
+    DiscardUnfinishedRecordingOnLeave(
+        isRecording = { viewModel.audioRecorder.isRecording.value },
+        discard = { viewModel.audioRecorder.cancelRecording() }
+    )
     // Live timer when recording
     LaunchedEffect(isRecording) {
         if (isRecording) {
-            val start = System.currentTimeMillis()
+            // Read the recorder's own clock so the timer continues after a rotation.
             while (isRecording) {
-                elapsedDisplay = (System.currentTimeMillis() - start) / 1000.0
+                elapsedDisplay = viewModel.audioRecorder.elapsedSeconds()
                 delay(100)
             }
         }
@@ -597,7 +602,19 @@ fun VoiceRecordingContributionForm(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            if (permissionDenied) Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+            if (permissionDenied) {
+                Text(Strings.get("form_microphone_permission", lang), color=MaterialTheme.colorScheme.error)
+                // After "Don't allow" twice Android stops asking, so tapping Record alone can never recover.
+                val settingsContext = LocalContext.current
+                TextButton(onClick = {
+                    settingsContext.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", settingsContext.packageName, null)
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text(Strings.get("form_open_app_settings", lang)) }
+            }
             Text(Strings.get("form_voice_title", lang), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
             Text(
                 text = "Capture authentic spoken Khowar for ASR/TTS and phonological research.",
