@@ -33,6 +33,7 @@ import com.example.ui.viewmodel.KhowarViewModel
 fun AppHeader(
     viewModel: KhowarViewModel,
     onCommunityClick: () -> Unit,
+    onNavigate: (AppScreen) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lang by viewModel.currentLanguage.collectAsState()
@@ -96,6 +97,17 @@ fun AppHeader(
                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                         onClick = { showMenu = false; viewModel.openAbout() }
                     )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("nav_stats", lang)) },
+                        leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null) },
+                        onClick = { showMenu = false; onNavigate(AppScreen.STATS) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("nav_docs", lang)) },
+                        leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                        onClick = { showMenu = false; onNavigate(AppScreen.DOCS) }
+                    )
                 }
             }
         }
@@ -111,7 +123,6 @@ fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, 
             Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home),
             Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search),
             Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline),
-            Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
             Triple(AppScreen.PROFILE, Strings.get("nav_profile", lang), Icons.Default.Person)
         )
         items.forEach { (screen, label, icon) ->
