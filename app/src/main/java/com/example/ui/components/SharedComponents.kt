@@ -38,6 +38,7 @@ fun AppHeader(
 ) {
     val lang by viewModel.currentLanguage.collectAsState()
     val isDark by viewModel.isDarkTheme.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsState()
     var showMenu by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp, modifier = modifier.fillMaxWidth()) {
         Row(
@@ -87,6 +88,25 @@ fun AppHeader(
                         leadingIcon = { Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = null) },
                         onClick = { viewModel.toggleDarkTheme(); showMenu = false }
                     )
+                    HorizontalDivider()
+                    if (currentUser == null) {
+                        DropdownMenuItem(
+                            text = { Text("Sign in") },
+                            leadingIcon = { Icon(Icons.Default.Login, contentDescription = null) },
+                            onClick = { showMenu = false; viewModel.openAuth() }
+                        )
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text("My Profile") },
+                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                            onClick = { showMenu = false; onNavigate(AppScreen.PROFILE) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Sign out") },
+                            leadingIcon = { Icon(Icons.Default.Logout, contentDescription = null) },
+                            onClick = { showMenu = false; viewModel.signOut() }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(Strings.get("nav_community", lang)) },
                         leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null) },
