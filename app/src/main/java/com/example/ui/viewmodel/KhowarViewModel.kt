@@ -15,6 +15,7 @@ import com.example.data.repository.RbacRemoteService
 import com.example.ui.i18n.AppLanguage
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.tasks.await
@@ -155,6 +156,9 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     // Duplicate suggestions
     private val _detectedDuplicates = MutableStateFlow<List<String>>(emptyList())
     val detectedDuplicates: StateFlow<List<String>> = _detectedDuplicates.asStateFlow()
+    private val _detectedSentenceDuplicates = MutableStateFlow<List<String>>(emptyList())
+    val detectedSentenceDuplicates: StateFlow<List<String>> = _detectedSentenceDuplicates.asStateFlow()
+    private var sentenceDuplicateCheck: Job? = null
 
     // AI suggestions
     private val _aiSuggestion = MutableStateFlow<AiSuggestionResult?>(null)
@@ -462,6 +466,18 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Looks up sentences whose normalized Khowar text matches; only the latest request may publish. */
+    fun checkSentenceDuplicate(khowarText: String) {
+        sentenceDuplicateCheck?.cancel()
+        sentenceDuplicateCheck = viewModelScope.launch(errorHandler) {
+            _detectedSentenceDuplicates.value = if (khowarText.trim().length < 4) emptyList()
+            else repository.checkSentenceDuplicate(khowarText).map { entry ->
+                listOf(entry.khowarText, entry.englishTranslation.ifBlank { entry.urduTranslation })
+                    .filter { it.isNotBlank() }.joinToString(" — ")
+            }
+        }
+    }
+
     fun submitWord(
         khowarWord: String,
         transliteration: String,
@@ -521,6 +537,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             res.onSuccess {
                 DatasetSyncWorker.syncNow(getApplication())
                 _statusMessage.value = "Sentence submitted for human validation!"
+                _detectedSentenceDuplicates.value = emptyList()
                 onSuccess()
             }.onFailure {
                 _statusMessage.value = "Submission error: ${it.message}"

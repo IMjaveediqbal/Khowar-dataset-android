@@ -274,28 +274,7 @@ fun WordContributionForm(
                 }
             }
 
-            // Duplicate Warning Banner
-            if (duplicates.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    color = AmberAccent.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(8.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(Strings.get("form_duplicate_warning", lang), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                        duplicates.forEach { dup ->
-                            Text("• $dup", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                        Text(Strings.get("form_duplicate_note", lang), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+            DuplicateWarning(duplicates, lang)
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -456,6 +435,12 @@ fun SentenceContributionForm(
     var selectedRegion by rememberSaveable { mutableStateOf("Chitral Lower") }
     var source by rememberSaveable { mutableStateOf("Fieldwork / Native Speaker") }
     var isConsentChecked by rememberSaveable { mutableStateOf(false) }
+    val sentenceDuplicates by viewModel.detectedSentenceDuplicates.collectAsState()
+
+    LaunchedEffect(khowarText) {
+        delay(300) // wait for a pause in typing before querying
+        viewModel.checkSentenceDuplicate(khowarText)
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -475,6 +460,8 @@ fun SentenceContributionForm(
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
+
+            DuplicateWarning(sentenceDuplicates, lang)
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -1274,6 +1261,31 @@ fun ConsentAgreementBox(
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
+        }
+    }
+}
+
+/** Warns that matching entries already exist; the contributor may still submit a distinct variant. */
+@Composable
+private fun DuplicateWarning(duplicates: List<String>, lang: com.example.ui.i18n.AppLanguage) {
+    if (duplicates.isEmpty()) return
+    Spacer(modifier = Modifier.height(8.dp))
+    Surface(
+        color = AmberAccent.copy(alpha = 0.15f),
+        shape = RoundedCornerShape(8.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, AmberAccent.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Warning, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(Strings.get("form_duplicate_warning", lang), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            }
+            duplicates.forEach { dup ->
+                Text("• $dup", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+            Text(Strings.get("form_duplicate_note", lang), fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
