@@ -28,9 +28,7 @@ import com.example.ui.theme.KhowarDatasetTheme
 import com.example.ui.i18n.Strings
 import com.example.ui.viewmodel.AppScreen
 import com.example.ui.viewmodel.KhowarViewModel
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
 @Composable
 private fun RbacDeniedScreen(title: String, message: String) {
@@ -61,12 +59,7 @@ class MainActivity : ComponentActivity() {
             val statusMessage by viewModel.statusMessage.collectAsState()
             val currentUser by viewModel.currentUser.collectAsState()
             val communityOpen by CommunityUiState.open.collectAsState()
-            val managedPasswordRequired by produceState(initialValue = false, key1 = currentUser?.id) {
-                val uid = currentUser?.id
-                value = if (uid == null) false else runCatching {
-                    FirebaseFirestore.getInstance().collection("users").document(uid).get().await().getBoolean("mustChangePassword") == true
-                }.getOrDefault(false)
-            }
+            val managedPasswordRequired by viewModel.managedPasswordRequired.collectAsState()
 
             val lexiconQueue by viewModel.lexiconQueue.collectAsState()
             val sentenceQueue by viewModel.sentenceQueue.collectAsState()

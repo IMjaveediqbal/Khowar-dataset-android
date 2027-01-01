@@ -1,6 +1,10 @@
 package com.example.ui.viewmodel
 
 import com.example.data.AccountSessionGuard
+import com.example.account.FirebaseAccountGateway
+import com.example.account.ManagedPasswordFlow
+import com.example.account.PreferencesPendingSignUpStore
+import com.example.account.SignUpFlow
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -22,7 +26,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.FirebaseApp
-import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.example.data.remote.DatasetSyncWorker
@@ -72,6 +75,9 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     val repository = KhowarRepository(database)
     private val rbacRemoteService by lazy { RbacRemoteService() }
     private val firebaseAuth: FirebaseAuth? = if (FirebaseApp.getApps(application).isNotEmpty()) FirebaseAuth.getInstance() else null
+    private val accountGateway by lazy { firebaseAuth?.let { FirebaseAccountGateway(it, repository, rbacRemoteService) } }
+    private val signUpFlow by lazy { accountGateway?.let { SignUpFlow(it, PreferencesPendingSignUpStore(application)) } }
+    private var signUpRunning = false
     private val errorHandler = CoroutineExceptionHandler { _, error -> _statusMessage.value = error.message ?: "Operation failed. Please retry." }
 
     val audioRecorder = AudioRecorderHelper(application)
@@ -94,6 +100,12 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     private val _authMessage = MutableStateFlow<AuthMessage?>(null)
     val authMessage: StateFlow<AuthMessage?> = _authMessage.asStateFlow()
     private var authReturnScreen = AppScreen.HOME
+    private val _managedPasswordRequired = MutableStateFlow(false)
+    val managedPasswordRequired: StateFlow<Boolean> = _managedPasswordRequired.asStateFlow()
+    private val _passwordChangeBusy = MutableStateFlow(false)
+    val passwordChangeBusy: StateFlow<Boolean> = _passwordChangeBusy.asStateFlow()
+    private val _passwordChangeErrorKey = MutableStateFlow<String?>(null)
+    val passwordChangeErrorKey: StateFlow<String?> = _passwordChangeErrorKey.asStateFlow()
 
     private val _currentLanguage = MutableStateFlow(AppLanguage.entries.firstOrNull { it.code == application.getSharedPreferences("settings", 0).getString("language", "en") } ?: AppLanguage.ENGLISH)
     val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
@@ -181,10 +193,13 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         if (user == null) flowOf(emptyList()) else database.cloudDao().observe(user.id)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val authListener = FirebaseAuth.AuthStateListener { auth ->
+        val signingUp = signUpRunning
         viewModelScope.launch(errorHandler) {
             cancelRecordingForSessionChange()
             val account = auth.currentUser
             _contributorConsentAccepted.value = false
+            _managedPasswordRequired.value = false
+            _passwordChangeErrorKey.value = null
             repository.setCurrentUser(null)
             if (account == null || account.isAnonymous) return@launch
 
@@ -192,10 +207,11 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             val cached = database.userDao().getById(uid)
             if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
             if (cached != null) repository.setCurrentUser(cached.copy(role = UserRole.CONTRIBUTOR))
+            if (signingUp) return@launch
 
-            val (trustedUid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
-            if (trustedUid != uid || !AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
-            loadTrustedUser(account, UserRole.valueOf(roleName))
+            val rbac = rbacRemoteService.getMyRbac().getOrThrow()
+            if (rbac.uid != uid || !AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
+            loadTrustedUser(account, UserRole.valueOf(rbac.role), rbac.mustChangePassword)
         }
     }
     init { firebaseAuth?.addAuthStateListener(authListener) }
@@ -232,12 +248,8 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 require(email.isNotBlank() && if (create) password.length >= 8 else password.isNotEmpty()) { "Enter your email and password. New passwords need at least 8 characters." }
                 if (create) {
-                    if (auth.currentUser?.isAnonymous == true) auth.currentUser!!.linkWithCredential(EmailAuthProvider.getCredential(email.trim(), password)).await()
-                    else auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                    repository.registerOrLoginUser(name.ifBlank { "Contributor" }, "", "Chitral")
-                    // Role changes require a verified email (setUserRole), so send the link now.
-                    // A failure here must not undo a successful sign-up.
-                    runCatching { auth.currentUser?.sendEmailVerification()?.await() }
+                    signUpRunning = true
+                    signUpFlow?.signUp(email, password, name) ?: error("Sign-up is not available in this build.")
                 } else auth.signInWithEmailAndPassword(email.trim(), password).await()
                 refreshTrustedRole()
                 _statusMessage.value = com.example.ui.i18n.Strings.get(if (create) "auth_account_created" else "auth_signed_in", _currentLanguage.value)
@@ -247,6 +259,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: Exception) {
                 _authMessage.value = AuthMessage(AuthErrorMapper.messageKey(e), isError = true)
             } finally {
+                signUpRunning = false
                 _authBusy.value = false
             }
         }
@@ -296,20 +309,50 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         // Role-scoped caches (account list, reports, audit log, releases) must not outlive the session.
         viewModelScope.launch(errorHandler) { repository.pruneGovernanceCache(keepUserId = null, role = null) }
     }
+    fun changeManagedPassword(newPassword: String) {
+        val gateway = accountGateway ?: return
+        if (_passwordChangeBusy.value) return
+        viewModelScope.launch {
+            _passwordChangeBusy.value = true
+            _passwordChangeErrorKey.value = null
+            try {
+                ManagedPasswordFlow(gateway).change(newPassword)
+                _managedPasswordRequired.value = false
+                refreshTrustedRole()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _passwordChangeErrorKey.value = AuthErrorMapper.passwordChangeKey(e)
+            } finally {
+                _passwordChangeBusy.value = false
+            }
+        }
+    }
+
     fun refreshTrustedRole() {
         viewModelScope.launch(errorHandler) {
             val account = firebaseAuth?.currentUser ?: return@launch
             if (account.isAnonymous) return@launch
-            val (uid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
-            require(uid == account.uid) { "Account changed. Please retry." }
-            loadTrustedUser(account, UserRole.valueOf(roleName))
+            val rbac = rbacRemoteService.getMyRbac().getOrThrow()
+            require(rbac.uid == account.uid) { "Account changed. Please retry." }
+            loadTrustedUser(account, UserRole.valueOf(rbac.role), rbac.mustChangePassword)
         }
     }
 
-    private suspend fun loadTrustedUser(account: com.google.firebase.auth.FirebaseUser, role: UserRole) {
+    private suspend fun loadTrustedUser(account: com.google.firebase.auth.FirebaseUser, role: UserRole, mustChangePassword: Boolean) {
         val uid = account.uid
-        val remote = FirebaseFirestore.getInstance().collection("users").document(uid).get().await()
-        if (firebaseAuth?.currentUser?.uid != uid) return
+        val profileRef = FirebaseFirestore.getInstance().collection("users").document(uid)
+        var remote = profileRef.get().await()
+        try {
+            signUpFlow?.finishProfile(account.email.orEmpty(), account.displayName)
+            remote = profileRef.get().await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Recovery data remains persisted and can be retried on a later sign-in.
+        }
+        if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return
+        _managedPasswordRequired.value = mustChangePassword
         _contributorConsentAccepted.value = remote.getString("contributorConsentVersion") == "1.1"
         val cached = database.userDao().getById(uid)
         val user = (cached ?: User(
