@@ -5,7 +5,7 @@ import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
 import { fingerprintMediaStream } from "./mediaIntegrity";
-import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, fields, validatePayload, validateMediaIntegrity, validateProfile } from "./policy";
+import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, canViewRecord, fields, validatePayload, validateMediaIntegrity, validateProfile } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -283,7 +283,7 @@ export const listDataset = onCall(options, async request => {
   const snap = await query.get();
   const records = snap.docs.filter(doc => doc.data().createdAt != null).map(doc => {
     const { fingerprint, ...record } = doc.data();
-    if(record.status !== 'APPROVED' && record.ownerUid !== uid && !reviewers.includes(role)) return {id:doc.id,tombstone:true};
+    if(!canViewRecord(role, uid, record)) return {id:doc.id,tombstone:true};
     return record;
   });
   return { records, cursor: snap.size === 100 ? snap.docs[snap.size-1].id : null };
@@ -354,10 +354,14 @@ export const withdrawConsent = onCall(options, async request => {
 });
 export const reportDataset = onCall(options, async request => {
   const uid=await memberUid(request); const ref=recordRef(request.data);
+  const account=await accountOf(uid); const role: Role = account.passwordChangePending ? 'CONTRIBUTOR' : account.role;
   const reason=String(request.data?.description??'').trim();
   const category=String(request.data?.category??'').trim().slice(0,100);
   if(reason.length<5||reason.length>4000) throw new HttpsError('invalid-argument','Report requires 5–4000 characters.');
-  await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(!doc.exists)throw new HttpsError('not-found','Record not found.');tx.update(ref,{moderationOpen:true,updatedAt:Date.now()});tx.set(db.collection('moderationReports').doc(),{reporterId:uid,collection:ref.parent.id,recordId:ref.id,category,reason,status:'PENDING',createdAt:Date.now()});});
+  await db.runTransaction(async tx=>{const doc=await tx.get(ref);
+    // A record the caller cannot see is reported as missing, so it cannot be probed or flagged.
+    if(!doc.exists||!canViewRecord(role,uid,doc.data()!))throw new HttpsError('not-found','Record not found.');
+    tx.update(ref,{moderationOpen:true,updatedAt:Date.now()});tx.set(db.collection('moderationReports').doc(),{reporterId:uid,collection:ref.parent.id,recordId:ref.id,category,reason,status:'PENDING',createdAt:Date.now()});});
   return {ok:true};
 });
 export const addCommunityComment = onCall(options, async request => {

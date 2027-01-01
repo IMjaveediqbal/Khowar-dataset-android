@@ -5,6 +5,14 @@ export const reviewers: Role[] = ["VALIDATOR", "EXPERT", "ADMIN", "SUPER_ADMIN"]
 export const researchers: Role[] = ["RESEARCHER", "ADMIN", "SUPER_ADMIN"];
 export const stages = ["RAW", "QUALITY_CHECKED", "COMMUNITY_VERIFIED", "EXPERT_VERIFIED", "RESEARCH_READY", "RELEASED"] as const;
 export const rank: Record<Role, number> = { VISITOR: 0, CONTRIBUTOR: 10, VALIDATOR: 20, EXPERT: 30, RESEARCHER: 30, MODERATOR: 30, DATA_STEWARD: 40, AUDITOR: 40, ADMIN: 80, SUPER_ADMIN: 100 };
+/**
+ * Who may see a record's content: reviewers, the record's owner, and everyone once it is
+ * approved. listDataset returns a tombstone otherwise, and reportDataset treats the record
+ * as missing, so a private record can be neither read nor flagged by other accounts.
+ */
+export function canViewRecord(role: Role, uid: string, record: { status?: unknown; ownerUid?: unknown }): boolean {
+  return reviewers.includes(role) || record.status === "APPROVED" || record.ownerUid === uid;
+}
 export function canChangeRole(actor: Role, previous: Role, next: Role): boolean {
   // SUPER_ADMIN is bootstrap-only. Only SUPER_ADMIN may appoint ADMIN.
   if (previous === "SUPER_ADMIN" || next === "VISITOR" || next === "SUPER_ADMIN") return false;
