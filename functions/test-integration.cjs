@@ -36,7 +36,7 @@ test('submission retries are idempotent and cannot choose lifecycle or owner',as
  await call('submitDataset','contributor',data);await call('submitDataset','contributor',data);
  await assert.rejects(call('submitDataset','contributor',{...data,expectedUid:'different-account'}),{code:'failed-precondition'});
  const row=(await db.doc('lexicon/word-one').get()).data();assert.equal(row.ownerUid,'contributor');assert.equal(row.dataStage,'RAW');
- await call('submitDataset','validator',{...data,recordId:'validator-word'});
+ await call('submitDataset','validator',{...data,expectedUid:'validator',recordId:'validator-word'});
  assert.equal((await db.doc('lexicon/validator-word').get()).data().ownerUid,'validator');
 });
 test('self review fails and a reviewer decision is stored with audit',async()=>{
