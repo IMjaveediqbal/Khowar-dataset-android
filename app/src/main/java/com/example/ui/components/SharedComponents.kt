@@ -33,10 +33,12 @@ import com.example.ui.viewmodel.KhowarViewModel
 fun AppHeader(
     viewModel: KhowarViewModel,
     onCommunityClick: () -> Unit,
+    onNavigate: (AppScreen) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lang by viewModel.currentLanguage.collectAsState()
     val isDark by viewModel.isDarkTheme.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsState()
     var showMenu by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp, modifier = modifier.fillMaxWidth()) {
         Row(
@@ -86,6 +88,25 @@ fun AppHeader(
                         leadingIcon = { Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, contentDescription = null) },
                         onClick = { viewModel.toggleDarkTheme(); showMenu = false }
                     )
+                    HorizontalDivider()
+                    if (currentUser == null) {
+                        DropdownMenuItem(
+                            text = { Text("Sign in") },
+                            leadingIcon = { Icon(Icons.Default.Login, contentDescription = null) },
+                            onClick = { showMenu = false; viewModel.openAuth() }
+                        )
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text("My Profile") },
+                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                            onClick = { showMenu = false; onNavigate(AppScreen.PROFILE) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Sign out") },
+                            leadingIcon = { Icon(Icons.Default.Logout, contentDescription = null) },
+                            onClick = { showMenu = false; viewModel.signOut() }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(Strings.get("nav_community", lang)) },
                         leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null) },
@@ -95,6 +116,17 @@ fun AppHeader(
                         text = { Text(Strings.get("profile_menu_about", lang)) },
                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                         onClick = { showMenu = false; viewModel.openAbout() }
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("nav_stats", lang)) },
+                        leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null) },
+                        onClick = { showMenu = false; onNavigate(AppScreen.STATS) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(Strings.get("nav_docs", lang)) },
+                        leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
+                        onClick = { showMenu = false; onNavigate(AppScreen.DOCS) }
                     )
                 }
             }
@@ -111,7 +143,6 @@ fun AppNavigationBar(currentScreen: AppScreen, onNavigate: (AppScreen) -> Unit, 
             Triple(AppScreen.HOME, Strings.get("nav_home", lang), Icons.Default.Home),
             Triple(AppScreen.EXPLORE, Strings.get("nav_explore", lang), Icons.Default.Search),
             Triple(AppScreen.CONTRIBUTE, Strings.get("nav_contribute", lang), Icons.Default.AddCircleOutline),
-            Triple(AppScreen.STATS, Strings.get("nav_stats", lang), Icons.Default.BarChart),
             Triple(AppScreen.PROFILE, Strings.get("nav_profile", lang), Icons.Default.Person)
         )
         items.forEach { (screen, label, icon) ->

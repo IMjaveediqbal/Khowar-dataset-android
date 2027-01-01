@@ -131,7 +131,8 @@ class MainActivity : ComponentActivity() {
                                         if (managedPasswordRequired) coroutineScope.launch {
                                             snackbarHostState.showSnackbar(Strings.get("community_password_first", currentLanguage))
                                         } else CommunityUiState.show()
-                                    }
+                                    },
+                                    onNavigate = ::navigateWithRbac
                                 )
                             },
                             bottomBar = { if (showChrome) AppNavigationBar(currentScreen = currentScreen, onNavigate = ::navigateWithRbac, lang = currentLanguage, reviewQueueCount = totalQueueCount, role = role) },
