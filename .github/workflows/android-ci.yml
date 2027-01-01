@@ -67,7 +67,7 @@ jobs:
         run: bash ./gradlew testDebugUnitTest lintDebug compileReleaseKotlin --stacktrace --no-daemon --max-workers=1
 
       - name: Build debug APK
-        run: bash ./gradlew assembleDebug --stacktrace --no-daemon
+        run: bash ./gradlew assembleDebug --no-parallel --stacktrace --no-daemon
 
       - name: Upload Android verification reports
         if: always()

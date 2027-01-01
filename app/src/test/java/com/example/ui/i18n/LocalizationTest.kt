@@ -1,5 +1,7 @@
 package com.example.ui.i18n
 
+import com.example.data.model.KnowledgeType
+import com.example.data.model.StoryCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -77,6 +79,22 @@ class LocalizationTest {
         // Placeholders must survive translation, or the count/name would silently disappear.
         mapOf("validate_pending_count" to "{count}", "validate_audio_clip" to "{seconds}", "validate_submitted_by" to "{name}").forEach { (key, placeholder) ->
             AppLanguage.values().forEach { lang -> assertTrue("$key/$lang", Strings.get(key, lang).contains(placeholder)) }
+        }
+    }
+
+    @Test
+    fun contributionMetadataFieldsAreTranslated() {
+        val keys = listOf("form_story_category", "form_knowledge_type", "form_author_storyteller_optional",
+            "form_source_required", "hint_story_source", "hint_knowledge_source", "form_description_optional",
+            "form_english_explanation_optional", "form_urdu_meaning_optional", "form_photographer_required",
+            "hint_photographer") +
+            StoryCategory.values().map { "story_category_${it.name.lowercase()}" } +
+            KnowledgeType.values().map { "knowledge_type_${it.name.lowercase()}" }
+        keys.forEach { key ->
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
+            assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
+            // No owner-supplied Khowar yet: Khowar shows the English text rather than an invented translation.
+            assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
         }
     }
 
