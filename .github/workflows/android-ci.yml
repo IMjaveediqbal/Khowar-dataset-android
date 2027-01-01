@@ -127,15 +127,14 @@ jobs:
         working-directory: functions
         run: npm run test:integration
 
-  # Continuous deployment of the backend. Runs on main only after every check above
-  # passes, and stays skipped until the FIREBASE_PROJECT_ID repository variable is set.
-  # Setup: README "Continuous deployment".
+  # Production deployment is deliberately manual. A push or merge to main never deploys.
+  # To deploy intentionally, an authorized maintainer must start workflow_dispatch.
   deploy-firebase:
     name: Deploy Firebase backend
     needs: [ build-and-test, functions-build ]
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.event_name == 'workflow_dispatch' &&
       vars.FIREBASE_PROJECT_ID != ''
     runs-on: ubuntu-latest
     environment: firebase-production

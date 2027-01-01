@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.data.repository.RbacRemoteService
 import com.example.security.RbacPolicy
 import com.example.security.RbacPermission
 import com.example.ui.i18n.Strings
@@ -47,9 +46,9 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
     var confirmPassword by remember { mutableStateOf("") }
     var confirmWithdrawal by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
-    var mustChangePassword by remember(user?.id) { mutableStateOf(false) }
-    var passwordChangeBusy by remember { mutableStateOf(false) }
-    var passwordChangeError by remember { mutableStateOf<String?>(null) }
+    val mustChangePassword by viewModel.managedPasswordRequired.collectAsState()
+    val passwordChangeBusy by viewModel.passwordChangeBusy.collectAsState()
+    val passwordChangeErrorKey by viewModel.passwordChangeErrorKey.collectAsState()
     var profileBusy by remember { mutableStateOf(false) }
     var profileError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -73,8 +72,8 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
             region = remoteRegion,
             bio = remoteBio
         ))
-        mustChangePassword = remote.getBoolean("mustChangePassword") == true
     }
+    LaunchedEffect(mustChangePassword) { if (!mustChangePassword) { newPassword = ""; confirmPassword = "" } }
 
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -263,22 +262,11 @@ fun ProfileScreen(viewModel: KhowarViewModel, modifier: Modifier = Modifier) {
                 Text(Strings.get("password_admin_note", lang))
                 OutlinedTextField(newPassword, { newPassword = it }, label = { Text(Strings.get("password_new", lang)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), enabled = !passwordChangeBusy)
                 OutlinedTextField(confirmPassword, { confirmPassword = it }, label = { Text(Strings.get("password_confirm", lang)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), enabled = !passwordChangeBusy)
-                if (passwordChangeError != null) Text(passwordChangeError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                passwordChangeErrorKey?.let { Text(Strings.get(it, lang), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 Text(Strings.get("password_hint", lang), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }, confirmButton = { TextButton(enabled = !passwordChangeBusy && newPassword.length >= 12 && newPassword == confirmPassword, onClick = {
-            passwordChangeBusy = true
-            passwordChangeError = null
-            scope.launch {
-                val result = runCatching {
-                    val account = FirebaseAuth.getInstance().currentUser ?: error(Strings.get("profile_signed_out", lang))
-                    account.updatePassword(newPassword).await()
-                    RbacRemoteService().completeManagedPasswordChange().getOrThrow()
-                }
-                result.onSuccess { mustChangePassword = false; newPassword = ""; confirmPassword = "" }
-                    .onFailure { error -> passwordChangeError = error.message ?: Strings.get("password_error", lang) }
-                passwordChangeBusy = false
-            }
+            viewModel.changeManagedPassword(newPassword)
         }) { Text(if (passwordChangeBusy) Strings.get("common_saving", lang) else Strings.get("password_change", lang)) } }, dismissButton = { TextButton(onClick = { viewModel.signOut() }, enabled = !passwordChangeBusy) { Text(Strings.get("common_signout", lang)) } })
     }
 }
