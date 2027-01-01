@@ -182,6 +182,7 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val authListener = FirebaseAuth.AuthStateListener { auth ->
         viewModelScope.launch(errorHandler) {
+            cancelRecordingForSessionChange()
             val account = auth.currentUser
             _contributorConsentAccepted.value = false
             repository.setCurrentUser(null)
@@ -276,7 +277,15 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Stops the microphone when the session ends, so a take cannot continue into another account. */
+    private fun cancelRecordingForSessionChange() {
+        if (audioRecorder.cancelRecording()) {
+            _statusMessage.value = com.example.ui.i18n.Strings.get("recording_cancelled_session", _currentLanguage.value)
+        }
+    }
+
     fun signOut() {
+        cancelRecordingForSessionChange()
         _contributorConsentAccepted.value = false
         _exportText.value = null
         _generatedApiKey.value = null
