@@ -146,6 +146,22 @@ test('bootstrap accounts with temporary passwords hold no authority until change
  await assert.rejects(call('createDatasetDraft','pending-admin',{version:'pending-v1',name:'Draft'}),{code:'failed-precondition'});
  assert.equal((await db.doc('users/reader').get()).data().role,'CONTRIBUTOR');
 });
+test('only records the caller can see can be reported',async()=>{
+ await db.doc('lexicon/private-pending').set({...word,id:'private-pending',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'SUBMITTED',dataStage:'RAW',consentGranted:true});
+ const report=(uid,recordId)=>call('reportDataset',uid,{collection:'lexicon',recordId,category:'Other',description:'Please check this entry.'});
+ const reportsFor=async recordId=>(await db.collection('moderationReports').where('recordId','==',recordId).get()).size;
+ // Another contributor cannot see a pending record, so it looks exactly like a missing one.
+ await assert.rejects(report('reader','private-pending'),{code:'not-found'});
+ await assert.rejects(report('reader','no-such-record'),{code:'not-found'});
+ assert.equal((await db.doc('lexicon/private-pending').get()).data().moderationOpen,undefined);
+ assert.equal(await reportsFor('private-pending'),0);
+ // The owner and reviewers can see it, so they can report it.
+ await report('contributor','private-pending');
+ await report('validator','private-pending');
+ assert.equal(await reportsFor('private-pending'),2);
+ assert.equal((await db.doc('lexicon/private-pending').get()).data().moderationOpen,true);
+});
+
 test('moderators resolve reports, which releases the stage-transition hold',async()=>{
  await db.doc('lexicon/reported').set({...word,id:'reported',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'APPROVED',dataStage:'RAW',consentGranted:true});
  await call('reportDataset','reader',{collection:'lexicon',recordId:'reported',category:'Incorrect meaning',description:'The English meaning is wrong.'});

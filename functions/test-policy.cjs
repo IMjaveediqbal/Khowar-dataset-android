@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,contributors,canAdvance,validatePayload,validateMediaIntegrity}=require('./lib/policy');
+const {canChangeRole,contributors,canAdvance,canViewRecord,validatePayload,validateMediaIntegrity}=require('./lib/policy');
 test('administrators can appoint admins but never assign or modify super admins',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','ADMIN'),false);
@@ -42,4 +42,14 @@ test('media integrity requires matching positive size and SHA-256 metadata',()=>
  assert.equal(validateMediaIntegrity(128,hash,'128','b'.repeat(64)),'Media checksum mismatch');
  assert.equal(validateMediaIntegrity(0,hash,'0',hash),'Invalid media size');
  assert.equal(validateMediaIntegrity(128,'bad','128','bad'),'Invalid media checksum');
+});
+
+test('record content is visible to reviewers, the owner, and everyone once approved',()=>{
+ const pending={status:'SUBMITTED',ownerUid:'owner'};
+ assert.equal(canViewRecord('CONTRIBUTOR','someone-else',pending),false);
+ assert.equal(canViewRecord('RESEARCHER','someone-else',pending),false);
+ assert.equal(canViewRecord('MODERATOR','someone-else',pending),false);
+ assert.equal(canViewRecord('CONTRIBUTOR','owner',pending),true);
+ assert.equal(canViewRecord('VALIDATOR','someone-else',pending),true);
+ assert.equal(canViewRecord('CONTRIBUTOR','someone-else',{...pending,status:'APPROVED'}),true);
 });
