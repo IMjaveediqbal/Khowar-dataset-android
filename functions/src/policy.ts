@@ -5,6 +5,9 @@ export const reviewers: Role[] = ["VALIDATOR", "EXPERT", "ADMIN", "SUPER_ADMIN"]
 export const researchers: Role[] = ["RESEARCHER", "ADMIN", "SUPER_ADMIN"];
 export const stages = ["RAW", "QUALITY_CHECKED", "COMMUNITY_VERIFIED", "EXPERT_VERIFIED", "RESEARCH_READY", "RELEASED"] as const;
 export const rank: Record<Role, number> = { VISITOR: 0, CONTRIBUTOR: 10, VALIDATOR: 20, EXPERT: 30, RESEARCHER: 30, MODERATOR: 30, DATA_STEWARD: 40, AUDITOR: 40, ADMIN: 80, SUPER_ADMIN: 100 };
+/** The report categories offered by the Android report dialog (ExploreScreen.ReportSubmissionDialog). */
+export const reportCategories = ["INACCURATE_TRANSLATION", "COPYRIGHT_VIOLATION", "PRIVACY_CONCERN", "OFFENSIVE_CONTENT", "DUPLICATE_ENTRY"] as const;
+
 /**
  * Who may see a record's content: reviewers, the record's owner, and everyone once it is
  * approved. listDataset returns a tombstone otherwise, and reportDataset treats the record

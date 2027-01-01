@@ -5,7 +5,7 @@ import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
 import { fingerprintMediaStream } from "./mediaIntegrity";
-import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, canViewRecord, fields, validatePayload, validateMediaIntegrity, validateProfile } from "./policy";
+import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, canViewRecord, reportCategories, fields, validatePayload, validateMediaIntegrity, validateProfile } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -356,7 +356,8 @@ export const reportDataset = onCall(options, async request => {
   const uid=await memberUid(request); const ref=recordRef(request.data);
   const account=await accountOf(uid); const role: Role = account.passwordChangePending ? 'CONTRIBUTOR' : account.role;
   const reason=String(request.data?.description??'').trim();
-  const category=String(request.data?.category??'').trim().slice(0,100);
+  const category=String(request.data?.category??'').trim();
+  if(!(reportCategories as readonly string[]).includes(category)) throw new HttpsError('invalid-argument','Choose a report category.');
   if(reason.length<5||reason.length>4000) throw new HttpsError('invalid-argument','Report requires 5–4000 characters.');
   await db.runTransaction(async tx=>{const doc=await tx.get(ref);
     // A record the caller cannot see is reported as missing, so it cannot be probed or flagged.

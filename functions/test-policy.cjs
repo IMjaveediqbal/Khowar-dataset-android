@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,contributors,canAdvance,canViewRecord,validatePayload,validateMediaIntegrity,validateProfile}=require('./lib/policy');
+const {canChangeRole,contributors,canAdvance,canViewRecord,reportCategories,validatePayload,validateMediaIntegrity,validateProfile}=require('./lib/policy');
 test('administrators can appoint admins but never assign or modify super admins',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','ADMIN'),false);
@@ -66,4 +66,11 @@ test('sign-up may omit the username, but a given username follows the profile-sc
  assert.match(validateProfile({displayName:'Amina',region:'Chitral'},true).error,/Username/);
  assert.match(validateProfile({displayName:'Amina',username:'not valid!',region:'Chitral'},false).error,/Username/);
  assert.match(validateProfile({displayName:'Amina',username:'x'.repeat(33),region:'Chitral'},false).error,/Username/);
+});
+
+test('the server accepts exactly the report categories the Android dialog offers',()=>{
+ const screen=require('node:fs').readFileSync('../app/src/main/java/com/example/ui/screens/ExploreScreen.kt','utf8');
+ const dialog=screen.slice(screen.indexOf('val categories = listOf('));
+ const offered=[...dialog.slice(0,dialog.indexOf(')')).matchAll(/"([A-Z_]+)"/g)].map(m=>m[1]);
+ assert.deepEqual([...reportCategories].sort(),offered.sort());
 });
