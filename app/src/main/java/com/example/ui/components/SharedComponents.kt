@@ -40,12 +40,15 @@ fun AppHeader(
     val isDark by viewModel.isDarkTheme.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
     var showMenu by remember { mutableStateOf(false) }
+    // Draw the header surface behind the transparent system status bar, but
+    // inset its contents so the logo and menu never overlap system icons.
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp, modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
+        Column(modifier = Modifier.statusBarsPadding()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f).clickable { viewModel.navigateTo(AppScreen.HOME) }
@@ -129,6 +132,7 @@ fun AppHeader(
                         onClick = { showMenu = false; onNavigate(AppScreen.DOCS) }
                     )
                 }
+            }
             }
         }
     }
