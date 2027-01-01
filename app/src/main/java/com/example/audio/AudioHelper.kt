@@ -53,6 +53,8 @@ class AudioRecorderHelper(private val context: Context) {
                 release()
                 recorder = null
                 _isRecording.value = false
+                outputFile.delete()
+                currentFilePath = null
                 return null
             }
         }
@@ -70,6 +72,9 @@ class AudioRecorderHelper(private val context: Context) {
             recorder = null
             _isRecording.value = false
             _recordingDurationSeconds.value = if (completed) duration else 0.0
+            // A finished take now belongs to the form (and, once submitted, to the upload
+            // queue). Forget it here so cancelRecording() can never delete it.
+            currentFilePath = null
         }
         return if (completed) duration else 0.0
     }
@@ -78,7 +83,12 @@ class AudioRecorderHelper(private val context: Context) {
     fun elapsedSeconds(): Double =
         if (_isRecording.value) (SystemClock.elapsedRealtime() - startTimeMillis) / 1000.0 else 0.0
 
-    fun cancelRecording() {
+    /**
+     * Abandons the take in progress and deletes its partial file. A finished take is
+     * never touched. Returns true if a take was in progress.
+     */
+    fun cancelRecording(): Boolean {
+        if (!_isRecording.value && recorder == null) return false
         try {
             recorder?.stop()
         } catch (e: Exception) {
@@ -93,6 +103,7 @@ class AudioRecorderHelper(private val context: Context) {
             }
             currentFilePath = null
         }
+        return true
     }
 }
 
