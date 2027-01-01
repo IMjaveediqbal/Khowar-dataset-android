@@ -56,3 +56,32 @@ test('legacy three-segment media remains readable but cannot be newly written',a
   await assertFails(getMetadata(ref(outsider,legacyPath)));
   await assertFails(uploadBytes(ref(owner,legacyPath),new Uint8Array([1,1,1]),{contentType:'audio/mp4'}));
 });
+
+test('researchers read media only for research-ready records; reviewers read consented media under review',async()=>{
+  const id='research-gate';
+  const path=`speech/gate-owner/${id}/${'f'.repeat(64)}`;
+  const record=changes=>env.withSecurityRulesDisabled(async context=>{
+    await setDoc(doc(context.firestore(),'speech',id),{ownerUid:'gate-owner',consentGranted:true,status:'SUBMITTED',dataStage:'RAW',...changes});
+  });
+  await env.withSecurityRulesDisabled(async context=>{
+    await uploadBytes(ref(context.storage(),path),new Uint8Array([1,2]),{contentType:'audio/mp4'});
+    await setDoc(doc(context.firestore(),'users','gate-researcher'),{role:'RESEARCHER'});
+    await setDoc(doc(context.firestore(),'users','gate-validator'),{role:'VALIDATOR'});
+  });
+  const researcher=ref(env.authenticatedContext('gate-researcher',{role:'RESEARCHER'}).storage(),path);
+  const validator=ref(env.authenticatedContext('gate-validator',{role:'VALIDATOR'}).storage(),path);
+
+  await record({});
+  await assertFails(getMetadata(researcher));
+  await assertSucceeds(getMetadata(validator));
+
+  await record({status:'APPROVED',dataStage:'EXPERT_VERIFIED'});
+  await assertFails(getMetadata(researcher));
+
+  await record({status:'APPROVED',dataStage:'RESEARCH_READY'});
+  await assertSucceeds(getMetadata(researcher));
+
+  await record({status:'APPROVED',dataStage:'RESEARCH_READY',consentGranted:false});
+  await assertFails(getMetadata(researcher));
+  await assertFails(getMetadata(validator));
+});
