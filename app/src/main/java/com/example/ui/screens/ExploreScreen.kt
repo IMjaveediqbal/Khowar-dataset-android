@@ -44,6 +44,7 @@ fun ExploreScreen(
     val currentTab by viewModel.exploreTab.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedDialect by viewModel.selectedDialectFilter.collectAsState()
+    val selectedPartOfSpeech by viewModel.selectedPosFilter.collectAsState()
     val dialects by viewModel.allDialects.collectAsState()
 
     val words by viewModel.approvedLexicon.collectAsState()
@@ -223,6 +224,28 @@ fun ExploreScreen(
                     )
                 }
             }
+            if (currentTab == ExploreTab.WORDS) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    item {
+                        FilterChip(
+                            selected = selectedPartOfSpeech == null,
+                            onClick = { viewModel.setPosFilter(null) },
+                            label = { Text(Strings.get("explore_all_word_types", lang)) }
+                        )
+                    }
+                    items(PartOfSpeech.values().toList()) { pos ->
+                        FilterChip(
+                            selected = selectedPartOfSpeech == pos,
+                            onClick = { viewModel.setPosFilter(if (selectedPartOfSpeech == pos) null else pos) },
+                            label = { Text(Strings.get("pos_${pos.name.lowercase()}", lang)) }
+                        )
+                    }
+                }
+            }
         }
 
         // List Content
@@ -390,7 +413,7 @@ fun LexiconItemCard(entry: LexiconEntry, lang: AppLanguage = AppLanguage.ENGLISH
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        text = entry.partOfSpeech.name,
+                        text = Strings.get("pos_${entry.partOfSpeech.name.lowercase()}", lang),
                         fontSize = 9.sp,
                         color = EmeraldGreen,
                         fontWeight = FontWeight.Bold,
@@ -595,7 +618,7 @@ fun StoryItemCard(entry: StoryEntry, lang: AppLanguage = AppLanguage.ENGLISH, on
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        text = entry.category.name.replace("_", " "),
+                        text = Strings.get("story_category_${entry.category.name.lowercase()}", lang),
                         fontSize = 9.sp,
                         color = Color(0xFFC77DFF),
                         fontWeight = FontWeight.Bold,
@@ -646,7 +669,7 @@ fun KnowledgeItemCard(entry: KnowledgeEntry, lang: AppLanguage = AppLanguage.ENG
                     shape = RoundedCornerShape(4.dp)
                 ) {
                     Text(
-                        text = entry.type.name.replace("_", " "),
+                        text = Strings.get("knowledge_type_${entry.type.name.lowercase()}", lang),
                         fontSize = 9.sp,
                         color = AmberAccent,
                         fontWeight = FontWeight.Bold,
@@ -725,12 +748,12 @@ fun RecordDetailDialog(
                             DetailField(Strings.get("detail_transliteration", lang), "/${record.transliteration}/", lang = lang)
                             DetailField(Strings.get("detail_english_meaning", lang), record.englishMeaning, lang = lang)
                             DetailField(Strings.get("detail_urdu_meaning", lang), record.urduMeaning, lang = lang)
-                            DetailField(Strings.get("detail_part_of_speech", lang), record.partOfSpeech.name, lang = lang)
+                            DetailField(Strings.get("detail_part_of_speech", lang), Strings.get("pos_${record.partOfSpeech.name.lowercase()}", lang), lang = lang)
                             DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)
                             DetailField(Strings.get("detail_region", lang), record.regionId, lang = lang)
                             DetailField(Strings.get("detail_source", lang), record.source, lang = lang)
                             DetailField(Strings.get("detail_license", lang), record.licenseId, lang = lang)
-                            DetailField(Strings.get("detail_status", lang), record.status.name, lang = lang)
+                            DetailField(Strings.get("detail_status", lang), Strings.get("status_${record.status.name.lowercase()}", lang), lang = lang)
                             DetailField(Strings.get("detail_citation_key", lang), "KhowarDataset:${record.id.take(8)}", lang = lang)
                             
                             Spacer(modifier = Modifier.height(14.dp))
@@ -792,7 +815,7 @@ fun RecordDetailDialog(
                     is StoryEntry -> {
                         item {
                             DetailField(Strings.get("detail_title", lang), record.title, lang = lang, isPrimary = true)
-                            DetailField(Strings.get("detail_category", lang), record.category.name, lang = lang)
+                            DetailField(Strings.get("detail_category", lang), Strings.get("story_category_${record.category.name.lowercase()}", lang), lang = lang)
                             DetailField(Strings.get("detail_khowar_text", lang), record.khowarText, lang = lang)
                             DetailField(Strings.get("detail_english_translation", lang), record.englishTranslation, lang = lang)
                             DetailField(Strings.get("detail_author_speaker", lang), record.authorOrSpeaker, lang = lang)
@@ -802,7 +825,7 @@ fun RecordDetailDialog(
                     is KnowledgeEntry -> {
                         item {
                             DetailField(Strings.get("detail_title", lang), record.title, lang = lang, isPrimary = true)
-                            DetailField(Strings.get("detail_category", lang), record.type.name, lang = lang)
+                            DetailField(Strings.get("detail_category", lang), Strings.get("knowledge_type_${record.type.name.lowercase()}", lang), lang = lang)
                             DetailField(Strings.get("detail_khowar_content", lang), record.khowarContent, lang = lang)
                             DetailField(Strings.get("detail_explanation", lang), record.explanation, lang = lang)
                             DetailField(Strings.get("detail_dialect", lang), record.dialectId, lang = lang)

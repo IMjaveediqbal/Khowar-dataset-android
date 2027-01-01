@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {canChangeRole,contributors,canAdvance,canViewRecord,validatePayload,validateMediaIntegrity}=require('./lib/policy');
+const {canChangeRole,contributors,canAdvance,canViewRecord,validatePayload,validateMediaIntegrity,validateProfile}=require('./lib/policy');
 test('administrators can appoint admins but never assign or modify super admins',()=>{
  assert.equal(canChangeRole('ADMIN','SUPER_ADMIN','CONTRIBUTOR'),false);
  assert.equal(canChangeRole('ADMIN','CONTRIBUTOR','ADMIN'),false);
@@ -52,4 +52,18 @@ test('record content is visible to reviewers, the owner, and everyone once appro
  assert.equal(canViewRecord('CONTRIBUTOR','owner',pending),true);
  assert.equal(canViewRecord('VALIDATOR','someone-else',pending),true);
  assert.equal(canViewRecord('CONTRIBUTOR','someone-else',{...pending,status:'APPROVED'}),true);
+});
+test('profiles are trimmed and checked by one shared rule',()=>{
+ const ok=validateProfile({displayName:'  Amina  ',username:' amina_k ',region:' Chitral ',bio:' Teacher '},true);
+ assert.deepEqual(ok,{fields:{displayName:'Amina',username:'amina_k',region:'Chitral',bio:'Teacher'}});
+ assert.match(validateProfile({displayName:'A',region:'Chitral'},false).error,/Display name/);
+ assert.match(validateProfile({displayName:'Amina',region:'   '},false).error,/Region/);
+ assert.match(validateProfile({displayName:'Amina',region:'x'.repeat(101)},false).error,/Region/);
+ assert.match(validateProfile({displayName:'Amina',region:'Chitral',bio:'x'.repeat(301)},false).error,/About you/);
+});
+test('sign-up may omit the username, but a given username follows the profile-screen rule',()=>{
+ assert.equal(validateProfile({displayName:'Amina',region:'Chitral'},false).fields.username,'');
+ assert.match(validateProfile({displayName:'Amina',region:'Chitral'},true).error,/Username/);
+ assert.match(validateProfile({displayName:'Amina',username:'not valid!',region:'Chitral'},false).error,/Username/);
+ assert.match(validateProfile({displayName:'Amina',username:'x'.repeat(33),region:'Chitral'},false).error,/Username/);
 });

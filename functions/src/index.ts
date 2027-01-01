@@ -5,7 +5,7 @@ import { getFirestore, FieldPath, Filter } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash } from "node:crypto";
 import { fingerprintMediaStream } from "./mediaIntegrity";
-import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, canViewRecord, fields, validatePayload, validateMediaIntegrity } from "./policy";
+import { roles, Role, contributors, reviewers, researchers, canChangeRole, canAdvance, canViewRecord, fields, validatePayload, validateMediaIntegrity, validateProfile } from "./policy";
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -76,11 +76,9 @@ export const getMyRbac = onCall(options, async request => {
 export const saveProfile = onCall(options, async request => {
   const uid = uidOf(request);
   const account = await auth.getUser(uid);
-  const displayName = String(request.data?.displayName ?? "").trim();
-  const region = String(request.data?.region ?? "").trim();
-  if (displayName.length < 2 || displayName.length > 100 || region.length > 100) {
-    throw new HttpsError("invalid-argument", "Enter a name of 2–100 characters and a valid region.");
-  }
+  const checked = validateProfile(request.data, false);
+  if ("error" in checked) throw new HttpsError("invalid-argument", checked.error);
+  const { displayName, username, region } = checked.fields;
   if (account.disabled || !account.email) {
     throw new HttpsError("permission-denied", "Use an active email/password account.");
   }
@@ -88,7 +86,7 @@ export const saveProfile = onCall(options, async request => {
     id: uid,
     email: account.email,
     displayName,
-    username: String(request.data?.username ?? "").slice(0, 100),
+    username,
     region,
     updatedAt: Date.now()
   };
