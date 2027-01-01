@@ -817,9 +817,9 @@ fun StoryContributionForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             ContributionSelectionField(
-                label = "Story Category",
+                label = Strings.get("form_story_category", lang),
                 selectedValue = category.name,
-                options = StoryCategory.values().map { it.name to it.name.replace("_", " ") },
+                options = StoryCategory.values().map { it.name to Strings.get("story_category_${it.name.lowercase()}", lang) },
                 onSelected = { category = StoryCategory.valueOf(it) }
             )
 
@@ -828,7 +828,7 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = authorOrSpeaker,
                 onValueChange = { authorOrSpeaker = it },
-                label = { Text("Author / Storyteller (optional)") },
+                label = { Text(Strings.get("form_author_storyteller_optional", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -855,7 +855,7 @@ fun StoryContributionForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             ContributionSelectionField(
-                label = "Dialect",
+                label = Strings.get("detail_dialect", lang),
                 selectedValue = selectedDialect,
                 options = dialects.map { it.id to "${it.name} (${it.nameKhowar})" },
                 onSelected = { selectedDialect = it }
@@ -864,7 +864,7 @@ fun StoryContributionForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             ContributionSelectionField(
-                label = "Region",
+                label = Strings.get("detail_region", lang),
                 selectedValue = selectedRegion,
                 options = regions.map { it.id to "${it.name} — ${it.district}" },
                 onSelected = { selectedRegion = it }
@@ -875,8 +875,8 @@ fun StoryContributionForm(
             OutlinedTextField(
                 value = source,
                 onValueChange = { source = it },
-                label = { Text("Source / Provenance *") },
-                placeholder = { Text("e.g., Oral tradition, interview, field recording") },
+                label = { Text(Strings.get("form_source_required", lang)) },
+                placeholder = { Text(Strings.get("hint_story_source", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -936,9 +936,9 @@ fun KnowledgeContributionForm(
             Spacer(modifier = Modifier.height(10.dp))
 
             ContributionSelectionField(
-                label = "Knowledge Type",
+                label = Strings.get("form_knowledge_type", lang),
                 selectedValue = type.name,
-                options = KnowledgeType.values().map { it.name to it.name.replace("_", " ") },
+                options = KnowledgeType.values().map { it.name to Strings.get("knowledge_type_${it.name.lowercase()}", lang) },
                 onSelected = { type = KnowledgeType.valueOf(it) }
             )
 
@@ -968,7 +968,7 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = englishContent,
                 onValueChange = { englishContent = it },
-                label = { Text("English Meaning / Explanation (optional)") },
+                label = { Text(Strings.get("form_english_explanation_optional", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -978,7 +978,7 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = urduContent,
                 onValueChange = { urduContent = it },
-                label = { Text("Urdu Meaning (optional)") },
+                label = { Text(Strings.get("form_urdu_meaning_optional", lang)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
@@ -997,7 +997,7 @@ fun KnowledgeContributionForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             ContributionSelectionField(
-                label = "Dialect",
+                label = Strings.get("detail_dialect", lang),
                 selectedValue = selectedDialect,
                 options = dialects.map { it.id to "${it.name} (${it.nameKhowar})" },
                 onSelected = { selectedDialect = it }
@@ -1006,7 +1006,7 @@ fun KnowledgeContributionForm(
             Spacer(modifier = Modifier.height(8.dp))
 
             ContributionSelectionField(
-                label = "Region",
+                label = Strings.get("detail_region", lang),
                 selectedValue = selectedRegion,
                 options = regions.map { it.id to "${it.name} — ${it.district}" },
                 onSelected = { selectedRegion = it }
@@ -1017,8 +1017,8 @@ fun KnowledgeContributionForm(
             OutlinedTextField(
                 value = source,
                 onValueChange = { source = it },
-                label = { Text("Source / Provenance *") },
-                placeholder = { Text("e.g., Community elder, family tradition, book") },
+                label = { Text(Strings.get("form_source_required", lang)) },
+                placeholder = { Text(Strings.get("hint_knowledge_source", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1136,7 +1136,7 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Description (optional)") },
+                label = { Text(Strings.get("form_description_optional", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -1155,15 +1155,15 @@ fun ImageContributionForm(
             OutlinedTextField(
                 value = photographerOrSource,
                 onValueChange = { photographerOrSource = it },
-                label = { Text("Photographer / Source *") },
-                placeholder = { Text("Who took the photo, or where did it come from?") },
+                label = { Text(Strings.get("form_photographer_required", lang)) },
+                placeholder = { Text(Strings.get("hint_photographer", lang)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             ContributionSelectionField(
-                label = "Region",
+                label = Strings.get("detail_region", lang),
                 selectedValue = selectedRegion,
                 options = regions.map { it.id to "${it.name} — ${it.district}" },
                 onSelected = { selectedRegion = it }
