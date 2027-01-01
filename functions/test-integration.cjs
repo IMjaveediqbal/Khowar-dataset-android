@@ -158,7 +158,7 @@ test('bootstrap accounts with temporary passwords hold no authority until change
 });
 test('only records the caller can see can be reported',async()=>{
  await db.doc('lexicon/private-pending').set({...word,id:'private-pending',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'SUBMITTED',dataStage:'RAW',consentGranted:true});
- const report=(uid,recordId)=>call('reportDataset',uid,{collection:'lexicon',recordId,category:'Other',description:'Please check this entry.'});
+ const report=(uid,recordId)=>call('reportDataset',uid,{collection:'lexicon',recordId,category:'DUPLICATE_ENTRY',description:'Please check this entry.'});
  const reportsFor=async recordId=>(await db.collection('moderationReports').where('recordId','==',recordId).get()).size;
  // Another contributor cannot see a pending record, so it looks exactly like a missing one.
  await assert.rejects(report('reader','private-pending'),{code:'not-found'});
@@ -172,12 +172,26 @@ test('only records the caller can see can be reported',async()=>{
  assert.equal((await db.doc('lexicon/private-pending').get()).data().moderationOpen,true);
 });
 
+test('reports must use one of the categories the app offers, and keep it separate from the description',async()=>{
+ await db.doc('lexicon/categorised').set({...word,id:'categorised',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'APPROVED',dataStage:'RAW',consentGranted:true});
+ const report=category=>call('reportDataset','reader',{collection:'lexicon',recordId:'categorised',category,description:'Please check this entry.'});
+ await assert.rejects(report(undefined),{code:'invalid-argument'});
+ await assert.rejects(report('Something else'),{code:'invalid-argument'});
+ await assert.rejects(report('offensive_content'),{code:'invalid-argument'});
+ assert.equal((await db.doc('lexicon/categorised').get()).data().moderationOpen,undefined);
+ const categories=['INACCURATE_TRANSLATION','COPYRIGHT_VIOLATION','PRIVACY_CONCERN','OFFENSIVE_CONTENT','DUPLICATE_ENTRY'];
+ for(const category of categories) await report(category);
+ const stored=(await db.collection('moderationReports').where('recordId','==','categorised').get()).docs.map(d=>d.data());
+ assert.deepEqual(stored.map(r=>r.category).sort(),[...categories].sort());
+ assert.ok(stored.every(r=>r.reason==='Please check this entry.'));
+});
+
 test('moderators resolve reports, which releases the stage-transition hold',async()=>{
  await db.doc('lexicon/reported').set({...word,id:'reported',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'APPROVED',dataStage:'RAW',consentGranted:true});
- await call('reportDataset','reader',{collection:'lexicon',recordId:'reported',category:'Incorrect meaning',description:'The English meaning is wrong.'});
+ await call('reportDataset','reader',{collection:'lexicon',recordId:'reported',category:'INACCURATE_TRANSLATION',description:'The English meaning is wrong.'});
  assert.equal((await db.doc('lexicon/reported').get()).data().moderationOpen,true);
  const reports=await db.collection('moderationReports').where('recordId','==','reported').get();
- assert.equal(reports.size,1);assert.equal(reports.docs[0].data().category,'Incorrect meaning');
+ assert.equal(reports.size,1);assert.equal(reports.docs[0].data().category,'INACCURATE_TRANSLATION');
  await assert.rejects(call('transitionDataStage','validator',{collection:'lexicon',recordId:'reported',targetStage:'QUALITY_CHECKED'}));
  await assert.rejects(call('resolveDatasetReports','contributor',{collection:'lexicon',recordId:'reported',notes:'Not my call'}));
  await call('resolveDatasetReports','moderator',{collection:'lexicon',recordId:'reported',notes:'Meaning corrected by contributor.'});
@@ -189,7 +203,7 @@ test('moderators resolve reports, which releases the stage-transition hold',asyn
 
 test('moderators can remove a reported record, which tombstones it for other clients',async()=>{
  await db.doc('lexicon/abusive').set({...word,id:'abusive',createdAt:Date.now(),ownerUid:'contributor',contributorId:'contributor',status:'APPROVED',dataStage:'RESEARCH_READY',consentGranted:true});
- await call('reportDataset','reader',{collection:'lexicon',recordId:'abusive',category:'Offensive',description:'This entry is offensive.'});
+ await call('reportDataset','reader',{collection:'lexicon',recordId:'abusive',category:'OFFENSIVE_CONTENT',description:'This entry is offensive.'});
  await assert.rejects(call('resolveDatasetReports','moderator',{collection:'lexicon',recordId:'abusive',notes:'Removing it',outcome:'DELETE'}),{code:'invalid-argument'});
  await call('resolveDatasetReports','moderator',{collection:'lexicon',recordId:'abusive',notes:'Confirmed offensive content.',outcome:'REMOVE'});
  const row=(await db.doc('lexicon/abusive').get()).data();
@@ -202,7 +216,7 @@ test('moderators can remove a reported record, which tombstones it for other cli
 
 test('moderators cannot resolve reports on their own records',async()=>{
  await db.doc('lexicon/moderator-own').set({...word,id:'moderator-own',createdAt:Date.now(),ownerUid:'moderator',contributorId:'moderator',status:'APPROVED',dataStage:'RAW',consentGranted:true});
- await call('reportDataset','reader',{collection:'lexicon',recordId:'moderator-own',description:'Please check this entry.'});
+ await call('reportDataset','reader',{collection:'lexicon',recordId:'moderator-own',category:'INACCURATE_TRANSLATION',description:'Please check this entry.'});
  await assert.rejects(call('resolveDatasetReports','moderator',{collection:'lexicon',recordId:'moderator-own',notes:'Looks fine to me.'}),{code:'permission-denied'});
  assert.equal((await db.doc('lexicon/moderator-own').get()).data().moderationOpen,true);
 });
