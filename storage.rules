@@ -6,30 +6,45 @@ service firebase.storage {
     }
     function reviewerProfile(profile) {
       // A provisioned account holds no role until its temporary password is replaced.
-      return profile.role in ['VALIDATOR','EXPERT','RESEARCHER','DATA_STEWARD','ADMIN','SUPER_ADMIN']
-        && profile.mustChangePassword != true;
+      return profile.get('role', '') in ['VALIDATOR','EXPERT','DATA_STEWARD','ADMIN','SUPER_ADMIN'] && request.auth.token.get('role', profile.get('role', '')) == profile.get('role', '') && profile.get('mustChangePassword', false) != true && request.auth.token.get('mustChangePassword', false) != true;
     }
     function reviewer() {
       return request.auth != null
         && reviewerProfile(firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data);
     }
+    function researcher() {
+      let profile = firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+      return request.auth != null
+        && profile.get('role', '') == 'RESEARCHER'
+        && request.auth.token.get('role', profile.get('role', '')) == profile.get('role', '')
+        && profile.get('mustChangePassword', false) != true
+        && request.auth.token.get('mustChangePassword', false) != true;
+    }
+    function datasetExists(collection, id) {
+      return firestore.exists(/databases/(default)/documents/$(collection)/$(id));
+    }
+    function active(collection, id) {
+      return datasetExists(collection, id)
+        && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true;
+    }
+    function researchReady(collection, id) {
+      return active(collection, id)
+        && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.status == 'APPROVED'
+        && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.dataStage in ['RESEARCH_READY','RELEASED'];
+    }
+    function canReadMedia(collection, uid, id) {
+      return collection in ['speech', 'images']
+        && (owns(uid) || (reviewer() && active(collection, id)) || (researcher() && researchReady(collection, id)));
+    }
 
     match /{collection}/{uid}/{id}/{digest} {
-      function datasetExists() {
-        return firestore.exists(/databases/(default)/documents/$(collection)/$(id));
-      }
-      function active() {
-        return datasetExists()
-          && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true;
-      }
-      allow read: if collection in ['speech', 'images']
-        && (owns(uid) || (reviewer() && active()));
+      allow read: if canReadMedia(collection, uid, id);
 
       // Content-addressed media is immutable from its first successful create.
       // Competing uploads to this digest path cannot replace the first committed bytes.
       allow create: if owns(uid)
         && resource == null
-        && !datasetExists()
+        && !datasetExists(collection, id)
         && digest.matches('^[a-f0-9]{64}$')
         && (
           (collection == 'speech'
@@ -43,21 +58,15 @@ service firebase.storage {
             && request.resource.contentType.matches('image/.*'))
         );
       allow update: if false;
-      allow delete: if owns(uid) && datasetExists() && !active();
+      // No deletion while the server may be verifying these bytes for submission;
+      // owners may remove media only after withdrawing consent for a submitted record.
+      allow delete: if owns(uid) && datasetExists(collection, id) && !active(collection, id);
     }
 
     // Legacy three-segment objects remain readable, but can never be created or updated.
     match /{collection}/{uid}/{id} {
-      function datasetExists() {
-        return firestore.exists(/databases/(default)/documents/$(collection)/$(id));
-      }
-      function active() {
-        return datasetExists()
-          && firestore.get(/databases/(default)/documents/$(collection)/$(id)).data.consentGranted == true;
-      }
-      allow read: if collection in ['speech', 'images']
-        && (owns(uid) || (reviewer() && active()));
-      allow delete: if owns(uid) && (!datasetExists() || !active());
+      allow read: if canReadMedia(collection, uid, id);
+      allow delete: if owns(uid) && (!datasetExists(collection, id) || !active(collection, id));
     }
 
     match /{path=**} {

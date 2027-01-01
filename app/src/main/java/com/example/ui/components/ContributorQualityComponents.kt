@@ -1,18 +1,18 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MenuBook
@@ -27,78 +27,74 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.ui.theme.EmeraldGreen
-import com.example.ui.theme.TealAccent
+import com.example.ui.i18n.AppLanguage
+import com.example.ui.i18n.Strings
+import com.example.ui.viewmodel.ContributeTab
 
-/**
- * Quality-first contributor action model. Keep actions explicit so contributors
- * can choose the right linguistic data type instead of submitting everything
- * through one generic form.
- */
-data class ContributorAction(
-    val title: String,
-    val description: String,
+private data class ContributorAction(
+    val tab: ContributeTab,
+    val titleKey: String,
     val icon: ImageVector
 )
 
-val contributorActions = listOf(
-    ContributorAction("Add Word", "Lexical entry, meaning, POS and dialect", Icons.Default.MenuBook),
-    ContributorAction("Add Sentence", "Khowar + translation + context", Icons.Default.FormatQuote),
-    ContributorAction("Record Voice", "Clear speech with transcript and speaker metadata", Icons.Default.Mic),
-    ContributorAction("Add Story", "Folklore, oral history and narratives", Icons.Default.AutoStories),
-    ContributorAction("Cultural Knowledge", "Proverbs, idioms, customs and terminology", Icons.Default.Psychology),
-    ContributorAction("Visual Label", "Khowar labels and cultural context for images", Icons.Default.Image)
+private val contributorActions = listOf(
+    ContributorAction(ContributeTab.WORD, "contribute_word", Icons.Default.MenuBook),
+    ContributorAction(ContributeTab.SENTENCE, "contribute_sentence", Icons.Default.FormatQuote),
+    ContributorAction(ContributeTab.VOICE, "contribute_voice", Icons.Default.Mic),
+    ContributorAction(ContributeTab.STORY, "contribute_story", Icons.Default.AutoStories),
+    ContributorAction(ContributeTab.KNOWLEDGE, "contribute_knowledge", Icons.Default.Psychology),
+    ContributorAction(ContributeTab.IMAGE, "contribute_image", Icons.Default.Image)
 )
+
+/**
+ * Two items side by side, or one per row when very large text on a narrow screen would
+ * otherwise split words mid-line (e.g. 200% font on a 320dp phone).
+ */
+private fun itemsPerRow(maxWidth: Dp, fontScale: Float): Int = if (maxWidth.value / fontScale < 200f) 1 else 2
 
 @Composable
 fun ContributorQualityHeader(
-    qualityScore: Int,
+    lang: AppLanguage,
     pendingCount: Int,
     approvedCount: Int,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Contributor Quality", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Build a clean dataset: quality matters more than quantity.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(
+                Strings.get("contribute_title", lang),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                Strings.get("contribute_subtitle", lang),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (itemsPerRow(maxWidth, LocalDensity.current.fontScale) == 2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        QualityMiniMetric(Strings.get("home_in_review", lang), pendingCount, Modifier.weight(1f))
+                        QualityMiniMetric(Strings.get("home_approved", lang), approvedCount, Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        QualityMiniMetric(Strings.get("home_in_review", lang), pendingCount, Modifier.fillMaxWidth())
+                        QualityMiniMetric(Strings.get("home_approved", lang), approvedCount, Modifier.fillMaxWidth())
+                    }
                 }
-                Surface(
-                    color = TealAccent.copy(alpha = 0.15f),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text(
-                        "Human reviewed",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        color = TealAccent,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                QualityMiniMetric("Pending", pendingCount, Modifier.weight(1f))
-                QualityMiniMetric("Approved", approvedCount, Modifier.weight(1f))
             }
         }
     }
@@ -108,50 +104,44 @@ fun ContributorQualityHeader(
 private fun QualityMiniMetric(label: String, value: Int, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        shape = MaterialTheme.shapes.small
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-            Text(value.toString(), fontSize = 17.sp, fontWeight = FontWeight.Black)
-            Text(label, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 fun ContributorActionGrid(
-    onActionSelected: (ContributorAction) -> Unit,
+    lang: AppLanguage,
+    onActionSelected: (ContributeTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(contributorActions) { action ->
-            Card(
-                onClick = { onActionSelected(action) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+    // Six fixed actions: plain rows rather than a lazy grid, so cards size to their content
+    // at large font scales and scroll with the parent list instead of inside a fixed box.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val perRow = itemsPerRow(maxWidth, LocalDensity.current.fontScale)
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            contributorActions.chunked(perRow).forEach { rowActions ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(action.icon, contentDescription = null, tint = TealAccent)
-                    Spacer(modifier = Modifier.height(7.dp))
-                    Text(action.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        action.description,
-                        fontSize = 9.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+                    rowActions.forEach { action ->
+                        ContributorActionCard(
+                            action = action,
+                            lang = lang,
+                            onActionSelected = onActionSelected,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                    if (rowActions.size < perRow) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -159,43 +149,40 @@ fun ContributorActionGrid(
 }
 
 @Composable
-fun ContributionQualityChecklist(
-    hasRequiredFields: Boolean,
-    hasTranslation: Boolean,
-    hasDialect: Boolean,
-    hasContext: Boolean,
-    hasConsent: Boolean,
+private fun ContributorActionCard(
+    action: ContributorAction,
+    lang: AppLanguage,
+    onActionSelected: (ContributeTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val checks = listOf(
-        "Required fields complete" to hasRequiredFields,
-        "Translation provided" to hasTranslation,
-        "Dialect/region identified" to hasDialect,
-        "Context or example provided" to hasContext,
-        "Contributor consent confirmed" to hasConsent
-    )
-
     Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        onClick = { onActionSelected(action.tab) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text("Pre-submission quality check", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Spacer(modifier = Modifier.height(8.dp))
-            checks.forEach { (label, passed) ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = if (passed) EmeraldGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 7.dp)
-                    )
-                    Text(label, fontSize = 10.sp)
-                }
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(
+                    action.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
             }
+            Text(
+                Strings.get(action.titleKey, lang),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

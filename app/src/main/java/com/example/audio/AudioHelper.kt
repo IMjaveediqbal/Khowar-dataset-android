@@ -75,6 +75,10 @@ class AudioRecorderHelper(private val context: Context) {
         return if (completed) duration else 0.0
     }
 
+    /** Seconds since the current take started, or 0 when not recording. */
+    fun elapsedSeconds(): Double =
+        if (_isRecording.value) (SystemClock.elapsedRealtime() - startTimeMillis) / 1000.0 else 0.0
+
     fun cancelRecording() {
         try {
             recorder?.stop()
