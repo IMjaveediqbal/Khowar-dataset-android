@@ -6,7 +6,6 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
 import com.google.firebase.storage.FirebaseStorage
-import java.util.UUID
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -97,8 +96,36 @@ class AudioRecorderHelper(private val context: Context) {
     }
 }
 
-class AudioPlayerHelper {
+/**
+ * Downloads a Storage object to [destination] and reports whether it succeeded.
+ * Replaceable so tests can control when a download finishes.
+ */
+typealias CloudAudioFetcher = (storagePath: String, destination: File, onResult: (Boolean) -> Unit) -> Unit
+
+private val firebaseAudioFetcher: CloudAudioFetcher = { storagePath, destination, onResult ->
+    FirebaseStorage.getInstance().reference.child(storagePath).getFile(destination)
+        .addOnSuccessListener { onResult(true) }
+        .addOnFailureListener { Log.e("AudioPlayerHelper", "Unable to download authorized recording", it); onResult(false) }
+}
+
+/**
+ * Plays one recording at a time. Every play request gets a generation number; callbacks
+ * from a superseded request (a late download, a player prepared after stop, a stale
+ * completion or error) are ignored, so they cannot start audio or change the shared
+ * state of a newer playback. The active player and any downloaded temp file are
+ * released exactly once: on stop, completion, error or replacement.
+ *
+ * All methods and callbacks run on the main thread.
+ */
+class AudioPlayerHelper(
+    private val newPlayer: () -> MediaPlayer = ::MediaPlayer,
+    private val fetchCloud: CloudAudioFetcher = firebaseAudioFetcher,
+    private val tempDir: File? = null,
+) {
     private var mediaPlayer: MediaPlayer? = null
+    private var prepared = false
+    private var tempFile: File? = null
+    private var generation = 0L
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
@@ -109,76 +136,85 @@ class AudioPlayerHelper {
     private val _duration = MutableStateFlow(0)
     val duration: StateFlow<Int> = _duration.asStateFlow()
 
-    private var requestId: String = ""
     fun playAudio(filePath: String, onCompletion: () -> Unit = {}) {
         stopAudio()
+        val request = generation
         if (filePath.startsWith("cloud:")) {
-            val token = UUID.randomUUID().toString()
-            requestId = token
-            val destination = File.createTempFile("khowar-playback-", ".m4a")
-            FirebaseStorage.getInstance().reference.child(filePath.removePrefix("cloud:")).getFile(destination)
-                .addOnSuccessListener { if (requestId == token) playAudio(destination.absolutePath) { destination.delete(); onCompletion() } else destination.delete() }
-                .addOnFailureListener { destination.delete(); Log.e("AudioPlayerHelper", "Unable to download authorized recording", it) }
+            val destination = File.createTempFile("khowar-playback-", ".m4a", tempDir)
+            fetchCloud(filePath.removePrefix("cloud:"), destination) { ok ->
+                if (ok && request == generation) start(destination.absolutePath, destination, request, onCompletion)
+                else destination.delete()
+            }
             return
         }
-        val file = File(filePath)
-        if (!file.exists()) {
+        if (!File(filePath).exists()) {
             Log.e("AudioPlayerHelper", "Audio file not found: $filePath")
             return
         }
+        start(filePath, null, request, onCompletion)
+    }
 
+    private fun start(path: String, temp: File?, request: Long, onCompletion: () -> Unit) {
+        val player = newPlayer()
+        mediaPlayer = player
+        tempFile = temp
+        fun isActive() = request == generation && mediaPlayer === player
         try {
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(filePath)
-                setOnPreparedListener { player ->
+            player.setDataSource(path)
+            player.setOnPreparedListener {
+                if (isActive()) {
+                    prepared = true
                     _duration.value = player.duration
                     player.start()
                     _isPlaying.value = true
                 }
-                setOnErrorListener { _, _, _ -> stopAudio(); true }
-                prepareAsync()
-                setOnCompletionListener {
-                    _isPlaying.value = false
+            }
+            player.setOnCompletionListener {
+                if (isActive()) {
+                    stopAudio()
                     onCompletion()
                 }
             }
+            player.setOnErrorListener { _, what, extra ->
+                Log.e("AudioPlayerHelper", "Playback error $what/$extra")
+                if (isActive()) stopAudio() else runCatching { player.release() }
+                true
+            }
+            player.prepareAsync()
         } catch (e: Exception) {
             Log.e("AudioPlayerHelper", "Playback error: ${e.message}")
-            stopAudio()
+            if (isActive()) stopAudio()
         }
     }
 
     fun pauseAudio() {
-        mediaPlayer?.let {
-            if (it.isPlaying) {
-                it.pause()
-                _isPlaying.value = false
-            }
+        val player = mediaPlayer ?: return
+        if (prepared && player.isPlaying) {
+            player.pause()
+            _isPlaying.value = false
         }
     }
 
     fun resumeAudio() {
-        mediaPlayer?.let {
-            if (!it.isPlaying) {
-                it.start()
-                _isPlaying.value = true
-            }
+        val player = mediaPlayer ?: return
+        if (prepared && !player.isPlaying) {
+            player.start()
+            _isPlaying.value = true
         }
     }
 
+    /** Stops playback, cancels a pending download and releases everything. Safe to call repeatedly. */
     fun stopAudio() {
-        requestId = ""
-        try {
-            mediaPlayer?.apply {
-                if (isPlaying) stop()
-                release()
-            }
-        } catch (e: Exception) {
-            // ignore
-        } finally {
-            mediaPlayer = null
-            _isPlaying.value = false
-            _currentPosition.value = 0
-        }
+        generation++
+        val player = mediaPlayer
+        val temp = tempFile
+        mediaPlayer = null
+        tempFile = null
+        prepared = false
+        // release() stops playback in any state, including while prepareAsync() is pending.
+        runCatching { player?.release() }
+        temp?.delete()
+        _isPlaying.value = false
+        _currentPosition.value = 0
     }
 }
