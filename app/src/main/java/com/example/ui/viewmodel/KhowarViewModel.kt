@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+import com.example.data.AccountSessionGuard
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -183,14 +185,16 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             val account = auth.currentUser
             _contributorConsentAccepted.value = false
             repository.setCurrentUser(null)
-            if (account == null || account.isAnonymous) repository.setCurrentUser(null)
-            else {
-                repository.purgeOtherPrivate(account.uid)
-                val cached = database.userDao().getById(account.uid)
-                if (cached != null) repository.setCurrentUser(cached.copy(role = UserRole.CONTRIBUTOR))
-                refreshTrustedRole()
-                DatasetSyncWorker.syncNow(getApplication())
-            }
+            if (account == null || account.isAnonymous) return@launch
+
+            val uid = account.uid
+            val cached = database.userDao().getById(uid)
+            if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
+            if (cached != null) repository.setCurrentUser(cached.copy(role = UserRole.CONTRIBUTOR))
+
+            val (trustedUid, roleName) = rbacRemoteService.getMyRbac().getOrThrow()
+            if (trustedUid != uid || !AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return@launch
+            loadTrustedUser(account, UserRole.valueOf(roleName))
         }
     }
     init { firebaseAuth?.addAuthStateListener(authListener) }
@@ -314,7 +318,9 @@ class KhowarViewModel(application: Application) : AndroidViewModel(application) 
             role = role
         )
         database.userDao().insert(user)
-        repository.pruneGovernanceCache(keepUserId = uid, role = role)
+        if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return
+        repository.pruneGovernanceCache(keepUserId = uid, role = role, expectedAuthUid = uid)
+        if (!AccountSessionGuard.isCurrent(uid, firebaseAuth?.currentUser?.uid)) return
         repository.setCurrentUser(user)
         DatasetSyncWorker.syncNow(getApplication())
     }

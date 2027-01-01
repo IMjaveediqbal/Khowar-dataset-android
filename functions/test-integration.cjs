@@ -1,12 +1,17 @@
 const {test,before,after}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
+// Media is stored at immutable, owner-scoped paths named by the SHA-256 of its bytes.
+const contentPath=(id,bytes)=>'speech/contributor/'+id+'/'+createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
 const {doc,setDoc,updateDoc,getDoc}=require('firebase/firestore');
 const {ref:storageRef,uploadBytes,getBytes}=require('firebase/storage');
 let env,db,auth,api;
 before(async()=>{
  process.env.GCLOUD_PROJECT='demo-khowar';
+ // Route Firebase Admin Storage SDK calls to the Storage Emulator as well as client SDK calls.
+ process.env.STORAGE_EMULATOR_HOST='http://127.0.0.1:9199';
  api=require('./lib/index');
  db=require('firebase-admin/firestore').getFirestore();auth=require('firebase-admin/auth').getAuth();
  env=await initializeTestEnvironment({projectId:'demo-khowar',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('../firestore.rules','utf8')},storage:{host:'127.0.0.1',port:9199,rules:fs.readFileSync('../storage.rules','utf8')}});
@@ -27,10 +32,11 @@ test('first submission is blocked until contributor consent is accepted',async()
 test('submission retries are idempotent and cannot choose lifecycle or owner',async()=>{
  await call('acceptContributorConsent','contributor',{consentVersion:'1.1'});
  await call('acceptContributorConsent','validator',{consentVersion:'1.1'});
- const data={collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
+ const data={expectedUid:'contributor',collection:'lexicon',recordId:'word-one',record:{...word,dataStage:'RELEASED',ownerUid:'super'},consent:true,consentVersion:'1.0'};
  await call('submitDataset','contributor',data);await call('submitDataset','contributor',data);
+ await assert.rejects(call('submitDataset','contributor',{...data,expectedUid:'different-account'}),{code:'failed-precondition'});
  const row=(await db.doc('lexicon/word-one').get()).data();assert.equal(row.ownerUid,'contributor');assert.equal(row.dataStage,'RAW');
- await call('submitDataset','validator',{...data,recordId:'validator-word'});
+ await call('submitDataset','validator',{...data,expectedUid:'validator',recordId:'validator-word'});
  assert.equal((await db.doc('lexicon/validator-word').get()).data().ownerUid,'validator');
 });
 test('self review fails and a reviewer decision is stored with audit',async()=>{
@@ -192,18 +198,40 @@ test('super admin bootstrap promotes an existing account once and is audited',as
  assert.equal(audit.size,1);assert.equal(audit.docs[0].data().targetUid,'founder');
 });
 
+test('speech submission verifies actual Storage bytes, not client-authored checksum metadata',async()=>{
+ const bytes=new Uint8Array([1,2,3,4]);
+ const actualHash=createHash('sha256').update(bytes).digest('hex');
+ const wrongHash='a'.repeat(64);
+ // Seed the exact object through Admin SDK so this integration test isolates
+ // server-side byte verification; client upload permissions are covered separately.
+ const bucket=require('firebase-admin/storage').getStorage().bucket();
+ await bucket.file('speech/contributor/integrity-tampered/' + wrongHash).save(Buffer.from(bytes),{
+  metadata:{contentType:'audio/mp4',metadata:{sha256:wrongHash}}
+ });
+ const record={transcriptKhowar:'کھوار جملہ',durationSeconds:2,mediaPath:'speech/contributor/integrity-tampered/' + wrongHash,dialectId:'Central',regionId:'Chitral',licenseId:'CC-BY-SA-4.0'};
+ const wrongPathRecord={...record,mediaPath:'speech/contributor/integrity-tampered/' + actualHash};
+ await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record:wrongPathRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'invalid-argument'});
+ await assert.rejects(call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-tampered',record,mediaIntegrity:{sizeBytes:bytes.length,sha256:wrongHash},consent:true,consentVersion:'1.0'}),{code:'failed-precondition'});
+ assert.equal((await db.doc('speech/integrity-tampered').get()).exists,false);
+ await bucket.file('speech/contributor/integrity-valid/' + actualHash).save(Buffer.from(bytes),{
+  metadata:{contentType:'audio/mp4',metadata:{sha256:actualHash}}
+ });
+ const validRecord={...record,mediaPath:'speech/contributor/integrity-valid/' + actualHash};
+ await call('submitDataset','contributor',{expectedUid:'contributor',collection:'speech',recordId:'integrity-valid',record:validRecord,mediaIntegrity:{sizeBytes:bytes.length,sha256:actualHash},consent:true,consentVersion:'1.0'});
+ assert.equal((await db.doc('speech/integrity-valid').get()).data().ownerUid,'contributor');
+});
 test('role claim/profile mismatches fail closed in Firestore and Storage rules',async()=>{
  await db.doc('users/validator').set({role:'VALIDATOR',displayName:'validator'});
  const ownerStorage=env.authenticatedContext('contributor').storage();
- const ownerFile=storageRef(ownerStorage,'speech/contributor/clip-one');
+ const ownerFile=storageRef(ownerStorage,contentPath('clip-one',[1,2,3]));
  await uploadBytes(ownerFile,new Uint8Array([1,2,3]),{contentType:'audio/mp4'});
  await db.doc('speech/clip-one').set({ownerUid:'contributor',consentGranted:true});
  const mismatchedDb=env.authenticatedContext('validator',{role:'CONTRIBUTOR'}).firestore();
  const mismatchedStorage=env.authenticatedContext('validator',{role:'CONTRIBUTOR'}).storage();
  await assertFails(getDoc(doc(mismatchedDb,'auditLogs','protected')));
- await assertFails(getBytes(storageRef(mismatchedStorage,'speech/contributor/clip-one')));
+ await assertFails(getBytes(storageRef(mismatchedStorage,contentPath('clip-one',[1,2,3]))));
  const validStorage=env.authenticatedContext('validator',{role:'VALIDATOR'}).storage();
- await assertSucceeds(getBytes(storageRef(validStorage,'speech/contributor/clip-one')));
+ await assertSucceeds(getBytes(storageRef(validStorage,contentPath('clip-one',[1,2,3]))));
 });
 test('saveProfile fails closed instead of overwriting a role mismatch',async()=>{
  await auth.setCustomUserClaims('expert',{role:'CONTRIBUTOR'});
@@ -292,12 +320,12 @@ test('password-change claim blocks callable privileges even if profile flag is s
 });
 test('password-change token claim blocks Firestore and Storage reviewer access',async()=>{
  const ownerStorage=env.authenticatedContext('contributor').storage();
- await uploadBytes(storageRef(ownerStorage,'speech/contributor/pending-clip'),new Uint8Array([4,5,6]),{contentType:'audio/mp4'});
+ await uploadBytes(storageRef(ownerStorage,contentPath('pending-clip',[4,5,6])),new Uint8Array([4,5,6]),{contentType:'audio/mp4'});
  await db.doc('speech/pending-clip').set({ownerUid:'contributor',consentGranted:true});
  const pendingDb=env.authenticatedContext('validator',{role:'VALIDATOR',mustChangePassword:true}).firestore();
  const pendingStorage=env.authenticatedContext('validator',{role:'VALIDATOR',mustChangePassword:true}).storage();
  await assertFails(getDoc(doc(pendingDb,'auditLogs','protected')));
- await assertFails(getBytes(storageRef(pendingStorage,'speech/contributor/pending-clip')));
+ await assertFails(getBytes(storageRef(pendingStorage,contentPath('pending-clip',[4,5,6]))));
 });
 
 test('audit logs are restricted to auditors and top-level administrators',async()=>{
@@ -314,15 +342,15 @@ test('audit logs are restricted to auditors and top-level administrators',async(
 test('researchers can read only approved research-ready or released media',async()=>{
  const ownerStorage=env.authenticatedContext('contributor').storage();
  const researcherStorage=env.authenticatedContext('researcher',{role:'RESEARCHER'}).storage();
- await uploadBytes(storageRef(ownerStorage,'speech/contributor/raw-research-clip'),new Uint8Array([7,8,9]),{contentType:'audio/mp4'});
+ await uploadBytes(storageRef(ownerStorage,contentPath('raw-research-clip',[7,8,9])),new Uint8Array([7,8,9]),{contentType:'audio/mp4'});
  await db.doc('speech/raw-research-clip').set({ownerUid:'contributor',consentGranted:true,status:'SUBMITTED',dataStage:'RAW'});
- await assertFails(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await assertFails(getBytes(storageRef(researcherStorage,contentPath('raw-research-clip',[7,8,9]))));
  await db.doc('speech/raw-research-clip').update({status:'APPROVED',dataStage:'RESEARCH_READY'});
- await assertSucceeds(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await assertSucceeds(getBytes(storageRef(researcherStorage,contentPath('raw-research-clip',[7,8,9]))));
  await db.doc('speech/raw-research-clip').update({dataStage:'QUALITY_CHECKED'});
- await assertFails(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await assertFails(getBytes(storageRef(researcherStorage,contentPath('raw-research-clip',[7,8,9]))));
  await db.doc('speech/raw-research-clip').update({dataStage:'RELEASED'});
- await assertSucceeds(getBytes(storageRef(researcherStorage,'speech/contributor/raw-research-clip')));
+ await assertSucceeds(getBytes(storageRef(researcherStorage,contentPath('raw-research-clip',[7,8,9]))));
 });
 test('role promotion rejects targets with a pending password change in Auth claims',async()=>{
  await auth.createUser({uid:'claim-pending-target',email:'claim-pending-target@test.invalid',emailVerified:true});

@@ -18,8 +18,6 @@ interface LexiconDao {
     suspend fun deleteById(id: String)
     @Query("UPDATE lexicon_entries SET status = 'ARCHIVED' WHERE contributorId = :uid AND (:id IS NULL OR id = :id)")
     suspend fun archiveOwned(uid: String, id: String?)
-    @Query("DELETE FROM lexicon_entries WHERE status != 'APPROVED' AND contributorId != :uid AND NOT EXISTS (SELECT 1 FROM cloud_outbox WHERE collection = 'lexicon' AND recordId = lexicon_entries.id)")
-    suspend fun purgeOtherPrivate(uid: String)
 
     @Query("SELECT * FROM lexicon_entries WHERE status = 'APPROVED' ORDER BY createdAt DESC LIMIT :limit")
     fun getAllApproved(limit: Int = 200): Flow<List<LexiconEntry>>
@@ -58,8 +56,6 @@ interface SentenceDao {
     suspend fun deleteById(id: String)
     @Query("UPDATE sentences SET status = 'ARCHIVED' WHERE contributorId = :uid AND (:id IS NULL OR id = :id)")
     suspend fun archiveOwned(uid: String, id: String?)
-    @Query("DELETE FROM sentences WHERE status != 'APPROVED' AND contributorId != :uid AND NOT EXISTS (SELECT 1 FROM cloud_outbox WHERE collection = 'sentences' AND recordId = sentences.id)")
-    suspend fun purgeOtherPrivate(uid: String)
 
     @Query("SELECT * FROM sentences WHERE status = 'APPROVED' ORDER BY createdAt DESC LIMIT :limit")
     fun getAllApproved(limit: Int = 200): Flow<List<SentenceEntry>>
@@ -98,8 +94,6 @@ interface SpeechDao {
     suspend fun deleteById(id: String)
     @Query("UPDATE speech_recordings SET status = 'ARCHIVED' WHERE contributorId = :uid AND (:id IS NULL OR id = :id)")
     suspend fun archiveOwned(uid: String, id: String?)
-    @Query("DELETE FROM speech_recordings WHERE status != 'APPROVED' AND contributorId != :uid AND NOT EXISTS (SELECT 1 FROM cloud_outbox WHERE collection = 'speech' AND recordId = speech_recordings.id)")
-    suspend fun purgeOtherPrivate(uid: String)
 
     @Query("SELECT * FROM speech_recordings WHERE status = 'APPROVED' ORDER BY createdAt DESC LIMIT :limit")
     fun getAllApproved(limit: Int = 200): Flow<List<SpeechRecording>>
@@ -138,8 +132,6 @@ interface StoryDao {
     suspend fun deleteById(id: String)
     @Query("UPDATE stories SET status = 'ARCHIVED' WHERE contributorId = :uid AND (:id IS NULL OR id = :id)")
     suspend fun archiveOwned(uid: String, id: String?)
-    @Query("DELETE FROM stories WHERE status != 'APPROVED' AND contributorId != :uid AND NOT EXISTS (SELECT 1 FROM cloud_outbox WHERE collection = 'stories' AND recordId = stories.id)")
-    suspend fun purgeOtherPrivate(uid: String)
 
     @Query("SELECT * FROM stories WHERE status = 'APPROVED' ORDER BY createdAt DESC LIMIT :limit")
     fun getAllApproved(limit: Int = 200): Flow<List<StoryEntry>>
@@ -175,8 +167,6 @@ interface ImageDao {
     suspend fun deleteById(id: String)
     @Query("UPDATE images SET status = 'ARCHIVED' WHERE contributorId = :uid AND (:id IS NULL OR id = :id)")
     suspend fun archiveOwned(uid: String, id: String?)
-    @Query("DELETE FROM images WHERE status != 'APPROVED' AND contributorId != :uid AND NOT EXISTS (SELECT 1 FROM cloud_outbox WHERE collection = 'images' AND recordId = images.id)")
-    suspend fun purgeOtherPrivate(uid: String)
 
     @Query("SELECT * FROM images WHERE status = 'APPROVED' ORDER BY createdAt DESC LIMIT :limit")
     fun getAllApproved(limit: Int = 200): Flow<List<ImageEntry>>
@@ -212,8 +202,6 @@ interface KnowledgeDao {
     suspend fun deleteById(id: String)
     @Query("UPDATE knowledge SET status = 'ARCHIVED' WHERE contributorId = :uid AND (:id IS NULL OR id = :id)")
     suspend fun archiveOwned(uid: String, id: String?)
-    @Query("DELETE FROM knowledge WHERE status != 'APPROVED' AND contributorId != :uid AND NOT EXISTS (SELECT 1 FROM cloud_outbox WHERE collection = 'knowledge' AND recordId = knowledge.id)")
-    suspend fun purgeOtherPrivate(uid: String)
 
     @Query("SELECT * FROM knowledge WHERE status = 'APPROVED' ORDER BY createdAt DESC LIMIT :limit")
     fun getAllApproved(limit: Int = 200): Flow<List<KnowledgeEntry>>
