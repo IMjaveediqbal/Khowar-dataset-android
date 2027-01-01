@@ -1,6 +1,8 @@
 package com.example.ui.i18n
 
 import com.example.data.model.KnowledgeType
+import com.example.data.model.PartOfSpeech
+import com.example.data.model.RecordStatus
 import com.example.data.model.StoryCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -95,6 +97,21 @@ class LocalizationTest {
             assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
             // No owner-supplied Khowar yet: Khowar shows the English text rather than an invented translation.
             assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+        }
+    }
+
+    @Test
+    fun everyWordTypeAndStatusHasALabel() {
+        val keys = PartOfSpeech.values().map { "pos_${it.name.lowercase()}" } + "explore_all_word_types"
+        keys.forEach { key ->
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
+            assertNotEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.URDU))
+            assertEquals(Strings.get(key, AppLanguage.ENGLISH), Strings.get(key, AppLanguage.KHOWAR))
+        }
+        // The record detail dialog shows statuses through these keys.
+        RecordStatus.values().forEach { status ->
+            val key = "status_${status.name.lowercase()}"
+            assertNotEquals(key, Strings.get(key, AppLanguage.ENGLISH))
         }
     }
 

@@ -259,7 +259,7 @@ fun WordContributionForm(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(Strings.get("form_ai_suggestion", lang), fontSize = 10.sp, color = AmberAccent, fontWeight = FontWeight.Bold)
                             }
-                            Text(Strings.get("form_ai_phonetic_hint", lang).replace("{phonetic}", "/${ai.transliteration}/").replace("{pos}", ai.suggestedPos.name), fontSize = 11.sp, color = Color.White)
+                            Text(Strings.get("form_ai_phonetic_hint", lang).replace("{phonetic}", "/${ai.transliteration}/").replace("{pos}", Strings.get("pos_${ai.suggestedPos.name.lowercase()}", lang)), fontSize = 11.sp, color = Color.White)
                         }
                         TextButton(
                             onClick = {
@@ -306,7 +306,7 @@ fun WordContributionForm(
             // Part of Speech Selector
             Box {
                 OutlinedTextField(
-                    value = partOfSpeech.name,
+                    value = Strings.get("pos_${partOfSpeech.name.lowercase()}", lang),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(Strings.get("form_part_of_speech", lang)) },
@@ -318,7 +318,7 @@ fun WordContributionForm(
                 DropdownMenu(expanded = showPosMenu, onDismissRequest = { showPosMenu = false }) {
                     PartOfSpeech.values().forEach { pos ->
                         DropdownMenuItem(
-                            text = { Text(pos.name) },
+                            text = { Text(Strings.get("pos_${pos.name.lowercase()}", lang)) },
                             onClick = {
                                 partOfSpeech = pos
                                 showPosMenu = false
