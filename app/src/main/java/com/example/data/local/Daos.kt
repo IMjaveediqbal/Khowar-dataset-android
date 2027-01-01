@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LexiconDao {
-    @Query("SELECT * FROM lexicon_entries WHERE status = 'APPROVED' AND (:dialect = 'All' OR dialectId = :dialect) AND (normalizedKhowarWord LIKE :khowar ESCAPE '\\' OR urduMeaning LIKE :khowar ESCAPE '\\' OR (:hasLatin AND lower(transliteration) LIKE :latin ESCAPE '\\') OR (:hasLatin AND lower(englishMeaning) LIKE :latin ESCAPE '\\')) ORDER BY createdAt DESC, id DESC LIMIT :limit")
-    fun searchApproved(khowar: String, latin: String, hasLatin: Boolean, dialect: String, limit: Int): Flow<List<LexiconEntry>>
+    @Query("SELECT * FROM lexicon_entries WHERE status = 'APPROVED' AND (:dialect = 'All' OR dialectId = :dialect) AND (:partOfSpeech IS NULL OR partOfSpeech = :partOfSpeech) AND (normalizedKhowarWord LIKE :khowar ESCAPE '\\' OR urduMeaning LIKE :khowar ESCAPE '\\' OR (:hasLatin AND lower(transliteration) LIKE :latin ESCAPE '\\') OR (:hasLatin AND lower(englishMeaning) LIKE :latin ESCAPE '\\')) ORDER BY createdAt DESC, id DESC LIMIT :limit")
+    fun searchApproved(khowar: String, latin: String, hasLatin: Boolean, dialect: String, partOfSpeech: String?, limit: Int): Flow<List<LexiconEntry>>
 
     @Query("DELETE FROM lexicon_entries WHERE id = :id")
     suspend fun deleteById(id: String)
