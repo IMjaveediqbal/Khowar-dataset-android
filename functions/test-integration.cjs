@@ -119,6 +119,16 @@ test('profile updates preserve the protected server role',async()=>{
  assert.equal((await db.doc('users/expert').get()).data().role,'EXPERT');
 });
 
+test('sign-up profiles are trimmed and require a region and a valid username when one is given',async()=>{
+ await auth.createUser({uid:'profile-rules',email:'profile-rules@test.invalid'});
+ await assert.rejects(call('saveProfile','profile-rules',{displayName:'Profile Rules',region:'  '}),{code:'invalid-argument'});
+ await assert.rejects(call('saveProfile','profile-rules',{displayName:'Profile Rules',region:'Chitral',username:'not valid!'}),{code:'invalid-argument'});
+ assert.equal((await db.doc('users/profile-rules').get()).exists,false);
+ await call('saveProfile','profile-rules',{displayName:'  Profile Rules ',region:' Chitral ',username:''});
+ const saved=(await db.doc('users/profile-rules').get()).data();
+ assert.equal(saved.displayName,'Profile Rules');assert.equal(saved.region,'Chitral');assert.equal(saved.username,'');
+});
+
 test('new public profiles are contributors and preserve unrelated claims',async()=>{
  await auth.createUser({uid:'public-profile',email:'public-profile@test.invalid'});
  await auth.setCustomUserClaims('public-profile',{legacyFlag:true});

@@ -27,6 +27,24 @@ export const fields: Record<string, string[]> = {
   knowledge: ["type", "title", "khowarContent", "transliteration", "englishContent", "urduContent", "explanation", "source"],
   images: ["title", "description", "khowarLabel", "englishLabel", "culturalContext", "photographerOrSource", "mediaPath"]
 };
+export type ProfileFields = { displayName: string; username: string; region: string; bio: string };
+export const usernamePattern = /^[A-Za-z0-9_.-]{2,32}$/;
+
+/**
+ * The one profile policy, shared by saveProfile (sign-up) and saveProfileDetails (the profile
+ * screen). Values are trimmed before they are checked and stored. Sign-up may omit the
+ * username; when one is given it follows the same rule as on the profile screen.
+ */
+export function validateProfile(data: Record<string, unknown> | undefined, requireUsername: boolean): { fields: ProfileFields } | { error: string } {
+  const text = (key: string) => String(data?.[key] ?? "").trim();
+  const fields = { displayName: text("displayName"), username: text("username"), region: text("region"), bio: text("bio") };
+  if (fields.displayName.length < 2 || fields.displayName.length > 100) return { error: "Display name must be 2–100 characters." };
+  if ((requireUsername || fields.username !== "") && !usernamePattern.test(fields.username)) return { error: "Username must use 2–32 letters, numbers, _, -, or ." };
+  if (fields.region.length < 1 || fields.region.length > 100) return { error: "Region or community must be 1–100 characters." };
+  if (fields.bio.length > 300) return { error: "About you must be 300 characters or fewer." };
+  return { fields };
+}
+
 export function validatePayload(collection: string, data: Record<string, unknown>): string | null {
   if (!fields[collection]) return "Unknown collection";
   const numeric = new Set(['durationSeconds','sampleRate','channels']);
