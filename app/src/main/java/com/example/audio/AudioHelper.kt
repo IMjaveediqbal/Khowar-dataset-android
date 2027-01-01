@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.util.UUID
 import java.io.IOException
 
 class AudioRecorderHelper(private val context: Context) {
@@ -27,7 +28,9 @@ class AudioRecorderHelper(private val context: Context) {
     fun startRecording(): String? {
         stopRecording()
         val audioDir = File(context.filesDir, "speech_corpus").apply { mkdirs() }
-        val outputFile = File(audioDir, "khowar_audio_${System.currentTimeMillis()}.m4a")
+        // The random part keeps names unique even for takes started in the same millisecond or
+        // after the clock moves back, so a new take can never overwrite an earlier recording.
+        val outputFile = File(audioDir, "khowar_audio_${System.currentTimeMillis()}_${UUID.randomUUID()}.m4a")
         currentFilePath = outputFile.absolutePath
 
         recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

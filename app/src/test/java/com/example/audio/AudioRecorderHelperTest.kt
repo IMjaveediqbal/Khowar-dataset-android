@@ -1,7 +1,6 @@
 package com.example.audio
 
 import android.app.Application
-import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -9,10 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
-import java.time.Duration
 
 /** Cancelling only ever discards the take in progress, never a finished (possibly submitted) one. */
 @RunWith(RobolectricTestRunner::class)
@@ -49,8 +46,7 @@ class AudioRecorderHelperTest {
     fun cancellingASecondTakeLeavesTheFirstFinishedTakeAlone() {
         val first = startTake()
         recorder.stopRecording()
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2)) // file names carry the start time
-        val second = startTake()
+        val second = startTake() // started immediately, possibly in the same millisecond
         assertNotEquals(first, second)
 
         recorder.cancelRecording()
